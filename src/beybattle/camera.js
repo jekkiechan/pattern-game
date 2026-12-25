@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {surfaceY} from './surface.js';
 const {lerp, clamp, smoothstep, damp} = T.MathUtils;
+const RIM_R = 6.7, RIM_TOP = 1.75;
 const ease = t => t*t*(3-2*t);
 const out = t => 1-(1-t)**3;
 
@@ -130,7 +131,16 @@ export class Director {
   const r = lerp(a.r, b.r, k), pitch = lerp(a.pitch, b.pitch, k), yaw = this.data.base+this.data.hand*lerp(a.yaw, b.yaw, k);
   this.goalLook.lerpVectors(spot(a.on), spot(b.on), k); this.goalLook.y += lerp(a.y, b.y, k); this.goalFov = this.portrait ? 50 : 40;
   const free = clamp(1-(this.insets.top+this.insets.bottom+this.band.below+this.band.above)/this.height, .4, 1), v = Math.tan(this.goalFov*Math.PI/360), d = r/Math.min(Math.sin(Math.atan(v*free)), Math.sin(Math.atan(v*this.aspect)));
-  this.goalPos.set(this.goalLook.x+Math.sin(yaw)*Math.cos(pitch)*d, this.goalLook.y+Math.sin(pitch)*d, this.goalLook.z+Math.cos(yaw)*Math.cos(pitch)*d); this.inset = 1;
+  // The rival often stands nearer the lens than the caster. If it would slip under the name
+  // card, back off and aim lower until both blades are clear.
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), dx = foe.x-this.goalLook.x, dy = foe.y-.25-this.goalLook.y, dz = foe.z-this.goalLook.z, near = dx*Math.sin(yaw)+dz*Math.cos(yaw)+.75, depth = d-near*cp-dy*sp, edge = v*free;
+  const across = Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1, depth)/(v*this.aspect), seen = clamp((1.25-across)/.3, 0, 1)*ease(clamp((c-.2)/.4, 0, 1));
+  const over = clamp((near*sp-dy*cp)/Math.max(1, depth)/edge*1.04-1, 0, .7)*seen, D = d*(1+over*.45);
+  this.goalLook.y -= over*.55*edge*D;
+  this.goalPos.set(this.goalLook.x+Math.sin(yaw)*cp*D, this.goalLook.y+sp*D, this.goalLook.z+Math.cos(yaw)*cp*D); this.inset = 1;
+  // Look over the raised rim of the dish, never at the back of it.
+  const p = this.goalPos, lx = this.goalLook.x, lz = this.goalLook.z, ox = p.x-lx, oz = p.z-lz, A = ox*ox+oz*oz, B = lx*ox+lz*oz, reach = (Math.sqrt(Math.max(0, B*B-A*(lx*lx+lz*lz-RIM_R*RIM_R)))-B)/Math.max(.01, A), floor = surfaceY(Math.min(6, Math.hypot(lx, lz)));
+  if (reach > .05 && reach < 1) p.y = Math.max(p.y, floor+(RIM_TOP-floor)/reach);
  }
  lockShot(t) {
   const {x, z} = this.data, a = .3+t*.35, d = 4.7*this.close;

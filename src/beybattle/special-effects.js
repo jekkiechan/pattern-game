@@ -79,11 +79,12 @@ export class SpecialEffects {
  // the free strip of screen between the scoreboard and the buttons. The camera keeps clear of it.
  grand(s, el, i, cfg) {
   const rank = s.spec ? RANK[cfg.tier] || 1 : 0, art = el.querySelector('.special-portrait'), title = el.querySelector('strong');
-  s.rank = rank; el.classList.toggle('grand', rank > 0); el.classList.toggle('god', rank > 2); el.dataset.rank = rank; el.dataset.tier = rank ? cfg.tier : ''; art.hidden = !rank; el.style.clipPath = '';
-  if (!rank) { this.cutIn(this.active.some((a, k) => k !== i && a?.rank)); return; }
+  s.rank = rank; el.classList.toggle('grand', rank > 0); el.classList.toggle('god', rank > 2); el.dataset.rank = rank; el.dataset.tier = rank ? cfg.tier : ''; art.hidden = !rank; title.removeAttribute('role'); title.removeAttribute('aria-label');
+  if (!rank) { for (const k of ['left', 'right', 'top', 'width']) el.style[k] = ''; this.cutIn(this.active.some((a, k) => k !== i && a?.rank)); return; }
   s.life = this.options.motion ? (this.flat ? 1.3 : i ? s.spec.rival : s.spec.hold) : 1.6; s.duration = Math.max(s.duration, s.life);
   art.src = `assets/blades/${cfg.id}.webp`; el.querySelector('small').textContent = `${BLADE_TIERS[cfg.tier]?.label || ''} tier · ${i ? 'rival' : 'you'}`;
-  // Every letter is its own tile, so the title can assemble; the text itself stays whole for readers.
+  // Every letter is its own tile, so the title can assemble; readers get the whole name.
+  title.setAttribute('role', 'img'); title.setAttribute('aria-label', title.textContent);
   title.replaceChildren(...title.textContent.split(' ').flatMap((word, w) => { const box = document.createElement('span'); for (const [n, ch] of [...word].entries()) { const l = document.createElement('b'); l.textContent = ch; l.style.setProperty('--n', n+w*4); box.append(l); } return w ? [' ', box] : [box]; }));
   if (cfg.special === 'chaos' && this.options.motion) { s.secret = SPECIALS[s.kind].label; el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
   this.place(s, el, i); this.cutIn(true);
@@ -94,21 +95,22 @@ export class SpecialEffects {
   if (buttons.length) {
    // Buttons in the corners leave a gap in the middle; a full row leaves the strip above it.
    let gap = 0, from = 0, to = 0; for (let k = 1; k < buttons.length; k++) { const w = buttons[k].left-buttons[k-1].right; if (w > gap) { gap = w; from = buttons[k-1].right; to = buttons[k].left; } }
-   if (gap > 230 && view.height < 540) { left = from+12; right = to-12; } else low = Math.min(...buttons.map(r => r.top))-10;
+   if (gap > 230 && view.height < 540) { left = from+12; right = to-12; if (i) { right = board?.right ?? view.right-12; left = right-Math.min(310, view.width*.37); } } else low = Math.min(...buttons.map(r => r.top))-10;
   }
-  const wide = right-left, tight = view.height < 540, tall = Math.round(Math.min(s.rank > 2 ? 156 : 128, view.height*(tight ? .29 : s.rank > 2 ? .18 : .155), wide*.4)), art = tall*(wide < 520 ? .92 : 1.1), room = wide-art-(wide < 520 ? 26 : 70), text = el.querySelector('strong').textContent, longest = Math.max(...text.split(' ').map(w => w.length));
-  const one = Math.min(tall*.42, room/(text.length*.475)), two = Math.min(tall*.265, room/(longest*.475)), size = Math.max(one, two);
+  const wide = right-left, tight = view.height < 540, tall = Math.round(clamp(view.height*(tight ? .29 : s.rank > 2 ? .18 : .155), tight ? 88 : s.rank > 2 ? 118 : 106, Math.min(s.rank > 2 ? 156 : 128, wide*.4))), art = tall*(wide < 520 ? .92 : 1.1), room = wide-art-(wide < 520 ? 26 : 70), text = el.querySelector('strong').textContent, longest = Math.max(...text.split(' ').map(w => w.length));
+  const one = Math.min(tall*.4, room/(text.length*.475)), two = Math.min(tall*.265, room/(longest*.475)), size = Math.max(one, two);
   el.style.setProperty('--size', size.toFixed(1)+'px'); el.style.setProperty('--tall', tall+'px'); el.style.setProperty('--art', art.toFixed(0)+'px');
   el.style.left = left-view.left+'px'; el.style.width = wide+'px'; el.style.right = 'auto'; el.classList.toggle('boxed', wide < view.width-20);
-  el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = view.width+'x'+view.height;
-  if (this.options.motion) this.display.nameBand?.(i ? 0 : tight && wide < view.width-20 ? tall*.6 : tall+10, i ? tall+8 : 0);
+  el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = this.shape(el);
+  if (this.options.motion) { const boxed = tight && wide < view.width-20; this.display.nameBand?.(i ? 'above' : 'below', i ? boxed ? 0 : tall+8 : boxed ? tall*.9 : tall+10); }
  }
+ shape(el) { return el.parentElement.clientWidth+'x'+el.parentElement.clientHeight; }
  // Lets the page hide its hints and tags while a big move plays.
- cutIn(on) { document.body.classList.toggle('cut-in', on); if (!on) this.display.nameBand?.(0, 0); }
+ cutIn(on) { document.body.classList.toggle('cut-in', on); if (!on) for (const side of ['above', 'below']) this.display.nameBand?.(side, 0); }
  // The card snaps open, holds, and snaps shut. All by the battle clock, so pause freezes it.
  card(s, el, i, motion) {
   const t = s.age, left = s.life-t, side = i ? 1 : -1, open = motion ? 1-(1-clamp(t/.24))**4 : 1, shut = motion ? clamp(left/.16) : 1;
-  if (this.display.width && s.at !== el.parentElement.clientWidth+'x'+el.parentElement.clientHeight) this.place(s, el, i);
+  if (this.display.width && s.at !== this.shape(el)) this.place(s, el, i);
   el.style.opacity = shut; el.style.transform = motion ? `translateX(${(side*-26*(1-shut)).toFixed(1)}px) scaleY(${(.06+.94*open).toFixed(3)})` : 'none';
   if (s.secret && t > 1.32*s.life/s.spec.hold) { el.querySelector('.special-kind').textContent = 'Fate says: '+s.secret; s.secret = null; }
   const art = el.querySelector('.special-portrait'), a = motion ? clamp((t-.06)/.34) : 1, pop = 1+2.2*(a-1)**3+1.2*(a-1)**2;

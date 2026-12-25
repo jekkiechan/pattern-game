@@ -330,11 +330,11 @@ export class Display {
   const landed = this.pendingLaunch && m.time >= DROP_TIME;
   if (landed) { this.fx.event(this.pendingLaunch); this.pendingLaunch = null; d.shake(.35); }
   if (this.cutIn > 0 && (this.cutIn -= raw) <= 0 && ['special', 'signature'].includes(d.shot)) d.follow(.5);
+  d.update(raw, this.show ? null : this.fighters);   // first: spirits and halos turn to face the lens
   this.updateBeast(raw); this.fx.update(dt, playing, raw);
   const dark = this.motion ? this.fx.dim() : 0; if (dark !== this.dark) { this.dark = dark; this.stadium.dim(dark); this.world.environmentIntensity = 1-.5*dark; }
   this.excitement = this.motion ? damp(this.excitement, playing ? .35 : m.state === 'over' ? .8 : .3, .5, raw) : .35;
   this.stadium.update(raw, {time:m.time, radius:m.radius, playing, motion:this.motion, excitement:this.excitement});
-  d.update(raw, this.show ? null : this.fighters);
   if (d.shot === 'intro' || this.shown !== undefined) this.heroShow(raw);
   const p = this.post; this.aberration = Math.max(0, (this.aberration || 0)-raw*3.2);
   p.aberration = this.motion ? this.aberration : 0; p.vignette = .34; p.bloom = .55;
@@ -396,5 +396,5 @@ export class Display {
  }
  stats() { return {calls:this.post.calls ?? this.renderer.info.render.calls, triangles:this.post.triangles ?? this.renderer.info.render.triangles, textures:this.renderer.info.memory.textures, models:this.models.size, tier:this.tier, effects:this.fx?.active() ?? 0, signatures:this.fx?.signatures.map(s => s?.active ? s.spec.key : null) ?? []}; }
  // Pixels above the controls that a big name card needs during a cut-in.
- nameBand(below, above) { this.director.band = {below, above}; }
+ nameBand(side, size) { this.director.band[side] = size; }
 }

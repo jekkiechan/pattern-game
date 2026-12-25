@@ -30,6 +30,8 @@
 }
 /* The big move owns the screen: hints, tags and shouts step aside until it is done. */
 #battle-hint, .you-label, .battle-announcement { transition:opacity .12s; }
+/* The page's bottom shade would grey the card out: keep it under the buttons only. */
+.cut-in .battle-screen::after { background:linear-gradient(180deg,#05080fc4 0,transparent 21%,transparent 86%,#05080fcc 100%); }
 .cut-in #battle-hint, .cut-in .you-label, .cut-in .battle-announcement { opacity:0; }
 @media (max-width:600px) {
  .grand .special-portrait { margin-right:2px; }
