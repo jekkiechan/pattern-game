@@ -10,7 +10,7 @@
 
 /* --- top bar ------------------------------------------------------------- */
 .arcade-bar { height: calc(var(--bar) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) calc(18px + var(--safe-r)) 0 calc(18px + var(--safe-l)); display: flex; align-items: center; justify-content: space-between; gap: 14px; background: linear-gradient(90deg, #0a1228, #070b16 60%, #1a1030); position: relative; z-index: 3; }
-.brand { display: flex; align-items: center; gap: 10px; min-height: 48px; font: italic 800 28px/1 var(--font-display); white-space: nowrap; }
+.brand { min-width: 48px; display: flex; align-items: center; gap: 10px; min-height: 48px; font: italic 800 28px/1 var(--font-display); white-space: nowrap; }
 .brand img { width: 42px; height: 42px; filter: drop-shadow(0 0 10px #9b7bff88); }
 .brand b { font-weight: 800; color: var(--premium-gold); }
 .arcade-nav { display: flex; align-items: center; gap: 10px; }
@@ -214,7 +214,7 @@
  .arcade-foot { padding-inline: 14px; }
 }
 @media (min-width: 480px) { .brand b { display: inline !important; } }
-@media (max-width: 379px) { .legend { flex-basis: 132px; } }
+@media (max-width: 379px) { .arcade-bar .brand span { display: none; }.legend:not(.god) { flex-basis: 132px; }.arcade-primary, .arcade-secondary { font-size: 19px; padding-inline: 8px; }.howto .play { font-size: 24px; } }
 /* Phone on its side: short and wide, so only the essentials stay on the posters. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
  .arcade { --bar: 50px; --peek: 12px; }.games { min-height: 250px; }.brand { font-size: 24px; min-height: 48px; }.brand img { width: 34px; height: 34px; }

@@ -121,7 +121,8 @@ SKY='''()=>{
  for(const type of ['normal','moving','fragile','boost','checkpoint'])files.push(file(`platform-${type}.webp`,type==='checkpoint'?game(128,96,3,()=>{checkpoint=null;const p={type,x:8,y:44,w:112};checkpoint=p;for(let i=0;i<3;i++)drawPlatform(p);},true):platform(type),.8));
  // The portal's label would be unreadable at poster size.
  const label=textAt;textAt=()=>{};files.push(file('portal.webp',game(144,150,3,()=>{for(let i=0;i<2;i++)drawPlatform({type:'finish',x:16,y:104,w:112});}),.6,12),file('star.webp',game(28,28,5,()=>drawStar({x:14,y:14})),.8));textAt=label;
- for(const {id} of BLADES){progress.blade=id;files.push(file(`blade-${id}.webp`,game(110,110,2.6,g=>{drawBeybladeArt(55,55,42,0,true);}),.7,12));}
+ // The in-game glow is wider than the picture; fade it before it meets the edge.
+ for(const {id} of BLADES){progress.blade=id;files.push(file(`blade-${id}.webp`,game(110,110,2.6,g=>{drawBeybladeArt(55,55,48,0,true);const m=g.createRadialGradient(55,55,49,55,55,54);m.addColorStop(0,'#000');m.addColorStop(1,'#0000');g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,110,110);}),.7,12));}
  return files;}'''
 # Home-screen icons: the blade from above, inside the safe circle for the maskable one.
 ICONS='''()=>{const {art}=window;art.studio(31);art.size(1200,1200);art.cam([0,6,1.1],[0,.1,0],32);art.grade(.92,.4);const top=art.blur([()=>art.pose(.52,.12)]),box=art.bounds(top);

@@ -27,7 +27,7 @@ function renderHome(){
  $('blade-choices').innerHTML=BLADES.map(b=>`<button class="blade-choice" data-blade="${b.id}" aria-pressed="${progress.blade===b.id}"><span>${b.symbol}</span><b>${b.name}</b><small>${b.tip}</small></button>`).join('');
  $('blade-choices').querySelectorAll('button').forEach(el=>el.onclick=()=>{progress.blade=el.dataset.blade;saveProgress();renderHome();});
 }
-function clearInput(){Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(held).forEach(k=>held[k]=false);document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));touchX=null;arenaPointer=null;dropping=false;actionPress=false;}
+function clearInput(){Object.keys(keys).forEach(k=>keys[k]=false);Object.keys(held).forEach(k=>held[k]=false);document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));touchX=null;arenaPointer=null;dropping=false;actionPress=false;burstPressed=false;}
 function pauseClimber(value){if(state!=='playing')return;paused=value;clearInput();$('climber-pause').textContent=paused?'Resume':'Pause';if(paused){if(!$('pause-dialog').open)$('pause-dialog').showModal();}else{if($('pause-dialog').open)$('pause-dialog').close();lastTick=0;accumulator=0;canvas.focus({preventScroll:true});}}
 function showHome(){state='title';paused=false;clearInput();$('pause-dialog').close();$('result-dialog').close();$('home-screen').hidden=false;$('play-screen').hidden=true;$('climber-pause').hidden=true;document.body.classList.remove('in-game');renderHome();$('continue-button').focus({preventScroll:true});}
 $('continue-button').onclick=()=>startStage(Math.min(bestStage,9));
@@ -37,7 +37,12 @@ $('result-dialog').addEventListener('cancel',e=>{e.preventDefault();showHome();}
 $('map-button').onclick=showHome;$('pause-map').onclick=showHome;$('result-map').onclick=showHome;
 $('restart-button').onclick=()=>startStage(currentStage);$('replay-button').onclick=()=>startStage(currentStage);
 $('next-button').onclick=()=>currentStage<9?startStage(currentStage+1):showHome();
-$('burst-button').onclick=()=>{if(!paused&&state==='playing')actionPress=true;};
+// Burst fires on press, not on click: browsers send no click for a second finger,
+// so a player holding a steering button could never burst. Click serves keyboards.
+let burstPressed=false;
+$('burst-button').onpointerdown=e=>{if(e.button||paused||state!=='playing')return;e.preventDefault();burstPressed=true;actionPress=true;$('burst-button').classList.add('held');};
+$('burst-button').onpointerup=$('burst-button').onpointercancel=$('burst-button').onpointerleave=()=>$('burst-button').classList.remove('held');
+$('burst-button').onclick=()=>{if(burstPressed){burstPressed=false;return;}if(!paused&&state==='playing')actionPress=true;};
 for(const [id,key] of [['left-button','left'],['right-button','right'],['drop-button','drop']]){const b=$(id);b.onpointerdown=e=>{if(paused||state!=='playing')return;e.preventDefault();held[key]=true;b.classList.add('held');b.setPointerCapture(e.pointerId);};const release=()=>{held[key]=false;b.classList.remove('held');};b.onpointerup=release;b.onpointercancel=release;b.onlostpointercapture=release;}
 canvas.onpointerdown=e=>{if(paused||state!=='playing')return;e.preventDefault();arenaPointer=e.pointerId;touchX=e.clientX;canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});};
 canvas.onpointermove=e=>{if(e.pointerId===arenaPointer)touchX=e.clientX;};
