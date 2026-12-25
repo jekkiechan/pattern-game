@@ -27,7 +27,9 @@ def signout(page):
  open_account(page);page.click('#account-signout');page.wait_for_function('window.patternAccounts && !window.patternAccounts.user && document.querySelector("#trainer-button").textContent==="Sign in"')
 def login(page,username,password=PASSWORD):
  open_account(page);page.fill('[name=username]',username);page.fill('[name=password]',password);page.click('#account-form button');ready(page)
- page.wait_for_function('document.querySelector("#trainer-button").textContent!=="Sign in"')
+ # Signing in reloads the page: the check above can still see the old one, and the
+ # name appears before the game has started.
+ page.wait_for_function('document.querySelector("#trainer-button").textContent!=="Sign in"');ready(page)
 def league_win(page):
  page.click('#play-league');page.click('[data-tier="0"]');page.click('#start-match')
  for round in range(2):
