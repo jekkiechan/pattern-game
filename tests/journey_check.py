@@ -27,6 +27,7 @@ def talk(page):
   else:page.click('[data-journey="next"]')
  raise AssertionError('Dialogue did not terminate')
 def win_round(page,winner):
+ if page.locator('#first-dialog').is_visible():page.click('#first-skip')   # a new player's first battle offers the lessons
  page.evaluate("()=>{const b=document.getElementById('skip-intro');if(b?.offsetParent)b.click();}")  # one step: a short round title may end by itself
  page.click('#auto-launch')
  page.evaluate('(winner)=>{const m=__bey.match;m.blades[1-winner].spin=0;m.step();}',winner)

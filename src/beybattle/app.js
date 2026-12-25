@@ -9,12 +9,14 @@ import {CHAPTERS} from './journey.js';
 import {SpecialEffects} from './special-effects.js';
 import {Entrance} from './entrance.js';
 import {Popups} from './popups.js';
-import {VisualTutorial,LESSONS,moveScene} from './tutorial.js';
+import {VisualTutorial} from './tutorial.js';
+import {Practice} from './practice.js';
+import {LESSONS,LessonClip,lesson} from '../../js/lessons.js';
 async function main(){
 const accounts=await window.patternAccountsReady;
 const $=id=>document.getElementById(id);
-const tutorial=new VisualTutorial($('help-dialog'));
-let shownPracticeStep=-1;
+// Clips become three still pictures for reduced motion and performance mode.
+const still=()=>!options.motion||options.low,tutorial=new VisualTutorial($('help-dialog'),{still}),firstClip=new LessonClip($('first-clip'),{still});
 function read(key,fallback){return accounts.read(key,fallback);}
 const saved=read('beybattleLeague',{}),old=read('beybattleSave',{}),oldSettings=read('patternSettings',{});
 const options={sound:saved.sound??oldSettings.sound??true,music:saved.music??true,intro:saved.intro??true,motion:saved.motion??!matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -33,8 +35,8 @@ const specialEffects=new SpecialEffects($('battle-view'),display,options);
 const popups=new Popups($('battle-view'),display);
 const entrance=new Entrance($('entrance'),{onPhase:introPhase,onDone:introDone});
 let screen='home',mode='duel',filter='starters',tierFilter='all',selected=options.player,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
-let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,noticeTime=0,finishDelay=0,finishHandled=false,practiceStep=0;
-let pointerId=null,inspectX=0,pointer=null,keys=new Set(),practiceReturn='duel';
+let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,noticeTime=0,finishDelay=0,finishHandled=false;
+let pointerId=null,inspectX=0,pointer=null,keys=new Set();
 const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts});
 function openJourney(){closeDialogs();setPaused(false);match=null;session=null;mode='journey';show('journey');}
 function startJourneyBattle(chapter,starter){
@@ -48,7 +50,7 @@ function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{
 function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;$('rival-name').textContent=ROSTER[rival].name;$('rival-portrait').src=portrait(rival);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST CHALLENGER':'YOUR RIVAL';}
 function show(next){
  specialEffects.clear();
- entrance.cancel();popups.clear();
+ entrance.cancel();popups.clear();if(next!=='battle')drill.stop();if(next==='home')after=null;
  screen=next;document.querySelectorAll('main>.screen').forEach(el=>el.hidden=el.id!==next+'-screen');
  document.body.classList.toggle('in-battle',next==='battle');document.body.classList.toggle('in-practice',next==='battle'&&mode==='practice');document.body.dataset.screen=next;keys.clear();cancelPointer();
  if(!['battle','result'].includes(next))sound.scene(next==='journey'?'story':'menu');
@@ -115,14 +117,18 @@ function startSession(){
  }else newRound();
 }
 function newRound(){
+ if(offerLessons())return;
  session.duelComplete=false;session.won=false;
  closeDialogs();setPaused(false);match=new Match(session.player,session.rivals[session.stage],{seed:Math.floor(Math.random()*1e8),arena:session.arena,difficulty:session.difficulty,practice:mode==='practice'});
- finishHandled=false;finishDelay=0;launchClock=0;practiceStep=0;setLock(false);display.leave?.();shownPracticeStep=-1;$('launch-panel').hidden=false;$('coach').hidden=true;$('battle-announcement').textContent='';$('rival-warning').hidden=true;
- ['dash','guard','special'].forEach(name=>$(name+'-button').classList.remove('coach-focus'));
+ finishHandled=false;finishDelay=0;launchClock=0;setLock(false);display.leave?.();$('launch-panel').hidden=false;$('battle-announcement').textContent='';$('rival-warning').hidden=true;
+ battleHeading();if(mode==='practice')drill.begin(match,drillFrom);else drill.stop();
+ show('battle');beginEntrance();
+}
+function battleHeading(){
  $('match-label').textContent=mode==='practice'?'PRACTICE · NO LOSING':`${mode==='journey'?CHAPTERS[session.chapter].place:mode==='league'?LEAGUE[session.tier].name.toUpperCase()+' TIER':mode==='championship'?`CHAMPIONSHIP ${session.stage+1}/3`:'DUEL'} · ROUND ${session.round}`;
- $('battle-objective').hidden=!['league','journey'].includes(mode);$('practice-tip').hidden=mode==='practice'||mode==='journey'||options.trained;
- if(mode==='journey')$('battle-objective').textContent=`${CHAPTERS[session.chapter].objective} Dash · Q / Guard · E / Special · Space`;
- $('arena-label').textContent=ARENAS.find(a=>a.id===match.arena).name.toUpperCase();show('battle');beginEntrance();
+ $('battle-objective').hidden=!['league','journey'].includes(mode);
+ if(mode==='journey')$('battle-objective').innerHTML=`${CHAPTERS[session.chapter].objective} <span class="keys-only">Dash · Q / Guard · E / Special · Space</span>`;
+ $('arena-label').textContent=ARENAS.find(a=>a.id===match.arena).name.toUpperCase();
 }
 // A full entrance for each new rival; later rounds get a quick title.
 function beginEntrance(){
@@ -144,38 +150,64 @@ function introPhase(phase){
 function introDone(){
  document.body.classList.remove('cinema');document.body.classList.add('launching');
  display.launchPose?.(options.motion?.5:0);placeHUD();launchClock=0;
+ if(mode==='practice'&&drill.skipsLaunch)launch(true);
 }
-function launch(auto=false){if(screen!=='battle'||match?.state!=='ready'||paused||entrance.playing)return;sound.start();document.body.classList.remove('launching');const phase=(Math.sin(launchClock*2.7)+1)/2;const quality=auto?.5:1-Math.abs(phase-.5)*2;match.launch(quality);display.rip?.();sound.play('launch',{power:quality});sound.play('cheer',{power:.6});sound.scene('battle');$('launch-panel').hidden=true;placeHUD();
- !auto&&quality>=.8?announce('PERFECT LAUNCH!',1.2,'gold','+14 energy'):announce('LET IT RIP!',1.2,'hype');if(mode==='practice'){$('coach').hidden=false;coach();}}
-function announce(text,seconds=1.4,tone='',sub=''){const el=$('battle-announcement');el.textContent=text;if(sub){const line=document.createElement('small');line.textContent=sub;el.append(' ',line);}el.dataset.tone=tone;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');noticeTime=seconds;}
+function launch(auto=false){if(screen!=='battle'||match?.state!=='ready'||paused||entrance.playing)return;sound.start();document.body.classList.remove('launching');const phase=(Math.sin(launchClock*2.7)+1)/2;const quality=auto?.5:1-Math.abs(phase-.5)*2;if(mode==='practice'&&!drill.launched(quality,auto)){document.body.classList.add('launching');return;}match.launch(quality);display.rip?.();sound.play('launch',{power:quality});sound.play('cheer',{power:.6});sound.scene('battle');$('launch-panel').hidden=true;placeHUD();
+ !auto&&quality>=.8?announce('PERFECT LAUNCH!',1.2,'gold','+14 energy'):announce('LET IT RIP!',1.2,'hype');}
+function announce(text,seconds=1.4,tone='',sub=''){if(drill.on&&!cheering)return;const el=$('battle-announcement');el.textContent=text;if(sub){const line=document.createElement('small');line.textContent=sub;el.append(' ',line);}el.dataset.tone=tone;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');noticeTime=seconds;}
 // Tell the camera how much of the view the scoreboard and controls cover.
 function placeHUD(){
  if(!display.insets||screen!=='battle')return;
- const view=$('battle-view').getBoundingClientRect(),board=$('scoreboard').getBoundingClientRect(),low=match?.lock?$('clash-panel'):match?.state==='ready'&&!$('launch-panel').hidden?$('launch-panel'):$('action-bar'),bar=low.getBoundingClientRect();
+ const view=$('battle-view').getBoundingClientRect(),board=mode==='practice'?drill.layout():$('scoreboard').getBoundingClientRect(),low=match?.lock?$('clash-panel'):match?.state==='ready'&&!$('launch-panel').hidden?$('launch-panel'):$('action-bar'),bar=low.getBoundingClientRect();
  const side=innerHeight<541&&innerWidth>innerHeight;
  display.insets(side?0:Math.max(0,board.bottom-view.top),!bar.height?0:Math.max(0,view.bottom-bar.top)*(side?low.id==='action-bar'?0:.5:1));
 }
 function setLock(on){document.body.classList.toggle('clashing',on);$('clash-panel').hidden=!on;if(on){$('rival-warning').hidden=true;$('clash-button').focus({preventScroll:true});}placeHUD();}
 function tapClash(){if(paused||!match?.lock)return false;match.mash(0);const b=$('clash-button');b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');return true;}
-function action(type){if(screen!=='battle'||!match||paused||match.state!=='playing')return;sound.start();if(match.lock)return tapClash();
+function action(type){if(screen!=='battle'||!match||paused||match.state!=='playing')return;sound.start();if(match.lock)return tapClash();if(mode==='practice'&&!drill.allows(type))return;
  if(type==='dash')match.dash(0,match.blades[0].steer);if(type==='guard')match.guard(0);if(type==='special')match.special(0);updateHUD();
 }
-function coach(){
- const b=match.blades[0];
- if(practiceStep===0&&b.stats.dashes>0)practiceStep=1;
- if(practiceStep===1&&b.stats.guards>0){practiceStep=2;b.energy=100;}
- if(practiceStep===2&&b.stats.specials>0){practiceStep=3;finishDelay=.9;finishHandled=true;announce('YOU’VE GOT THIS!',.9);}
- if(shownPracticeStep===practiceStep)return;
- shownPracticeStep=practiceStep;
- $('coach-progress').innerHTML=LESSONS.map((l,i)=>`<span class="${i<practiceStep?'complete':i===practiceStep?'current':''}" title="${l.name}${i<practiceStep?' complete':''}"></span>`).join('');
- $('coach-progress').setAttribute('aria-label',`${Math.min(practiceStep+1,3)} of 3 moves${practiceStep===3?' complete':''}`);
- if(practiceStep<3){
-  const lesson=LESSONS[practiceStep];
-  $('coach-title').textContent=lesson.title;$('coach-copy').textContent=lesson.practice;
-  $('coach-demo').innerHTML=moveScene(practiceStep,session.player,session.rivals[session.stage]);
- }else{$('coach-title').textContent='Three moves. Ready to play.';$('coach-copy').textContent='';}
- ['dash','guard','special'].forEach((name,i)=>$(name+'-button').classList.toggle('coach-focus',i===practiceStep));
+// --- guided practice -------------------------------------------------------
+let cheering=false,after=null,drillFrom=null;   // after: where practice returns to
+const drill=new Practice($('battle-screen'),{display,sound,
+ cheer(text){cheering=true;announce(text,1.2,'gold');cheering=false;sound.play('star');const b=$('coach-burst');b.classList.remove('go');void b.offsetWidth;b.classList.add('go');},
+ done(){
+  trained();if(!drill.single)return finishRound();
+  const next=LESSONS[LESSONS.indexOf(lesson(drill.lesson))+1];
+  $('coach-next').textContent=next?'Next: '+next.name:'Play now!';$('coach-next').onclick=()=>next?openDialog('help-dialog',next.id):after?leavePractice():setup('duel');
+  $('coach-leave').textContent=after?.label??'Back to home';$('coach-next').focus({preventScroll:true});
+ }});
+function trained(){if(!options.trained){options.trained=true;save();}}
+// Remember exactly where the player is, so trying a move never costs a battle.
+function bookmark(){
+ const at={mode,session,match,selected,arena,rival,leagueTier},from=screen,next=$('result-next').onclick,back=()=>{({mode,session,match,selected,arena,rival,leagueTier}=at);};
+ if(from==='battle'&&match)return {label:'Back to your battle',go(){back();resumeBattle();}};
+ if(from==='result'&&session)return {label:'Back to your match',go(){back();next();}};
+ if(from==='setup')return {label:'Choose your blade',go(){back();setup(mode);}};
+ if(from==='bracket')return {label:'Back to your bracket',go(){back();showBracket();}};
+ if(from==='league')return {label:'Back to your league',go(){back();show('league');}};
+ if(from==='journey')return {label:'Back to your journey',go:openJourney};
+ return null;
 }
+// Put a battle that was left for practice back on screen, paused.
+function resumeBattle(){
+ finishHandled=false;finishDelay=0;$('launch-panel').hidden=match.state!=='ready';$('battle-announcement').textContent='';
+ battleHeading();show('battle');if(match.state==='ready')introDone();setLock(!!match.lock);openDialog('pause-dialog');
+}
+function warmup(from=null){
+ if(mode!=='practice')after??=bookmark();
+ closeDialogs();mode='practice';drillFrom=from;arena=from?'stadium':options.arena;chooseRival();startSession();
+}
+function leavePractice(){trained();drill.stop();closeDialogs();setPaused(false);const back=after;after=null;if(back)back.go();else home();}
+// A new player's first battle opens with a choice: try the moves, watch them, or skip.
+let firstBattle=null;
+function offerLessons(){
+ if(options.trained||mode==='practice')return false;
+ const at={mode,session,selected,arena,rival,leagueTier};
+ firstBattle=()=>{firstBattle=null;({mode,session,selected,arena,rival,leagueTier}=at);newRound();};
+ openDialog('first-dialog');firstClip.show(lesson('goal'));firstClip.auto();return true;
+}
+function startFirst(){trained();const go=firstBattle;closeDialogs();go?.();}
 function updateHUD(){
  if(!match)return;const [a,b]=match.blades;
  if($('player-name').textContent!==a.cfg.name)$('player-name').textContent=a.cfg.name;if($('opponent-name').textContent!==b.cfg.name)$('opponent-name').textContent=b.cfg.name;
@@ -205,8 +237,9 @@ function finishRound(){
  $('result-loadout').hidden=mode==='journey';
  const resultBack=$('result-screen').querySelector('.back-home');resultBack.textContent=mode==='journey'?'Return to journey':'Back to home';resultBack.onclick=mode==='journey'?openJourney:home;
  if(mode==='practice'){
-  options.trained=true;save();
-  $('result-eyebrow').textContent='PRACTICE COMPLETE';$('result-title').textContent='You’re ready.';$('result-description').textContent='Dash, guard, special. You’ve got the basics. Now meet your first rival.';$('result-score').innerHTML='';$('result-tip').textContent='Watch your rival, not just your own blade. The orange warning is your cue to guard.';$('result-next').textContent=practiceReturn==='league'?'BACK TO YOUR LEAGUE TIER →':'PLAY A REAL DUEL →';$('result-next').onclick=()=>setup(practiceReturn);
+  trained();drill.stop();
+  $('result-eyebrow').textContent='PRACTICE COMPLETE';$('result-title').textContent='You’re ready!';$('result-description').textContent='You know every move. Now win a real battle!';$('result-score').innerHTML='';$('result-tip').textContent='Orange warning? Guard. Gold bar? Special!';
+  $('result-next').textContent=(after?.label??'Play a real duel')+' →';$('result-next').onclick=()=>{const back=after;after=null;if(back)back.go();else setup('duel');};
  }else{
   const winner=match.winner;if(winner!==null)session.score[winner]++;addStats(session.stats,match.blades[0].stats);
   const done=session.score.some(s=>s>=2);session.duelComplete=done;session.won=session.score[0]>=2;
@@ -249,17 +282,15 @@ function showBracket(){
  $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':''}"><small>${['OPENING DUEL','SEMI-FINAL','FINAL'][i]}</small><img src="${portrait(id)}" alt=""><b>${ROSTER[id].name}</b><span>${i<session.stage?'WON ✓':i===session.stage?'UP NEXT':'WAITING'}</span></div>`).join('');show('bracket');
 }
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
-function openDialog(id){if(screen==='battle')setPaused(true);if(id==='help-dialog')tutorial.show(0);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();}
+function openDialog(id,move){if(screen==='battle')setPaused(true);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();if(id==='help-dialog')tutorial.show(Math.max(0,LESSONS.indexOf(lesson(move))));}
 function setPaused(on){paused=on;sound.pause(on);}
 function pause(){if(screen==='battle'&&!document.querySelector('dialog[open]'))openDialog('pause-dialog');}
 function home(){closeDialogs();setPaused(false);match=null;session=null;show('home');}
-function warmup(){if(mode!=='practice')practiceReturn=mode==='league'?'league':'duel';setup('practice');startSession();}
-$('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{practiceReturn='duel';setup('practice');};$('play-championship').onclick=()=>setup('championship');
+$('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{after=null;drillFrom=null;setup('practice');};$('play-championship').onclick=()=>setup('championship');
 $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=e.target.closest('[data-tier]');if(b&&!b.disabled){leagueTier=+b.dataset.tier;setup('league');}};
 $('play-journey').onclick=openJourney;
 $('tier-filter').innerHTML='<option value="all">All tiers</option>'+Object.entries(BLADE_TIERS).map(([key,tier])=>`<option value="${key}">${tier.label}</option>`).join('');
 $('tier-filter').onchange=e=>{tierFilter=e.target.value;filter='all';renderCollection();};
-$('practice-tip').onclick=warmup;
 $('home-link').onclick=()=>screen==='battle'?pause():home();document.querySelectorAll('.back-home').forEach(b=>b.onclick=home);
 $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if(button){filter=button.dataset.filter;renderCollection();}};
 $('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)selectBlade(+button.dataset.id);};
@@ -268,10 +299,17 @@ $('arena-options').onclick=e=>{const b=e.target.closest('[data-arena]');if(b){ar
 $('change-rival').onclick=chooseRival;$('start-match').onclick=startSession;$('bracket-next').onclick=newRound;
 $('launch-button').onclick=()=>launch();$('auto-launch').onclick=()=>launch(true);
 $('dash-button').onclick=()=>action('dash');$('guard-button').onclick=()=>action('guard');$('special-button').onclick=()=>action('special');
-$('pause-button').onclick=pause;$('resume-button').onclick=()=>{$('pause-dialog').close();setPaused(false);};$('quit-match').onclick=()=>mode==='journey'?openJourney():home();
+$('pause-button').onclick=pause;$('resume-button').onclick=()=>{$('pause-dialog').close();setPaused(false);};$('quit-match').onclick=()=>mode==='practice'?leavePractice():mode==='journey'?openJourney():home();
 $('learn-button').onclick=()=>openDialog('help-dialog');
 $('settings-button').onclick=()=>openDialog('settings-dialog');$('help-button').onclick=()=>openDialog('help-dialog');
-$('pause-help').onclick=()=>{$('pause-dialog').close();openDialog('help-dialog');};$('help-practice').onclick=warmup;$('leave-practice').onclick=()=>setup(practiceReturn);$('result-loadout').onclick=()=>setup(mode);
+$('pause-help').onclick=()=>{$('pause-dialog').close();openDialog('help-dialog');};$('leave-practice').onclick=$('coach-leave').onclick=leavePractice;
+// TRY IT practises the move on show; the first lesson, and new players, get the whole path.
+$('help-practice').onclick=()=>{const go=firstBattle;firstBattle=null;if(go)after={label:'Start your battle',go};warmup(tutorial.lesson.drill?tutorial.lesson.id:null);};
+$('coach-skip').onclick=()=>match?.state==='ready'?launch(true):drill.skip();$('coach-again').onclick=()=>warmup(drill.lesson);
+$('first-skip').onclick=startFirst;$('first-dialog').addEventListener('cancel',e=>{e.preventDefault();startFirst();});
+$('first-try').onclick=()=>{const go=firstBattle;firstBattle=null;after={label:'Start your battle',go};warmup();};
+$('first-watch').onclick=()=>{trained();$('first-dialog').close();openDialog('help-dialog');};
+$('first-dialog').addEventListener('close',()=>firstClip.stop());$('help-dialog').addEventListener('close',()=>firstBattle?.());$('result-loadout').onclick=()=>setup(mode);
 for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]')){setPaused(false);acc=0;last=performance.now();}});
 $('clash-button').onpointerdown=e=>{e.preventDefault();sound.start();tapClash();};
 $('music-setting').checked=options.music;$('intro-setting').checked=options.intro;
@@ -285,9 +323,10 @@ $('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null|
  if(tapClash())return;
  pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,at:performance.now()};});
 $('scene').addEventListener('pointermove',e=>{if(pointerId!==e.pointerId||paused)return;if(screen==='battle'){if(pointer){pointer.x=e.clientX;pointer.y=e.clientY;}}else if(display.hero&&screen!=='result'){display.hero.rotation.y+=(e.clientX-inspectX)*.012;inspectX=e.clientX;}});
-// A quick flick across the arena is a dash; aiming near the rival homes in.
+// A quick flick across the arena is a dash; aiming near the rival homes in. Practice
+// accepts a slower one, so the first try works.
 function flick(e){
- const p=pointer;if(!p||paused||screen!=='battle'||match?.state!=='playing'||performance.now()-p.at>280)return;
+ const p=pointer;if(!p||paused||screen!=='battle'||match?.state!=='playing'||performance.now()-p.at>(mode==='practice'?600:280)||mode==='practice'&&!drill.allows('dash'))return;
  const dx=e.clientX-p.startX,dy=e.clientY-p.startY;if(Math.hypot(dx,dy)<42)return;
  const a=display.point(p.startX,p.startY),b=display.point(e.clientX,e.clientY),me=match.blades[0],foe=match.blades[1];
  const aim=Math.atan2(b.z-a.z,b.x-a.x),direct=Math.atan2(foe.z-me.z,foe.x-me.x),off=Math.abs(Math.atan2(Math.sin(aim-direct),Math.cos(aim-direct)));
@@ -311,7 +350,7 @@ window.addEventListener('blur',()=>{keys.clear();cancelPointer();pause();});
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('page-hidden',document.hidden);if(document.hidden)pause();acc=0;last=performance.now();});
 window.addEventListener('resize',()=>{display.resize();placeHUD();});
 // Hold a direction, or hold a point on the arena, to steer.
-function steer(){if(!match)return;const b=match.blades[0];if(pointer){b.steer=performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null;return;}const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);b.steer=x||z?{x:b.x+x*3,z:b.z+z*3}:null;}
+function steer(){if(!match)return;const b=match.blades[0];if(mode==='practice'&&drill.id!=='steer'){b.steer=null;return;}if(pointer){b.steer=performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null;return;}const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);b.steer=x||z?{x:b.x+x*3,z:b.z+z*3}:null;}
 let frameCount=0;
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('Graphics interrupted. Your battle is paused.');});
 $('scene').addEventListener('webglcontextrestored',()=>{display.resize();toast('Graphics restored. Resume when you’re ready.');});
@@ -346,13 +385,13 @@ function frame(ts){
  document.body.classList.toggle('tutorial-paused',paused||document.hidden);
  if(!document.hidden){
   if(screen==='battle'&&!paused){
-   const slow=display.timeScale??1,live=dt*slow;
+   const slow=display.timeScale??1,live=dt*slow*(mode==='practice'?drill.pace:1);
    if(entrance.playing)entrance.update(Math.min(elapsed,.25));
-   else if(match.state==='ready'){launchClock+=dt;$('launch-marker').style.left=`${(Math.sin(launchClock*2.7)+1)*49}%`;}
-   if(match.state==='playing'&&practiceStep<3){steer();acc+=live;let n=0;while(acc>=STEP&&n<10){match.step(STEP);acc-=STEP;n++;}if(n===10)acc=0;
-    for(const e of match.events.splice(0))present(e);
-    if(mode==='practice')coach();
+   else if(match.state==='ready'){launchClock+=mode==='practice'?dt*.6:dt;$('launch-marker').style.left=`${(Math.sin(launchClock*2.7)+1)*49}%`;}
+   if(match.state==='playing'){steer();acc+=live;let n=0;while(acc>=STEP&&n<10){match.step(STEP);acc-=STEP;n++;}if(n===10)acc=0;
+    for(const e of match.events.splice(0)){present(e);if(mode==='practice')drill.event(e);}
    }
+   if(mode==='practice'){drill.update(dt);if(drill.single&&match.state==='over')finishHandled=true;}
    if(match.state==='over'&&!finishHandled){
     finishHandled=true;finishDelay=display.is3D&&options.motion?3.1:1.3;
     announce(match.winner===null?'DOUBLE FINISH!':FINISH_WORDS[match.finishKind],2.6,match.winner===0?'win':'lose',match.winner===null?'Replay the round':match.winner===0?'You win the round':'Rival takes the round');sound.play(match.finishKind==='burst'?'burst':match.finishKind==='over'?'over':'finish',{power:1});sound.play(match.winner===1?'gasp':'cheer',{power:1});
@@ -373,9 +412,14 @@ function frame(ts){
 $('featured-switches').innerHTML=[0,2,31].map(id=>`<button data-id="${id}" aria-label="Inspect ${ROSTER[id].name}" aria-pressed="${selected===id}"><img src="${portrait(id)}" alt=""></button>`).join('');
 $('featured-switches').onclick=e=>{const b=e.target.closest('[data-id]');if(b){selected=+b.dataset.id;display.select(selected);updateFeatured();}};
 applyOptions();show('home');display.render(0);$('loading-note').hidden=true;requestAnimationFrame(frame);
+// beybattle.html#learn opens the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
+function followLink(){const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
+followLink();window.addEventListener('hashchange',followLink);
 document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],.featured-switches button')?'select':'click');});
 // Inspection surface for reproducible browser regression tests.
 window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},display,roster:ROSTER,setup};
+// An exact match-up for scripts/capture-lessons.py.
+window.__bey.stage=({player,rival:foe,arena:place='stadium'})=>{closeDialogs();mode='duel';selected=player;rival=foe;arena=place;startSession();};
 
 }
 main().catch(error=>{console.error('Game startup failed',error);document.getElementById('loading-note').textContent='Could not start the game. Please reload.';});

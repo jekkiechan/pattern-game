@@ -29,7 +29,7 @@ def login(page,username,password=PASSWORD):
  open_account(page);page.fill('[name=username]',username);page.fill('[name=password]',password);page.click('#account-form button');ready(page)
  page.wait_for_function('document.querySelector("#trainer-button").textContent!=="Sign in"')
 def league_win(page):
- page.click('#play-league');page.click('[data-tier="0"]');page.click('#start-match')
+ page.click('#play-league');page.click('[data-tier="0"]');page.click('#start-match');page.click('#first-skip')   # first battle: lessons offered
  for round in range(2):
   page.evaluate("()=>{const b=document.getElementById('skip-intro');if(b?.offsetParent)b.click();}")
   page.click('#auto-launch');page.evaluate('const m=__bey.match;m.blades[1].spin=0;m.step()');page.wait_for_function('__bey.screen==="result"')
@@ -105,7 +105,7 @@ with sync_playwright() as p:
  assert remote.locator('#sound-button').inner_text()=='Sound on'
  remote.goto(BASE+'/beybattle.html');ready(remote)
  # Offline changes persist locally, then encounter a newer cloud revision.
- context.set_offline(True);page.click('#play-practice');page.click('#start-match');page.click('#auto-launch');page.click('#dash-button');page.click('#guard-button');page.click('#special-button');page.wait_for_function('__bey.screen==="result"');page.click('.result-links .back-home')
+ context.set_offline(True);page.click('#settings-button');page.locator('#music-setting').uncheck();page.locator('#settings-dialog .dialog-close').click()
  remote.click('#settings-button');remote.locator('#sound-setting').uncheck();remote.locator('#settings-dialog .dialog-close').click();synced(remote)
  context.set_offline(False);page.evaluate('window.dispatchEvent(new Event("online"))')
  page.wait_for_function('document.querySelector("#trainer-status").textContent.includes("newer progress")')
