@@ -87,6 +87,8 @@ with sync_playwright() as p:
  assert separate,'Identical blades must render independently for both fighters'
  page.evaluate("__bey.setup('duel')")
  print('Entrance scene',flush=True)
+ # Phases run on a clock that a slow screenshot can outlast, so hold each one until it has been checked.
+ page.evaluate('()=>{const e=__bey.entrance;window.__onPhase=e.onPhase;e.onPhase=p=>{window.__onPhase(p);e.left=Infinity}}')
  page.click('#start-match');assert page.evaluate('__bey.entrance.playing');assert page.locator('#skip-intro').is_visible()
  assert not page.locator('#launch-panel').is_visible() and not page.locator('#dash-button').is_visible(),'the entrance owns the screen'
  for phase in ['fly','player','rival','versus','count']:
@@ -94,6 +96,8 @@ with sync_playwright() as p:
   if phase=='player':assert page.locator('.entrance-blader.player strong').inner_text().upper()==page.evaluate('__bey.match.blades[0].cfg.name')
   if phase=='rival':assert page.locator('.entrance-blader.rival strong').inner_text().upper()==page.evaluate('__bey.match.blades[1].cfg.name')
   page.screenshot(path=str(OUT/f'entrance-{phase}.png'))
+  if phase!='count':page.evaluate('__bey.entrance.left=0')
+ page.evaluate('()=>{__bey.entrance.onPhase=window.__onPhase;__bey.entrance.left=0}')
  page.wait_for_function('!__bey.entrance.playing',timeout=20000)
  assert page.locator('#launch-panel').is_visible() and page.evaluate('__bey.match.state')=='ready','nothing starts until the player launches'
  page.screenshot(path=str(OUT/'launch-ready.png'))
