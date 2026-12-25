@@ -50,7 +50,9 @@ export class Post {
   this.setTier(tier);
  }
  setTier(tier) {
-  this.tier = tier;
+  // Glow needs a float frame buffer. Without one, draw straight to the screen like tier 0.
+  const float = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => this.renderer.extensions.has(name));
+  this.tier = float ? tier : 0;
   this.release();
   if (this.w) this.resize(this.w, this.h);
  }

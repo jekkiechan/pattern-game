@@ -8,6 +8,7 @@ import {Post} from './post.js';
 import {Director, INTRO} from './camera.js';
 import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
 import {ROSTER, ARENAS} from './roster.js';
+import {signatureOf, strikeAt} from './signatures.js';
 const {lerp, clamp, smoothstep, damp} = T.MathUtils;
 const UP = new T.Vector3(0, 1, 0);
 const TEAM = ['#82caff', '#ff9b75'];
@@ -91,9 +92,7 @@ export class Display {
 
  // --- showroom ----------------------------------------------------------
  buildStudio() {
-  const s = this.studio = new T.Scene(), pm = new T.PMREMGenerator(this.renderer), env = studioEnvironment();
-  this.studioEnv = pm.fromScene(env, .02); s.environment = this.studioEnv.texture; pm.dispose();
-  env.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+  const s = this.studio = new T.Scene(); this.bakeStudio();
   const key = new T.SpotLight('#fff1dc', 90, 0, .5, .8); key.position.set(-3.6, 7.5, 4.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 5;
   const rim = new T.DirectionalLight('#6fb4ff', 1.1); rim.position.set(4, 2.4, -5);
   s.add(key, key.target, rim, new T.HemisphereLight('#a9c6ee', '#0b1018', .35));
@@ -105,6 +104,18 @@ export class Display {
   this.halo = add(new T.TorusGeometry(1.7, .018, 8, 128).rotateX(Math.PI/2), new T.MeshBasicMaterial({color:'#ffffff'}), -.03);
   this.halo2 = add(new T.TorusGeometry(2.1, .012, 8, 128).rotateX(Math.PI/2), this.halo.material, -.17);
  }
+ bakeStudio() {
+  const pm = new T.PMREMGenerator(this.renderer), env = studioEnvironment(); this.studioEnv?.dispose();
+  this.studioEnv = pm.fromScene(env, .02); this.studio.environment = this.studioEnv.texture; pm.dispose();
+  env.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+ }
+ bakeWorld() {
+  const pm = new T.PMREMGenerator(this.renderer); this.worldEnv?.dispose();
+  this.worldEnv = pm.fromScene(this.stadium.environment, .03); pm.dispose(); this.world.environment = this.worldEnv.texture;
+ }
+ // The browser took the graphics away and gave them back. Three.js uploads everything it
+ // holds again; the baked reflections existed only on the graphics chip.
+ restore() { this.bakeStudio(); if (this.stadium) this.bakeWorld(); this.resize(); if (this.fighters) this.post.prepare(this.world, this.camera); }
  model(id) {
   if (!this.models.has(id)) this.models.set(id, makeBlade(ROSTER[id], {tier:Math.max(1, this.tier)}));
   return this.models.get(id);
@@ -148,7 +159,7 @@ export class Display {
   this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
   this.loadStadium(match.arena);
   this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
-  this.fx ??= new BattleFX({tier:this.tier, motion:this.motion});
+  this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n), land:e => this.bang(e)});
   this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.begin(match, this.fighters);
   this.landed = match.state !== 'ready'; this.ripTime = -1; this.finish = null; this.summon = null; this.excitement = .35;
   // Quality may have changed since a cached spirit was built.
@@ -160,10 +171,10 @@ export class Display {
  }
  loadStadium(id) {
   if (this.stadium && this.arenaId === id && this.stadiumTier === this.tier) return;
-  if (this.stadium) { this.world.remove(this.stadium.group); this.stadium.dispose(); this.worldEnv?.dispose(); }
-  const arena = ARENAS.find(a => a.id === id), s = this.stadium = createStadium(arena, {tier:this.tier, motion:this.motion});
+  if (this.stadium) { this.world.remove(this.stadium.group); this.stadium.dispose(); }
+  this.dark = 0; const arena = ARENAS.find(a => a.id === id), s = this.stadium = createStadium(arena, {tier:this.tier, motion:this.motion});
   this.arenaId = id; this.stadiumTier = this.tier; if (this.lean) s.setLowProfile(true); this.world.add(s.group); this.world.background = s.background ?? null; this.world.fog = s.fog ?? null;
-  const pm = new T.PMREMGenerator(this.renderer); this.worldEnv = pm.fromScene(s.environment, .03); pm.dispose(); this.world.environment = this.worldEnv.texture;
+  this.bakeWorld();
  }
  makeFighter(blade, i) {
   const root = new T.Group(), model = this.model(blade.id).clone(true), cfg = blade.cfg;
@@ -265,8 +276,8 @@ export class Display {
    break;
   case 'perfect': d.shake(.25); d.hitStop(.09); this.stadium.flash('#ffe39a', .8); this.stadium.cheer(.7); break;
   case 'counter': d.shake(.4); d.hitStop(.08); this.stadium.cheer(.7); break;
-  case 'special': this.summonBeast(e.i); break;
-  case 'special-impact': d.shake(e.blocked ? .15 : .55); if (!e.blocked) { d.hitStop(.08); this.aberration = 1; } this.stadium.flash(m.blades[e.i].cfg.accent, e.blocked ? .3 : 1); break;
+  case 'special': this.summonBeast(e.i, e.kind); break;
+  case 'special-impact': { const spec = signatureOf(this.fighters[e.i].blade, e.kind); if (!spec || !strikeAt(spec, e.kind)) this.bang(e); break; }   // a signature that winds up calls bang() when it lands
   case 'lock': d.play('lock', {x:e.x, z:e.z}, .35); this.stadium.cheer(1); this.excitement = 1; break;
   case 'lock-tap': d.shake(.035); break;
   case 'lock-end': d.follow(.55); d.shake(.8); d.hitStop(.1); this.aberration = 1; this.stadium.flash('#ffffff', 1); this.stadium.cheer(1); break;
@@ -274,18 +285,23 @@ export class Display {
   case 'finish': this.beginFinish(e); break;
   }
  }
- summonBeast(i) {
-  const f = this.fighters[i], foe = this.fighters[1-i], beast = this.beast(f.blade.id);
+ bang(e) {
+  const d = this.director; d.shake(e.blocked ? .15 : .55); if (!e.blocked) { d.hitStop(.08); this.aberration = e.kind === 'counter' ? .5 : 1; }
+  this.stadium.flash(this.match.blades[e.i].cfg.accent, e.blocked ? .3 : 1);
+ }
+ summonBeast(i, kind) {
+  const spec = signatureOf(this.fighters[i].blade, kind), hold = spec && (i ? spec.rival : spec.hold), f = this.fighters[i], foe = this.fighters[1-i], beast = this.beast(f.blade.id);
   if (this.summon) this.world.remove(this.summon.beast.group);
-  this.summon = {i, beast, t:0}; const g = beast.group; g.position.copy(f.pos); g.rotation.set(0, Math.atan2(foe.pos.x-f.pos.x, foe.pos.z-f.pos.z), 0); g.scale.setScalar(this.director.portrait ? .74 : .82); this.world.add(g);
+  this.summon = {i, beast, t:0, spec, life:spec ? spec.spirit*hold/spec.hold : BEAST_TIME}; const g = beast.group; g.position.copy(f.pos); g.rotation.set(0, Math.atan2(foe.pos.x-f.pos.x, foe.pos.z-f.pos.z), 0); g.scale.setScalar(this.director.portrait ? .74 : .82); this.world.add(g);
   this.stadium.flash(f.accent, 1); this.stadium.cheer(1); this.excitement = 1;
   if (this.match.lock) return;
+  if (spec) { this.director.play('signature', {i, shots:spec.shots, rate:spec.hold/hold}, .22); this.director.slowMotion(hold-.12, spec.slow ?? .13); this.cutIn = hold; return; }
   this.director.play('special', {i}, .28); this.director.slowMotion(i ? .95 : 1.25, .13); this.cutIn = i ? 1.15 : 1.5;
  }
  beginFinish(e) {
   const d = this.director, loser = e.loser, f = loser === null ? null : this.fighters[loser];
   this.finish = {...e, t:0};
-  if (this.summon) this.summon.t = Math.max(this.summon.t, BEAST_TIME*.72);
+  if (this.summon) this.summon.t = Math.max(this.summon.t, this.summon.life*.72);
   const at = f ? f.pos : this.vec.set(0, 0, 0);
   d.play('finish', {winner:e.winner, loser, x:at.x, z:at.z}, .4); d.shake(.9); d.hitStop(.12); d.slowMotion(.85, .2); this.aberration = 1; this.cutIn = 0;
   this.stadium.cheer(1); this.excitement = 1;
@@ -313,8 +329,9 @@ export class Display {
   else this.place(alpha, dt);
   const landed = this.pendingLaunch && m.time >= DROP_TIME;
   if (landed) { this.fx.event(this.pendingLaunch); this.pendingLaunch = null; d.shake(.35); }
-  if (this.cutIn > 0 && (this.cutIn -= raw) <= 0 && d.shot === 'special') d.follow(.5);
-  this.updateBeast(raw); this.fx.update(dt, playing);
+  if (this.cutIn > 0 && (this.cutIn -= raw) <= 0 && ['special', 'signature'].includes(d.shot)) d.follow(.5);
+  this.updateBeast(raw); this.fx.update(dt, playing, raw);
+  const dark = this.motion ? this.fx.dim() : 0; if (dark !== this.dark) { this.dark = dark; this.stadium.dim(dark); this.world.environmentIntensity = 1-.5*dark; }
   this.excitement = this.motion ? damp(this.excitement, playing ? .35 : m.state === 'over' ? .8 : .3, .5, raw) : .35;
   this.stadium.update(raw, {time:m.time, radius:m.radius, playing, motion:this.motion, excitement:this.excitement});
   d.update(raw, this.show ? null : this.fighters);
@@ -322,16 +339,18 @@ export class Display {
   const p = this.post; this.aberration = Math.max(0, (this.aberration || 0)-raw*3.2);
   p.aberration = this.motion ? this.aberration : 0; p.vignette = .34; p.bloom = .55;
   const rushing = playing && m.blades.some(b => b.rush > .2);
-  p.zoom = damp(p.zoom, this.motion && this.tier > 1 && (rushing || d.shot === 'special') ? .16 : 0, 8, raw);
+  p.zoom = damp(p.zoom, this.motion && this.tier > 1 && (rushing || d.shot === 'special' || d.shot === 'signature') ? .16 : 0, 8, raw);
   this.renderer.toneMappingExposure = this.stadium.exposure ?? 1;
   this.draw(this.world);
   return landed ? 'landed' : '';
  }
  updateBeast(raw) {
   const s = this.summon; if (!s) return;
-  s.t += raw; const t = s.t/BEAST_TIME, f = this.fighters[s.i];
+  s.t += raw; const t = s.t/s.life, f = this.fighters[s.i];
   if (t >= 1) { this.world.remove(s.beast.group); this.summon = null; return; }
-  s.beast.group.position.copy(f.pos); s.beast.update(raw, t, this.motion);
+  s.beast.group.position.copy(f.pos);
+  if (s.spec?.face) s.beast.group.rotation.y = Math.atan2(this.camera.position.x-f.pos.x, this.camera.position.z-f.pos.z);
+  s.beast.update(raw, t, this.motion, s.spec?.face ? 0 : 1);
  }
  draw(scene) {
   this.renderer.shadowMap.enabled = this.tier > 0;
@@ -375,5 +394,7 @@ export class Display {
    model.removeFromParent(); disposeBlade(model); releaseModelTexture(id); this.models.delete(id);
   }
  }
- stats() { return {calls:this.post.calls ?? this.renderer.info.render.calls, triangles:this.post.triangles ?? this.renderer.info.render.triangles, textures:this.renderer.info.memory.textures, models:this.models.size, tier:this.tier, effects:this.fx?.active() ?? 0}; }
+ stats() { return {calls:this.post.calls ?? this.renderer.info.render.calls, triangles:this.post.triangles ?? this.renderer.info.render.triangles, textures:this.renderer.info.memory.textures, models:this.models.size, tier:this.tier, effects:this.fx?.active() ?? 0, signatures:this.fx?.signatures.map(s => s?.active ? s.spec.key : null) ?? []}; }
+ // Pixels above the controls that a big name card needs during a cut-in.
+ nameBand(below, above) { this.director.band = {below, above}; }
 }

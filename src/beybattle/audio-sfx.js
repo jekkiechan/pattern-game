@@ -75,9 +75,32 @@ export const TAPES={
  jingle:rate=>{const t=new Tape(rate,1.9,32);[67,71,74,79,83,86].forEach((n,i)=>{glass(t,i*.075,midi(n),.7,.55+.12*i);t.tone({at:i*.075,time:.3,freq:midi(n),shape:'square',gain:.14,env:hit(.02,2)});});glass(t,.45,midi(91),.8,1.3);glass(t,.45,midi(79),.6,1.3);return t.finish();},
  sigh:rate=>{const t=new Tape(rate,1.5,33);[[71,0],[69,.2],[67,.4],[64,.62]].forEach(([n,at],i)=>{const time=i===3?.85:.26;t.tone({at,time,freq:u=>midi(n)*(1-(i===3?.02*u:0)),shape:'saw',gain:.5,env:hit(.08,1.4)});t.tone({at,time,freq:midi(n-12),gain:.6,env:hit(.08,1.4)});});return t.filter('low',2200).finish();},
  blip:rate=>{const t=new Tape(rate,.2,35);t.tone({time:.07,freq:midi(76),shape:'square',gain:.35,env:hit(.03,1.5)});t.tone({at:.055,time:.13,freq:midi(83),shape:'square',gain:.4,env:hit(.03,2)});return t.filter('low',4200).finish();},
+ // One accent per top-tier signature move, matched to its cut-in (signatures.js).
+ // The Pattern: a hexagon of bells climbs in sixes over a deep held chord, then the whole lattice rings at once.
+ sigPattern:rate=>{const t=new Tape(rate,3.1,41),air=path([0,0],[.3,.55],[.62,1],[.7,.75],[1,0]);for(const [n,g] of [[33,1],[45,.8],[52,.55],[57,.4],[64,.28]])for(const f of [.997,1.004])t.tone({time:3,freq:midi(n)*f,shape:n<50?'saw':'sine',gain:g*.34,env:air});t.filter('low',900,.8);
+  [69,73,76,80,83,88,71,76,80,83,88,92].forEach((n,i)=>glass(t,.12+i*.115,midi(n),.34+.03*i,.5));for(const n of [69,76,81,85,88,93])glass(t,1.9,midi(n),.5,1.1);boom(t,1.9,1.1,210,48,1.1,1.8);return t.drive(1.2).finish();},
+ // Fate: the wheel's pegs clatter slower and slower, then one gong.
+ sigFate:rate=>{const t=new Tape(rate,2.4,42),pegs=[];for(let i=0;i<30;i++)pegs.push(.58+.76*(i/29)**1.9);t.noise({time:.6,freq:path([0,300],[1,3800]),q:2,gain:1,env:swell(.95,2.4)});grains(t,pegs,(at,u,r)=>{t.ring([[1500-420*u,1,.03],[2870,.5,.02]],{at,gain:.5+.4*u});crack(t,at,.2,3800,.004);});
+  metal(t,196,{at:1.34,gain:.7,decay:1,bright:.72});t.tone({at:1.34,time:.9,freq:path([0,midi(44)],[1,midi(43)]),shape:'saw',gain:.3,am:s=>.6+.4*Math.sin(s*88),env:hit(.01,2)});return t.drive(1.4).finish();},
+ // Orion: one note per star, then open fifths going round.
+ sigOrbit:rate=>{const t=new Tape(rate,2.8,43);[64,71,76,78,83,81,88,90].forEach((n,i)=>glass(t,.16+i*.115,midi(n),.5,.7));for(const n of [52,59,64,71])t.tone({at:.5,time:2.2,freq:u=>midi(n)*(1+.004*Math.sin(u*40+n)),gain:.24,env:swell(.62,1.3)});t.noise({at:1.4,time:1.1,freq:path([0,5200],[1,1500]),q:3,gain:.5,env:swell(.3,1.4)});return t.finish();},
+ // Pegasis: engines wind up, then the air breaks.
+ sigDrive:rate=>{const t=new Tape(rate,2.1,44);t.noise({time:1.3,freq:u=>260*22**(u*u),q:1.4,gain:1.5,env:swell(.97,1.7)});for(const f of [1,1.5,2.01])t.tone({time:1.3,freq:u=>84*f*7**(u*u),shape:'saw',gain:.24/f,am:s=>.7+.3*Math.sin(s*170),env:swell(.96,1.5)});
+  crack(t,1.31,2.4,900,.03);boom(t,1.31,.6,300,58,1.3);t.noise({at:1.33,time:.7,freq:path([0,5200],[1,500]),q:.9,gain:1.4,env:hit(.01,2)});return t.drive(2).finish();},
+ // L-Drago: fire roars along three bodies that hiss as they tighten.
+ sigDragon:rate=>{const t=new Tape(rate,2.2,45);t.noise({time:2.1,type:'low',freq:path([0,300],[.38,1700],[1,420]),gain:1.5,env:path([0,0],[.12,.8],[.4,1],[1,0])});for(let i=0;i<3;i++)t.noise({at:.08+i*.2,time:.5,freq:path([0,900],[.6,3600],[1,1900]),q:3.4,gain:.9,env:swell(.6,1.6)});
+  const pops=[];for(let s=.1;s<1.9;s+=.02+t.random()*.05)pops.push(s);grains(t,pops,(at,u,r)=>t.noise({at,time:.007,gain:(.3+r()*.7)*(1-u*.6),freq:1200+r()*3600,q:1.5,env:hit(.1,2)}));t.tone({time:1.7,freq:path([0,46],[.45,92],[1,58]),shape:'saw',gain:.5,am:s=>.6+.4*Math.sin(s*150),env:swell(.45,1.2)});return t.drive(2.4).finish();},
+ // Kerbecs: chains run out link by link, then three jaws slam.
+ sigJaws:rate=>{const t=new Tape(rate,1.7,46),links=[];for(let i=0;i<22;i++)links.push(.12+.5*(i/21)**.8);grains(t,links,(at,u,r)=>metal(t,mix(1500,2300,r()),{at,gain:.22+.2*r(),decay:.09,split:0,from:1}));[.70,.72,.745].forEach((at,i)=>{metal(t,250+i*46,{at,gain:.6,decay:.7,bright:.86});crack(t,at,1,1400,.02);});boom(t,.72,.7,240,56,1.2);return t.drive(2.6).finish();},
+ // Nemesis: everything is sucked down to one point, a held breath, then it lets go.
+ sigVoid:rate=>{const t=new Tape(rate,2.4,47);for(const f of [1,1.012,2.02])t.tone({time:.94,freq:u=>(190*.16**u)*f,shape:'saw',gain:.4/f,am:s=>.65+.35*Math.sin(s*(40+90*s)),env:swell(.9,1.4)});t.noise({time:.94,freq:u=>4200*.05**(1-u),q:2.4,gain:1.3,env:swell(.97,2.6)});t.filter('low',2600);boom(t,1.02,1.3,150,40,1.5,1.5);t.noise({at:1.02,time:1.2,type:'low',freq:u=>120+1500*(1-u)**4,gain:1,env:hit(.01,2)});return t.drive(2.2).finish();},
+ // Obsidian Fang: three walls of glass burst through stone.
+ sigThorns:rate=>{const t=new Tape(rate,1.9,48);[.12,.29,.46].forEach((at,i)=>{crack(t,at,1.8,1100,.03);boom(t,at,.3,260-i*30,84,.8);const shards=[];for(let k=0;k<11;k++)shards.push(at+t.random()*.16);grains(t,shards,(s,u,r)=>{const f=1500+r()*3400+i*300;t.ring([[f,1,.10+r()*.25],[f*2.1,.5,.09]],{at:s,gain:.3+.4*r()});});});t.tone({at:.1,time:1.6,freq:path([0,58],[1,43]),shape:'saw',gain:.3,am:s=>.6+.4*Math.sin(s*66),env:hit(.1,1.4)});return t.drive(1.9).finish();},
  click:rate=>{const t=new Tape(rate,.07,36);t.ring([[1320,1,.03],[2510,.5,.018]]);t.tone({time:.035,freq:path([0,900],[1,520]),gain:.6,env:hit(.03,2)});return t.finish();},
 };
 
+// `pitch` is the pace of the cut-in: the rival's is shorter, so its accents come sooner.
+const signature=(tape,gain,hits=()=>[])=>({pitch=1})=>({gap:.3,duck:.65,layers:[{tape,rate:pitch**.6,gain,send:.32},...hits(pitch**.6)]});
 const vary=(amount=.04)=>1+(Math.random()*2-1)*amount;
 // One layer = {tape, at (s), gain, rate, lp (Hz low-pass), decay (s, shortens the tail), send (reverb)}.
 // `duck` is how far the music dips, `gap` the shortest repeat time, `ui` keeps a sound audible while the game is paused.
@@ -96,6 +119,14 @@ export const EFFECTS={
  rail:()=>({gap:.08,layers:[{tape:'zip',rate:vary(.05),gain:.6,send:.15},{tape:'whoosh',at:.08,rate:1.15,gain:.35}]}),
  warning:()=>({gap:.2,layers:[{tape:'warning',gain:.6,send:.1,key:1}]}),
  special:()=>({gap:.15,duck:.6,layers:[{tape:'charge',gain:.75,send:.2,key:1},{tape:'boom',at:.74,gain:.95,send:.3},{tape:'clash3',at:.74,rate:.8,gain:.6,send:.4},{tape:'whoosh',at:.72,rate:.7,gain:.8,send:.3},{tape:'ring',at:.74,rate:1.25,gain:.18,send:.4}]}),
+ 'sig-pattern':signature('sigPattern',1,s=>[{tape:'drop',at:.05,rate:.8,gain:.45},{tape:'glass',at:1.95/s,rate:.75,gain:.5,send:.5}]),
+ 'sig-fate':signature('sigFate',.9,s=>[{tape:'blast',at:1.34/s,rate:1.2,gain:.4,send:.3}]),
+ 'sig-orbit':signature('sigOrbit',.85),
+ 'sig-drive':signature('sigDrive',.85,s=>[{tape:'ring',at:1.31/s,rate:1.4,gain:.2,send:.4}]),
+ 'sig-dragon':signature('sigDragon',.85,s=>[{tape:'boom',at:.85/s,rate:.9,gain:.6,send:.3}]),
+ 'sig-jaws':signature('sigJaws',.95),
+ 'sig-void':signature('sigVoid',1),
+ 'sig-thorns':signature('sigThorns',.95),
  roar:({power:p,pitch=1})=>{const light=clamp((pitch-1.05)/.7);return{gap:.2,duck:.55,layers:[{tape:'roar',rate:pitch,gain:mix(.65,.85,p)*(1-.45*light),send:.3},light>0&&{tape:'cry',rate:mix(.62,1.25,light),gain:.42*light,send:.35},pitch<.8&&{tape:'boom',at:.1,rate:.9,gain:.4,send:.2}]};},
  'special-impact':({power:p})=>({gap:.08,duck:.6,layers:[{tape:'boom',rate:vary(.05),gain:mix(.75,1,p),send:.3},{tape:'clash'+Math.floor(Math.random()*4),rate:.82*vary(.05),gain:mix(.4,.75,p),send:.35},{tape:'blast',rate:1.1,gain:mix(.3,.55,p),send:.2}]}),
  launch:({power:p})=>({gap:.1,duck:.25,layers:[{tape:'ripcord',rate:mix(.96,1.06,p),gain:1,send:.2}]}),

@@ -1,4 +1,6 @@
-import {SPECIALS} from './roster.js';
+import {SPECIALS, BLADE_TIERS} from './roster.js';
+import {signatureOf, RANK} from './signatures.js';
+import {FLAT} from './signatures-canvas.js';
 
 const TAU = Math.PI * 2;
 const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
@@ -26,7 +28,7 @@ export class SpecialEffects {
    el.className = `special-callout ${i ? 'rival' : 'player'}`;
    el.setAttribute('role', 'status');
    el.setAttribute('aria-atomic', 'true');
-   el.innerHTML = '<span class="special-crest" aria-hidden="true"></span><div><small></small><strong></strong><span class="special-kind"></span></div><i aria-hidden="true"></i>';
+   el.innerHTML = '<img class="special-portrait" alt="" hidden><span class="special-crest" aria-hidden="true"></span><div><small></small><strong></strong><span class="special-kind"></span></div><i aria-hidden="true"></i>';
    parent.append(el);
    return el;
   });
@@ -37,6 +39,7 @@ export class SpecialEffects {
   this.active = [null, null];
   this.impacts = [];
   this.callouts.forEach(el => { el.hidden = true; });
+  this.cutIn(false);
   this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
  }
 
@@ -46,13 +49,15 @@ export class SpecialEffects {
   if (e.type === 'finish') {
    this.active = [null, null];
    this.callouts.forEach(el => { el.hidden = true; });
+   this.cutIn(false);
    return; // Let a finishing hit's burst fade out behind the victory message.
   }
   if (e.type === 'special') {
    const blade = this.match.blades[e.i];
    this.active[e.i] = {
     kind:e.kind, age:0, duration:Math.max(1.35, SPECIALS[e.kind].duration),
-    x:blade.x, z:blade.z, color:tint(blade.cfg.accent), trail:[], sample:0
+    x:blade.x, z:blade.z, color:tint(blade.cfg.accent), trail:[], sample:0, life:1.35, rank:0, face:0,
+    spec:signatureOf(blade.cfg, e.kind)
    };
    const el = this.callouts[e.i];
    el.dataset.kind = e.kind;
@@ -62,11 +67,53 @@ export class SpecialEffects {
    el.querySelector('strong').textContent = e.name;
    el.querySelector('.special-kind').textContent = SPECIALS[e.kind].label;
    el.hidden = false;
+   this.grand(this.active[e.i], el, e.i, blade.cfg);
   }
   if (e.type === 'special-impact' && this.flat && this.options.motion) {
-   this.impacts.push({...e, age:0, color:tint(this.match.blades[e.i].cfg.accent)});
+   const b = this.match.blades[e.i]; this.impacts.push({...e, age:0, color:tint(b.cfg.accent), key:this.active[e.i]?.spec?.key, from:{x:b.x, z:b.z}, angle:Math.atan2(e.z-b.z, e.x-b.x)});
    if (this.impacts.length > 12) this.impacts.shift();
   }
+ }
+
+ // Top-tier blades get a name card worthy of the move: tier, portrait and a title sized to
+ // the free strip of screen between the scoreboard and the buttons. The camera keeps clear of it.
+ grand(s, el, i, cfg) {
+  const rank = s.spec ? RANK[cfg.tier] || 1 : 0, art = el.querySelector('.special-portrait'), title = el.querySelector('strong');
+  s.rank = rank; el.classList.toggle('grand', rank > 0); el.classList.toggle('god', rank > 2); el.dataset.rank = rank; el.dataset.tier = rank ? cfg.tier : ''; art.hidden = !rank; el.style.clipPath = '';
+  if (!rank) { this.cutIn(this.active.some((a, k) => k !== i && a?.rank)); return; }
+  s.life = this.options.motion ? (this.flat ? 1.3 : i ? s.spec.rival : s.spec.hold) : 1.6; s.duration = Math.max(s.duration, s.life);
+  art.src = `assets/blades/${cfg.id}.webp`; el.querySelector('small').textContent = `${BLADE_TIERS[cfg.tier]?.label || ''} tier · ${i ? 'rival' : 'you'}`;
+  // Every letter is its own tile, so the title can assemble; the text itself stays whole for readers.
+  title.replaceChildren(...title.textContent.split(' ').flatMap((word, w) => { const box = document.createElement('span'); for (const [n, ch] of [...word].entries()) { const l = document.createElement('b'); l.textContent = ch; l.style.setProperty('--n', n+w*4); box.append(l); } return w ? [' ', box] : [box]; }));
+  if (cfg.special === 'chaos' && this.options.motion) { s.secret = SPECIALS[s.kind].label; el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
+  this.place(s, el, i); this.cutIn(true);
+ }
+ place(s, el, i) {
+  const box = n => n?.getBoundingClientRect(), view = box(el.parentElement), board = box(document.getElementById('scoreboard')), buttons = [...document.querySelectorAll('#action-bar .action')].map(box).filter(r => r.width).sort((a, b) => a.left-b.left);
+  let left = view.left, right = view.right, low = view.bottom-10;
+  if (buttons.length) {
+   // Buttons in the corners leave a gap in the middle; a full row leaves the strip above it.
+   let gap = 0, from = 0, to = 0; for (let k = 1; k < buttons.length; k++) { const w = buttons[k].left-buttons[k-1].right; if (w > gap) { gap = w; from = buttons[k-1].right; to = buttons[k].left; } }
+   if (gap > 230 && view.height < 540) { left = from+12; right = to-12; } else low = Math.min(...buttons.map(r => r.top))-10;
+  }
+  const wide = right-left, tight = view.height < 540, tall = Math.round(Math.min(s.rank > 2 ? 156 : 128, view.height*(tight ? .29 : s.rank > 2 ? .18 : .155), wide*.4)), art = tall*(wide < 520 ? .92 : 1.1), room = wide-art-(wide < 520 ? 26 : 70), text = el.querySelector('strong').textContent, longest = Math.max(...text.split(' ').map(w => w.length));
+  const one = Math.min(tall*.42, room/(text.length*.475)), two = Math.min(tall*.265, room/(longest*.475)), size = Math.max(one, two);
+  el.style.setProperty('--size', size.toFixed(1)+'px'); el.style.setProperty('--tall', tall+'px'); el.style.setProperty('--art', art.toFixed(0)+'px');
+  el.style.left = left-view.left+'px'; el.style.width = wide+'px'; el.style.right = 'auto'; el.classList.toggle('boxed', wide < view.width-20);
+  el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = view.width+'x'+view.height;
+  if (this.options.motion) this.display.nameBand?.(i ? 0 : tight && wide < view.width-20 ? tall*.6 : tall+10, i ? tall+8 : 0);
+ }
+ // Lets the page hide its hints and tags while a big move plays.
+ cutIn(on) { document.body.classList.toggle('cut-in', on); if (!on) this.display.nameBand?.(0, 0); }
+ // The card snaps open, holds, and snaps shut. All by the battle clock, so pause freezes it.
+ card(s, el, i, motion) {
+  const t = s.age, left = s.life-t, side = i ? 1 : -1, open = motion ? 1-(1-clamp(t/.24))**4 : 1, shut = motion ? clamp(left/.16) : 1;
+  if (this.display.width && s.at !== el.parentElement.clientWidth+'x'+el.parentElement.clientHeight) this.place(s, el, i);
+  el.style.opacity = shut; el.style.transform = motion ? `translateX(${(side*-26*(1-shut)).toFixed(1)}px) scaleY(${(.06+.94*open).toFixed(3)})` : 'none';
+  if (s.secret && t > 1.32*s.life/s.spec.hold) { el.querySelector('.special-kind').textContent = 'Fate says: '+s.secret; s.secret = null; }
+  const art = el.querySelector('.special-portrait'), a = motion ? clamp((t-.06)/.34) : 1, pop = 1+2.2*(a-1)**3+1.2*(a-1)**2;
+  art.style.transform = motion ? `translateX(${(side*(1-pop)*90).toFixed(1)}px) rotate(${(side*(1-a)*70+side*-t*(s.rank > 2 ? 14 : 8)).toFixed(1)}deg) scale(${(.6+.4*pop).toFixed(3)})` : 'none'; art.style.opacity = a;
+  const step = s.rank > 2 ? .045 : .02; el.querySelectorAll('strong b').forEach((l, n) => { const k = motion ? clamp((t-.12-n*step)/.2) : 1, e = 1-(1-k)**3; l.style.opacity = k; l.style.transform = k < 1 ? `translateY(${((1-e)*(s.rank > 2 ? -60 : 40)).toFixed(0)}%) scale(${(1+(1-e)*(s.rank > 2 ? 1.4 : .3)).toFixed(2)})` : 'none'; if (s.rank > 2) l.style.backgroundPosition = `${((t*46+n*9)%200).toFixed(0)}% 0`; });
  }
 
  // Project at the same height as the arena objects, including elevated arcs.
@@ -126,23 +173,27 @@ export class SpecialEffects {
    if (!s) return;
    s.age += dt;
    const el = this.callouts[i], b = this.match.blades[i], foe = this.match.blades[1-i];
-   const bannerLife = clamp((1.35 - s.age) / .22);
-   el.hidden = s.age >= 1.35;
+   const bannerLife = clamp((s.life - s.age) / .22);
+   if (s.rank && s.age >= s.life && !el.hidden) this.cutIn(this.active.some((a, k) => k !== i && a?.rank && a.age < a.life));
+   el.hidden = s.age >= s.life;
+   if (s.rank) { if (!el.hidden) this.card(s, el, i, motion); } else {
    el.style.opacity = motion ? bannerLife : 1;
    el.style.transform = motion ? `translateX(${(i ? 1 : -1) * 18 * (1-clamp(s.age/.16))}px)` : 'none';
-   el.querySelector('i').style.transform = `scaleX(${clamp(1-s.age/1.35)})`;
+   el.querySelector('i').style.transform = `scaleX(${clamp(1-s.age/1.35)})`; }
    if (s.age >= s.duration) { this.active[i] = null; return; }
    if (!this.flat) return;
    const fade = clamp((s.duration - s.age) / .25);
    if (!motion) {
     // Keep readable move identity without pulses, travel, flashes or trails.
     s.trail.length = 0;
+    if (s.spec) { FLAT[s.spec.key].still(this, s, b, foe); return; }
     this.ring(b.x, b.z, 1.12, s.color, .8);
     const p = this.point(b.x, b.z, 1.45);
     c.globalAlpha = 1; c.fillStyle = s.color; c.font = 'bold 18px sans-serif';
     c.textAlign = 'center'; c.fillText(SYMBOLS[s.kind], p.x, p.y);
     return;
    }
+   if (s.spec) { FLAT[s.spec.key].draw(this, s, b, foe, fade, dt); return; }
    this.glow(b, 1.9, s.color, .16 * fade);
    // The initial crown contracts into the blade as the move powers up.
    if (s.age < .32) {
@@ -160,6 +211,7 @@ export class SpecialEffects {
    hit.age += dt;
    if (hit.age >= .5) return false;
    const t = hit.age/.5, strength = hit.blocked ? .55 : 1;
+   if (hit.key && FLAT[hit.key].hit) { FLAT[hit.key].hit(this, hit, t, this.active[hit.i]); if (!hit.blocked) return true; }
    this.ring(hit.x, hit.z, .3+t*2.6*strength, hit.color, (1-t)*.9, .25, 0, TAU, 4*(1-t)+1);
    const count = this.options.low ? 8 : 14;
    for (let j = 0; j < count; j++) {

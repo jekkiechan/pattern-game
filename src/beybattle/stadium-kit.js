@@ -49,7 +49,7 @@ export function noiseTexture() {
 
 // ---------------------------------------------------------------- shader plumbing
 const SHARED = `
-uniform float uTime,uMotion,uExcite,uCheer,uFogK;uniform vec3 uFlash,uFog;uniform sampler2D uNoise;
+uniform float uTime,uMotion,uExcite,uCheer,uFogK,uDim;uniform vec3 uFlash,uFog;uniform sampler2D uNoise;
 const float TAU=6.2831853;const float FLOOR_Y=${FLOOR_Y.toFixed(2)};
 float hash(float n){return fract(sin(n*91.345)*4745.5453);}
 float hash2(vec2 p){return fract(sin(dot(p,vec2(12.71,31.17)))*4375.5453);}
@@ -74,7 +74,7 @@ const FRAGMENT = `void finish(vec3 c,float a){
  float t=(FLOOR_Y-cameraPosition.y)/(vW.y-cameraPosition.y);
  if(t<0.||t>1.||length(mix(cameraPosition.xz,vW.xz,t))>MIRROR)discard;
 #endif
- gl_FragColor=vec4(c,a);
+ gl_FragColor=vec4(c*uDim,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }
@@ -120,7 +120,7 @@ export class Kit {
  sky(glsl) {
   const material = this.shader('varying vec3 vD;void main(){vD=position;gl_Position=place((modelMatrix*vec4(position,1.)).xyz);}',
    `varying vec3 vD;${glsl}
-   void main(){vec3 d=normalize(vD);gl_FragColor=vec4(sky(d)+uFlash*.02,1.);
+   void main(){vec3 d=normalize(vD);gl_FragColor=vec4((sky(d)+uFlash*.02)*uDim,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`, {side:T.BackSide, depthWrite:false});
