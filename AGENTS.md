@@ -32,26 +32,37 @@ current player experience, controls and detailed validation results.
 
 ## Product principles
 
-- Build for ages 9–12. Use clear choices, short prompts, visible selection states
-  and a quick path into play. Teach through visual demonstrations and guided
-  practice; keep detailed rules as optional reference.
+- Build for ages 8–12, playing mostly on an iPad or a phone (iPhone, Pixel). Design
+  for touch first; keyboard and mouse come second. Use clear choices, short prompts,
+  visible selection states and a quick path into play.
+- Show, don't tell: teach with clips of the real game and guided practice, in a few
+  words per lesson. Keep detailed rules as optional reference.
 - Make skill understandable: show what an action does, when it is ready, what
   hit or blocked, and why a round ended. Keep tutorials, descriptions, keyboard
   hints and touch controls aligned with the mechanics.
-- Preserve the coherent sports-league identity, detailed blades and shared
-  ink/ivory/brass typography system. Beybattle's match look (navy, cyan, gold and
-  Barlow Condensed) is the deliberate exception; see its guide. Give blades, rivals, worlds and specials
-  distinct identities within that direction.
+- One look everywhere: deep navy, cyan and gold, bold italic Barlow Condensed
+  headings and Noto Sans text. Colours, fonts and tier colours are tokens in
+  `css/premium.css`. The Wind Road story keeps Noto Serif. Give blades, rivals, worlds
+  and specials distinct identities within that direction.
+- THE PATTERN (blade 31) is the game's namesake and its strongest blade. Keep him first
+  on every screen that shows blades, and first in every balance run.
 - Complete the player flow: entry, selection, learning, play, results, retry/replay
   and saved progress. Story work needs meaningful callbacks and a complete ending.
 - Reward timing, positioning and tactical choices. Rarity and names must not
-  secretly multiply stats; difficulty changes AI decisions/reaction time, not
-  hidden health or damage. Visual polish must not silently change combat rules.
+  secretly multiply stats. THE PATTERN's edge is the one exception: it is stated in the
+  game, shown on his stat bars and held inside the 40–60% balance gate. Difficulty
+  changes AI decisions/reaction time, not hidden health or damage. Visual polish must
+  not silently change combat rules.
 
 ## Experience and technical boundaries
 
-- Support phone portrait, phone landscape and desktop. Keep touch controls
-  reachable and the arena, dialogue and warnings unobscured.
+- Support phones and iPads held either way, then desktop. Keep touch controls in
+  thumb reach (48 px or more), clear of safe areas, with the arena, dialogue and
+  warnings unobscured. Never rely on hover, and hide keyboard hints on touch.
+- An iPad calls itself a Mac: detect touch with `pointer:coarse`, not the user agent.
+  Safari needs `-webkit-` prefixes, `playsinline muted` H.264 video and no
+  `ctx.filter` or WebP encoding. Two-thumb controls act on `pointerdown`, because a
+  second finger sends no `click`.
 - Effects must communicate actual events, including blocked and finishing hits.
   Keep simultaneous effects readable and clear temporary effects between rounds.
 - Respect pause, focus loss, reduced motion and performance settings. Freeze
@@ -77,7 +88,9 @@ current player experience, controls and detailed validation results.
   existing module boundaries. Fix root causes and verify the actual player path.
 - Use the change-specific checks in [tests/AGENTS.md](tests/AGENTS.md). Gameplay
   and rendering need browser verification as well as simulation checks.
-- Update player-facing explanations and documentation when behavior changes.
+- Update player-facing explanations and documentation when behavior changes. Lesson
+  clips, arcade art and spirit stills are recorded from the game; rerun their scripts
+  (`scripts/`) when what they show changes.
   Treat code on `main` as shipped; an open PR is not evidence of a released feature.
 - Use the existing CI-gated PR workflow for code changes. Preserve merge-policy,
   current-head checks, branch rules and the explicit Pages rebuild after merging.

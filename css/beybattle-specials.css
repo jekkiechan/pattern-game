@@ -1,0 +1,46 @@
+/* Name cards of the top-tier signature moves. special-effects.js sizes and places them
+   from the live scoreboard and buttons and animates them by the battle clock. */
+.special-callout.grand { --tone:var(--tier-legendary,#ffb52e); --deep:#1d1204; max-width:none; height:var(--tall); padding:0; gap:0; border:0; border-radius:0; background:none; box-shadow:none; overflow:visible; isolation:isolate; justify-content:center; text-align:left; transform-origin:50% 50%; will-change:transform,opacity; }
+.special-callout.grand[data-tier=MYTHICAL] { --tone:var(--tier-mythical,#ff5fc8); --deep:#2a0720; }
+.special-callout.grand[data-tier=TRANSCENDENT] { --tone:var(--tier-transcendent,#3fe6ff); --deep:#052a3a; }
+.special-callout.grand[data-tier=UNKNOWN] { --tone:var(--tier-unknown,#b48cff); --deep:#1c0a3a; }
+.special-callout.grand[data-tier=GOD] { --tone:#ffe3a3; --deep:#241043; }
+.special-callout.grand::before, .special-callout.grand::after { content:''; position:absolute; inset:0; z-index:-1; -webkit-clip-path:polygon(0 16%,100% 0,100% 84%,0 100%); clip-path:polygon(0 16%,100% 0,100% 84%,0 100%); }
+.special-callout.grand::before { background:var(--tone); }
+.special-callout.grand::after { inset:4px 0; background:radial-gradient(circle at 24% 50%,color-mix(in srgb,var(--tone) 42%,transparent),transparent 46%),repeating-linear-gradient(112deg,#ffffff0c 0 2px,transparent 2px 13px),linear-gradient(100deg,var(--deep),#070b18 72%); }
+.special-callout.grand.rival { flex-direction:row; text-align:left; border:0; }
+.special-callout.grand.rival::before, .special-callout.grand.rival::after { -webkit-clip-path:polygon(0 0,100% 16%,100% 100%,0 84%); clip-path:polygon(0 0,100% 16%,100% 100%,0 84%); }
+.special-callout.grand.boxed::before, .special-callout.grand.boxed::after { -webkit-clip-path:polygon(4% 8%,100% 0,96% 92%,0 100%); clip-path:polygon(4% 8%,100% 0,96% 92%,0 100%); }
+.special-portrait { display:none; }
+.grand .special-portrait { display:block; flex:none; width:var(--art); height:var(--art); margin:0 6px 0 0; object-fit:contain; filter:drop-shadow(0 5px 10px #000a); }
+.grand .special-crest, .special-callout.grand>i { display:none; }
+.special-callout.grand>div { display:flex; flex-direction:column; justify-content:center; gap:4px; }
+.special-callout.grand small { font:italic 800 clamp(13px,calc(var(--tall)*.15),19px)/1 var(--font-display); letter-spacing:.05em; text-transform:uppercase; color:var(--tone); }
+.special-callout.grand strong { margin:0; font:italic 800 var(--size)/.9 var(--font-display); letter-spacing:0; text-transform:uppercase; color:#fff; overflow-wrap:normal; text-shadow:0 2px 0 #0007,0 0 18px color-mix(in srgb,var(--tone) 65%,transparent); }
+.special-callout.grand strong span { display:inline-block; white-space:nowrap; }
+.special-callout.grand strong b { display:inline-block; font:inherit; will-change:transform,opacity; }
+.special-callout.grand .special-kind { color:#e9effb; font:600 clamp(14px,calc(var(--tall)*.14),18px)/1 var(--font-ui); }
+/* A short upright phone: the colours already say the tier, so keep the name and what it does. */
+.special-callout.grand.slim small { display:none; }
+.special-callout.grand.slim>div { gap:3px; }
+/* THE PATTERN: pearl light runs through the edge and every letter. Nobody else gets this. */
+.special-callout.god::before { background:var(--tier-god,linear-gradient(100deg,#fff6cf,#ffd24a,#ff9be0,#a98bff,#7fe9ff,#fff6cf)); }
+.special-callout.god::after { inset:5px 0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='73' fill='none' stroke='%23d9c8ff' stroke-opacity='.2'%3E%3Cpath d='M21 0v12L42 24.300V48.700L21 61 0 48.700V24.300L21 12M21 61v12'/%3E%3C/svg%3E") 0 0/42px 73px,radial-gradient(circle at 20% 50%,#b68cff99,transparent 42%),linear-gradient(100deg,#2b1257,#0a0a20 78%); }
+.special-callout.god strong { color:#fff6cf; text-shadow:none; filter:drop-shadow(0 2px 0 #000a); }
+.special-callout.god small { color:#ffe3a3; }
+@supports ((-webkit-background-clip:text) or (background-clip:text)) {
+ .special-callout.god strong b { color:transparent; -webkit-text-fill-color:transparent; padding:0 .05em 0 0; margin-right:-.05em; background-image:linear-gradient(100deg,#fffdf2 0%,#ffe08a 18%,#ffb3e6 38%,#cdb8ff 56%,#a5f0ff 76%,#fffdf2 100%); background-size:200px 100%; -webkit-background-clip:text; background-clip:text; }
+}
+/* The big move owns the screen: hints, tags and shouts step aside until it is done. */
+#battle-hint, .you-label, .battle-announcement { transition:opacity .12s; }
+/* The page's bottom shade would grey the card out: keep it under the buttons only. */
+.cut-in .battle-screen::after { background:linear-gradient(180deg,#05080fc4 0,transparent 21%,transparent 86%,#05080fcc 100%); }
+.cut-in #battle-hint, .cut-in .you-label, .cut-in .battle-announcement { opacity:0; }
+@media (max-width:600px) {
+ .grand .special-portrait { margin-right:2px; }
+ .special-callout.grand .special-kind { font-size:14px; }
+}
+@media (max-height:540px) and (orientation:landscape) {
+ .special-callout.grand .special-kind { font-size:13px; }
+ .special-callout.grand>div { gap:2px; }
+}

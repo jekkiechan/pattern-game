@@ -47,8 +47,32 @@ with sync_playwright() as p:
    box=mobile.locator(selector).bounding_box();assert box['width']>=44 and box['height']>=44 and box['y']+box['height']<=h+1,(w,h,selector,box)
   mobile.screenshot(path=str(OUT/f'play-{w}x{h}.png'))
  mobile.tap('#climber-pause');mobile.tap('#pause-map');assert mobile.locator('#home-screen').is_visible()
+ # Two thumbs: Burst must fire while another finger is still holding a direction.
+ # Browsers send no click for a second finger, so this needs raw touch points.
+ mobile.set_viewport_size({'width':390,'height':664});mobile.evaluate('startStage(0)');mobile.wait_for_timeout(200)
+ touch=phone.new_cdp_session(mobile)
+ def finger(selector,i):
+  box=mobile.locator(selector).bounding_box();return {'x':box['x']+box['width']/2,'y':box['y']+box['height']/2,'id':i}
+ steer,tap=finger('#right-button',1),finger('#burst-button',2)
+ touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[steer]});mobile.wait_for_function('held.right')
+ touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[steer,tap]});mobile.wait_for_function('run.bursts===1')
+ touch.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[steer]});assert mobile.evaluate('held.right')
+ touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});mobile.wait_for_function('!held.right');assert mobile.evaluate('run.bursts')==1
+ # Phones and tablets, both ways up: thumb-sized controls that never cover the sky.
+ for w,h in [(390,664),(844,340),(412,915),(915,412),(744,1133),(1133,744),(820,1180),(1180,820),(1024,1366),(1366,1024)]:
+  mobile.set_viewport_size({'width':w,'height':h});mobile.evaluate('startStage(0)');mobile.wait_for_timeout(100)
+  sky=mobile.locator('#game').bounding_box();assert sky['x']>=0 and sky['y']>=0 and sky['x']+sky['width']<=w and sky['y']+sky['height']<=h,(w,h,sky)
+  for selector in ['#left-button','#right-button','#drop-button','#burst-button','#climber-pause','#map-button']:
+   box=mobile.locator(selector).bounding_box();least=56 if selector in ('#left-button','#right-button','#drop-button','#burst-button') else 44
+   assert box['width']>=least and box['height']>=least and box['x']>=0 and box['y']>=0 and box['x']+box['width']<=w and box['y']+box['height']<=h,(w,h,selector,box)
+   assert box['x']+box['width']<=sky['x']+1 or box['x']>=sky['x']+sky['width']-1 or box['y']+box['height']<=sky['y']+1 or box['y']>=sky['y']+sky['height']-1,(w,h,selector,'covers the sky')
+  assert mobile.evaluate("['#game','#left-button','#burst-button'].every(s=>{const c=getComputedStyle(document.querySelector(s));return c.touchAction==='none'&&c.userSelect==='none';})&&document.documentElement.scrollHeight<=innerHeight"),(w,h)
+ # Install to the home screen: every icon the manifest names is really there.
+ for path in ['index.html','beyblade-climber.html']:
+  mobile.goto(BASE+'/'+path);install=mobile.evaluate('''async()=>{const url=new URL(document.querySelector('link[rel=manifest]').getAttribute('href'),location.href),m=await(await fetch(url)).json();const files=[m.start_url,...m.icons.map(i=>i.src),...m.shortcuts.map(s=>s.url),document.querySelector('link[rel=apple-touch-icon]').href];return {sizes:m.icons.map(i=>i.sizes+' '+i.purpose),missing:(await Promise.all(files.map(async f=>(await fetch(new URL(f,url))).ok?'':f))).filter(Boolean)};}''')
+  assert not install['missing'] and any('512' in s and 'maskable' in s for s in install['sizes']),install
  # Storage failure must not prevent a playable session.
  restricted=browser.new_page();restricted.add_init_script("Storage.prototype.setItem=function(){throw new Error('Storage disabled')}");restricted.goto(BASE+'/beyblade-climber.html');restricted.wait_for_function('window.patternClimberReady');restricted.click('[data-blade="volt"]');restricted.click('#continue-button');assert restricted.evaluate('state')=='playing'
  assert not errors,errors
- report={'geometry':geometry,'routes':routes,'timing':timing,'recovery':recovery,'javascriptErrors':errors,'checks':['30 real-input route completions','fixed-step timing','checkpoint recovery','tier and medal persistence','replay preservation','keyboard/touch burst','pause and tab blur','4 responsive layouts','blocked storage']}
+ report={'geometry':geometry,'routes':routes,'timing':timing,'recovery':recovery,'javascriptErrors':errors,'checks':['30 real-input route completions','fixed-step timing','checkpoint recovery','tier and medal persistence','replay preservation','keyboard/touch burst','pause and tab blur','14 responsive layouts','burst while steering','install files','blocked storage']}
  (OUT/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report));browser.close()

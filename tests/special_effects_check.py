@@ -14,13 +14,20 @@ IMAGE = "document.getElementById('special-effects').toDataURL()"
 LIVE = '__bey.display.stats().effects'
 FRAME = "(()=>{const d=__bey.display;d.render(0,1,0);return d.canvas.toDataURL();})()"
 
+SIGNATURE = {19:'jaws',20:'void',21:'orbit',22:'drive',26:'thorns',30:'dragon',31:'pattern',32:'fate'}
+PICK = """(id) => {
+ const next=document.getElementById('change-rival'),name=document.getElementById('rival-name');
+ for(let i=0;i<4000&&name.textContent!==__bey.roster[id].name;i++)next.click();
+ if(name.textContent!==__bey.roster[id].name)throw Error('rival not found');
+}"""
+
 
 def check_special_effects(browser, base, out, backends=(False, True)):
  errors=[]
  for fallback in backends:
   context=browser.new_context(viewport={'width':1280,'height':900})
   page=context.new_page();page.on('pageerror',lambda error:errors.append(str(error)))
-  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false}))")
+  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,trained:true}))")
   if fallback:
    page.add_init_script("const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t.startsWith('webgl')?null:get.call(this,t,...a)}")
   # Install and pause before the app queues requestAnimationFrame. Switching
@@ -36,12 +43,13 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    while ms>0:
     step=min(80,ms);page.clock.fast_forward(step);ms-=step
 
-  def begin(blade):
+  def begin(blade,rival=None):
    page.evaluate("__bey.setup('duel')")
    assert page.evaluate(drawn)==0,'menu transition must clear effects'
    page.click('[data-filter="all"]',force=True)
    page.fill('#blade-search',page.evaluate('(id)=>__bey.roster[id].name',blade))
    page.click(f'#blade-grid [data-id="{blade}"]',force=True)
+   if rival is not None:page.evaluate(PICK,rival)
    page.click('#start-match',force=True);page.click('#auto-launch',force=True)
    advance(1000)
    # Keep AI choices out of screenshot timing; the actual special input is tested.
@@ -70,6 +78,56 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    assert page.locator('.special-callout:not([hidden])').count()==0
    assert page.evaluate(PIXELS if fallback else '__bey.display.beastOnStage()?1:0')==0,'expired moves must not leave trails or shields'
 
+  # The top tiers own their moves: each must draw its own signature, not the shared
+  # kind effect. Two per match also proves that a pair of them can share the arena.
+  for mine,theirs in [(31,20),(32,30),(21,19),(22,26)]:
+   print(f'Signatures: {mine} + {theirs} / {"Canvas" if fallback else "WebGL"}',flush=True)
+   begin(mine,theirs)
+   programs=None if fallback else page.evaluate('__bey.display.renderer.info.programs.length')
+   page.keyboard.press('Space')
+   page.evaluate('__bey.match.blades[1].energy=100;__bey.match.special(1)');advance(480)
+   for i,side,blade in [(0,'player',mine),(1,'rival',theirs)]:
+    card=page.locator(f'.special-callout.{side}')
+    assert card.is_visible() and card.get_attribute('data-tier')==page.evaluate('(id)=>__bey.roster[id].tier',blade)
+    assert page.evaluate('(id)=>__bey.roster[id].specialName',blade) in card.text_content()
+    assert card.locator('img').evaluate('(el)=>el.src').endswith(f'/{blade}.webp')
+    assert ('god' in card.get_attribute('class').split())==(page.evaluate('(id)=>__bey.roster[id].tier',blade)=='GOD')
+    if not fallback:assert page.evaluate('(i)=>__bey.display.stats().signatures[i]',i)==SIGNATURE[blade],(blade,page.evaluate('__bey.display.stats().signatures'))
+   assert page.evaluate(drawn)>(100 if fallback else 0)
+   if mine==31:
+    page.keyboard.press('p');frozen=page.evaluate(picture);advance(400)
+    assert page.evaluate(picture)==frozen,'pause must freeze a signature move'
+    cards=[page.locator('.special-callout.'+side).evaluate('(el)=>el.innerHTML') for side in ('player','rival')];advance(160)
+    assert cards==[page.locator('.special-callout.'+side).evaluate('(el)=>el.innerHTML') for side in ('player','rival')],'pause must freeze the name cards'
+    page.click('#resume-button',force=True)
+   # Cut the specials short: the picture must let go soon after the rules do.
+   page.evaluate('__bey.match.blades.forEach(b=>{b.specialTime=0})');advance(3000 if fallback else 3600)
+   assert page.locator('.special-callout:not([hidden])').count()==0 and not page.evaluate("document.body.classList.contains('cut-in')")
+   if fallback:assert page.evaluate(PIXELS)==0,'an expired signature must clear'
+   else:
+    assert page.evaluate('__bey.display.stats().signatures')==[None,None],'an expired signature must let go'
+    assert page.evaluate('__bey.display.renderer.info.programs.length')==programs,'no shader may compile during a fight'
+
+  # Name cards keep off the scoreboard, the buttons and each other on phones and tablets.
+  begin(31,32);page.keyboard.press('Space');page.evaluate('__bey.match.blades[1].energy=100;__bey.match.special(1)');advance(320)
+  for width,height in [(390,664),(844,340),(820,1180)]:
+   page.set_viewport_size({'width':width,'height':height});advance(160)
+   boxes={s:page.locator(s).bounding_box() for s in ['.special-callout.player','.special-callout.rival','#scoreboard','#dash-button','#guard-button','#special-button']}
+   for card in ['.special-callout.player','.special-callout.rival']:
+    a=boxes[card];assert a and a['x']>=-1 and a['x']+a['width']<=width+1 and a['y']>=0 and a['y']+a['height']<=height,(card,a)
+    for other,b in boxes.items():
+     if other!=card:assert a['x']+a['width']<=b['x']+1 or b['x']+b['width']<=a['x']+1 or a['y']+a['height']<=b['y']+1 or b['y']+b['height']<=a['y']+1,(width,height,card,a,other,b)
+   page.screenshot(path=str(out/f'signature-cards-{width}-{ "canvas" if fallback else "webgl" }.png'))
+  # On short phones, either way up, THE PATTERN's figure stands clear between the scoreboard and his card.
+  if not fallback:
+   for width,height in [(390,664),(375,553),(844,390)]:
+    page.set_viewport_size({'width':width,'height':height});begin(31,2);page.keyboard.press('Space');advance(1500)
+    head,foot,top,card=page.evaluate("""()=>{const d=__bey.display,p=d.fighters[0].root.position,box=q=>document.querySelector(q).getBoundingClientRect(),y=h=>box('#battle-view').top+d.project(p.x,p.z,h).y;
+     return [y(4),y(0),Math.max(box('#scoreboard').bottom,box('#pause-button').bottom),box('.special-callout.player').top];}""")
+    assert top<=head<foot<=card,(width,height,'the summoned figure is covered',head,foot,top,card)
+    page.screenshot(path=str(out/f'signature-figure-{width}x{height}.png'))
+  page.set_viewport_size({'width':1280,'height':900})
+
   begin(6);page.keyboard.press('Space')
   page.evaluate('__bey.match.blades[1].energy=100;__bey.match.special(1)');advance(100)
   assert page.locator('.special-callout:not([hidden])').count()==2
@@ -83,8 +141,8 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    assert overflow['scroll']<=overflow['width'],overflow
    for selector in ['.special-callout.player','.special-callout.rival','#dash-button','#guard-button','#special-button']:
     box=page.locator(selector).bounding_box()
-    assert box and box['x']>=0 and box['x']+box['width']<=width+1
-    assert box['y']>=0 and box['y']+box['height']<=height+1
+    assert box and box['x']>=0 and box['x']+box['width']<=width+1,(width,height,selector,box)
+    assert box['y']>=0 and box['y']+box['height']<=height+1,(width,height,selector,box)
    if fallback:assert page.locator('#special-effects').evaluate('(el)=>getComputedStyle(el).pointerEvents')=='none'
    page.screenshot(path=str(out/f'special-simultaneous-{width}-{ "canvas" if fallback else "webgl" }.png'))
 
@@ -103,6 +161,11 @@ def check_special_effects(browser, base, out, backends=(False, True)):
   before=page.evaluate(picture);advance(200);assert page.evaluate(picture)==before
   if not fallback:assert page.evaluate('__bey.display.timeScale')==1 and page.evaluate('__bey.display.director.trauma')==0,'no slow motion or shake with reduced motion'
   page.screenshot(path=str(out/f'special-reduced-{ "canvas" if fallback else "webgl" }.png'))
+  # A signature move without motion is one still emblem of its own, held while it lasts.
+  begin(31,30);page.keyboard.press('Space');page.evaluate('__bey.match.blades[1].energy=100;__bey.match.special(1);__bey.match.step=()=>{}');advance(160)
+  if not fallback:assert page.evaluate('__bey.display.stats().signatures')==['pattern','dragon'] and page.evaluate('__bey.display.timeScale')==1
+  before=page.evaluate(picture);advance(240);assert page.evaluate(picture)==before,'a reduced-motion signature must hold still'
+  page.screenshot(path=str(out/f'signature-reduced-{ "canvas" if fallback else "webgl" }.png'))
 
   page.click('#settings-button',force=True);page.uncheck('#motion-setting',force=True)
   page.locator('#settings-dialog .dialog-close').click(force=True)
@@ -114,7 +177,7 @@ def check_special_effects(browser, base, out, backends=(False, True)):
   if fallback:assert page.evaluate(PIXELS)==0
   context.close()
  assert not errors,errors
- print('Special effects: all six types + chaos, WebGL/Canvas, pause, cleanup, simultaneous moves, mobile, reduced motion, performance mode, finishing hit.',flush=True)
+ print('Special effects: all six types + chaos, eight named signatures and their name cards, WebGL/Canvas, pause, cleanup, simultaneous moves, mobile, reduced motion, performance mode, finishing hit.',flush=True)
 
 
 if __name__=='__main__':

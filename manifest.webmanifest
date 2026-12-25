@@ -1,0 +1,23 @@
+{
+ "name": "Pattern Arcade",
+ "short_name": "Pattern",
+ "description": "Spin, smash and climb. Two free games starring THE PATTERN.",
+ "id": "./",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": ["fullscreen", "standalone"],
+ "orientation": "any",
+ "background_color": "#070b16",
+ "theme_color": "#070b16",
+ "categories": ["games", "kids"],
+ "icons": [
+  {"src": "assets/arcade/icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "assets/arcade/icon-512.png", "sizes": "512x512", "type": "image/png"},
+  {"src": "assets/arcade/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+ ],
+ "shortcuts": [
+  {"name": "Beybattle", "url": "./beybattle.html", "icons": [{"src": "assets/arcade/icon-192.png", "sizes": "192x192"}]},
+  {"name": "Skybound", "url": "./beyblade-climber.html", "icons": [{"src": "assets/arcade/icon-192.png", "sizes": "192x192"}]}
+ ]
+}

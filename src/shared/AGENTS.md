@@ -13,6 +13,8 @@ Keep signup to trainer name + password, optional guest play, downloadable recove
 codes, and a visible active trainer in each game. Account switching reloads the
 page. Preserve existing usernames, cookies, guest keys and per-account local keys.
 Guest imports select individual saves and never automatically replace a trainer.
+New trainers start with THE PATTERN; `picked` marks a blade the player chose, so older
+saves keep theirs.
 
 `save-data.js` validates League, story and Skybound slots on client and server.
 Changing the allowed slots also needs the SQL constraint migration, applied

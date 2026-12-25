@@ -1,4 +1,18 @@
-/* Pattern's shared type and material palette. All font files are served locally. */
+/* Pattern's shared type and "arena at night" palette. All font files are served locally. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../assets/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('../assets/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
 @font-face {
   font-family: 'Noto Sans';
   src: url('../assets/fonts/noto-sans-latin.woff2') format('woff2');
@@ -16,23 +30,35 @@
 :root {
   color-scheme: dark;
   --font-ui: 'Noto Sans', 'Segoe UI', sans-serif;
-  --font-display: 'Noto Serif', Georgia, serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;   /* italic 800, upper case */
+  --font-story: 'Noto Serif', Georgia, serif;                       /* The Wind Road only */
   --font-numeric: var(--font-ui);
-  --premium-bg: #0d171b;
-  --premium-panel: #152126;
-  --premium-raised: #1c2b30;
-  --premium-text: #f3ede1;
-  --premium-muted: #aab7b7;
-  --premium-gold: #cbb589;
-  --premium-red: #d07864;
-  --premium-line: #bda77940;
+  --premium-bg: #070b16;
+  --premium-panel: #0f1b33;
+  --premium-raised: #1a2f55;
+  --premium-text: #f4f8ff;
+  --premium-muted: #a9bbd6;
+  --premium-gold: #ffd24a;
+  --premium-red: #ff6b5e;
+  --premium-line: #5b8fce4d;
+  /* Arena lights */
+  --you: #4cc4ff;
+  --foe: #ff7a45;
+  --violet: #9b7bff;
+  --mint: #3df0b4;
+  /* Tier prestige: the higher the tier, the more light the card gives off. */
+  --tier-legendary: #ffb52e;
+  --tier-mythical: #ff5fc8;
+  --tier-transcendent: #3fe6ff;
+  --tier-unknown: #b48cff;
+  --tier-god: linear-gradient(100deg, #fff6cf, #ffd24a 22%, #ff9be0 45%, #a98bff 62%, #7fe9ff 80%, #fff6cf);
 }
 html { font-family: var(--font-ui); text-rendering: optimizeLegibility; }
 body { -webkit-font-smoothing: antialiased; }
 button, input, select, summary { font-family: var(--font-ui); }
 button, a, input, select, summary { -webkit-tap-highlight-color: transparent; }
 button, a, input, select, summary, canvas { outline-color: var(--premium-gold); }
-::selection { background: #cbb589; color: #0d171b; }
+::selection { background: #ffd24a; color: #070b16; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }

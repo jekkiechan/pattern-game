@@ -19,6 +19,7 @@ def portraits(page):
 
 def talk(page):
  for _ in range(12):
+  if page.locator('#first-dialog').is_visible():page.click('#first-skip')   # a new player's first battle offers the lessons
   if page.evaluate('__bey.screen')!='journey':return
   if not page.locator('.dialogue-panel').count():return
   portraits(page)

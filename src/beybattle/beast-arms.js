@@ -349,10 +349,10 @@ export function eye(K) {
 // ---- Pattern and Unknown ---------------------------------------------------
 const mask = [[0, 1.25], [.42, 1.0], [.85, 1.02], [.95, .35], [.72, -.35], [.35, -.95], [0, -1.35], [-.35, -.95], [-.72, -.35], [-.95, .35], [-.85, 1.02], [-.42, 1.0]];
 export function pattern(K) {
- const P = K.pal, violet = P.body, gold = P.hot, deep = P.dark, C = [0, 3, 0];
+ const P = K.pal, violet = [.46, .28, .95], gold = [1, .66, .34], pearl = [.98, .88, .96], deep = P.dark, C = [0, 3, 0];
  for (const n of ['ringA', 'ringB', 'ringC', 'ringD']) K.bone(n, 'root', C);
  K.bone('head', 'root', C); K.bone('jaw', 'head', [0, 2.35, .4]);
- // Nested hexagons counter-rotate behind a calm golden mask.
+ // Nested hexagons counter-rotate behind a calm mother-of-pearl mask.
  const hexRing = (r, bone, z, w, color, glow) => { for (let i = 0; i < 6; i++) { const a = i/6*TAU, b = (i+1)/6*TAU, p = [cos(a)*r, 3+sin(a)*r, z], q = [cos(b)*r, 3+sin(b)*r, z]; K.sweep([p, mix3(p, q, .5), q], {w:[w*.7, w, w*.7], h:.07, n:4, seg:2, up:[0, 0, 1], color, glow, bone, mat:MAT.metal}); K.at(p, [0, 0, a], 1, () => K.slab(ngon(6, w*1.9), {depth:.12, bevel:.7, dome:.05, color:deep, rim:gold, rimGlow:1.1, bone})); } };
  hexRing(2.55, 'ringA', -.35, .11, gold, 0); hexRing(2.02, 'ringB', -.15, .12, violet, .15); hexRing(1.5, 'ringC', .0, .1, gold, 0);
  for (let i = 0; i < 6; i++) { // interlocking petals: each hexagon links its neighbours
@@ -360,9 +360,9 @@ export function pattern(K) {
   for (let j = 0; j < 6; j++) { const u = j/6*TAU+a, v = (j+1)/6*TAU+a, z = c[2]+(j%2 ? .08 : -.08); K.sweep([[c[0]+cos(u)*1.1, c[1]+sin(u)*1.1, z], [c[0]+cos(v)*1.1, c[1]+sin(v)*1.1, -z-.6]], {w:.06, h:.05, n:4, seg:1, up:[0, 0, 1], color:violet, tip:gold, glow:.5, bone:'ringD'}); }
   const o = [cos(a)*2.62, 3+sin(a)*2.62, .1]; K.at(o, [0, 0, a], 1, () => K.slab(ngon(6, .42), {depth:.14, bevel:.72, dome:.12, color:mix3(violet, deep, .3), rim:gold, rimGlow:.8, bone:'ringA', mat:MAT.crystal})); star(K, [o[0], o[1], .4], .2, 'ringA');
  }
- K.at([0, 3.0, .35], [0, 0, 0], .98, () => guardianMask(K, {face:gold, inner:mix3(violet, deep, .35), rim:P.light}));
+ K.at([0, 3.0, .35], [0, 0, 0], .98, () => guardianMask(K, {face:pearl, inner:mix3(violet, deep, .2), rim:gold}));
  K.sweep([[0, 1.75, 0], [0, 1.0, 0], [0, .1, 0]], {w:[.3, .14, .35], n:6, seg:8, color:violet, tip:gold, tipGlow:.8, bone:0, mat:MAT.crystal});
- return {height:5.7, base:.1, mouth:['head', [0, 2.5, 1]], jaw:.35, lift:0, pose:(r, s) => { const w = s.time*.6; r.turn('ringA', 0, 0, w*.6); r.turn('ringB', 0, s.roar*.5, -w); r.turn('ringC', 0, 0, w*1.4); r.turn('ringD', 0, 0, -w*.5); r.size('ringA', 1+.08*s.roar-.12*s.windup); r.size('ringB', 1-.1*s.roar); }};
+ return {height:5.7, base:.1, shift:.45, tone:{rim:[1, .66, .52], light:[.82, .70, 1]}, mouth:['head', [0, 2.5, 1]], jaw:.35, lift:0, pose:(r, s) => { const w = s.time*.6; r.turn('ringA', 0, 0, w*.6); r.turn('ringB', 0, s.roar*.5, -w); r.turn('ringC', 0, 0, w*1.4); r.turn('ringD', 0, 0, -w*.5); r.size('ringA', 1+.08*s.roar-.12*s.windup); r.size('ringB', 1-.1*s.roar); }};
 }
 // Carved face shared by the Pattern (serene) and the Unknown (splintered grin).
 function guardianMask(K, {face, inner, rim, grin=false}) {

@@ -1,0 +1,121 @@
+"""UI regression for the devices Beybattle is mostly played on, and for the tier ladder; serve repository on port 8000."""
+import json
+from browser_common import *
+def touch_layouts(browser):
+ # One context per device: a resized page keeps the old layout width in mobile emulation. One size of each
+ # shape runs in 3D; the rest use the quicker Canvas renderer, whose result card is the taller one (it has an emblem).
+ for w,h in TOUCH:
+  context=browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True);page=context.new_page();observe(page)
+  if (w,h) not in [(390,844),(844,390),(820,1180)]:page.add_init_script("const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t.startsWith('webgl')?null:get.call(this,t,...a)}")
+  page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');at=f'{w}x{h}'
+  fits(page,at+' home');inside(page,['#play-now'],48,at+' home');page.screenshot(path=str(OUT/f'touch-home-{at}.png'))
+  small=page.evaluate("()=>[...document.querySelectorAll('.home-screen button')].map(b=>[b.id||b.className,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<48||b[2]<48)");assert not small,(at,small)
+  page.tap('#play-league');fits(page,at+' league');assert page.locator('.league-node').first.bounding_box()['height']>=48
+  page.screenshot(path=str(OUT/f'touch-league-{at}.png'));page.locator('#league-screen .back-home').tap()
+  page.tap('#play-duel');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
+  # The longest tier name must still fit beside the shuffle button.
+  room=page.evaluate("()=>{const r=document.getElementById('rival-tier'),was=r.innerHTML;for(const n of r.childNodes)if(n.nodeType===3)n.textContent='TRANSCENDENT';const words=document.createRange();words.selectNodeContents(r);const gap=document.getElementById('change-rival').getBoundingClientRect().left-words.getBoundingClientRect().right;r.innerHTML=was;return gap}");assert room>=0,(at,'rival tier runs under the shuffle button',room)
+  # A long thumb scroll keeps the chosen blade and the start button on screen, with one scroller doing it.
+  page.evaluate("()=>{const c=document.getElementById('collection');(c.scrollHeight>c.clientHeight+4?c:document.scrollingElement).scrollBy(0,1500)}");page.wait_for_timeout(120)
+  inside(page,['#start-match'],48,at+' setup scrolled');inside(page,['#blade-name'],18,at+' setup scrolled');inside(page,['#tier-jump'],48,at+' setup scrolled')
+  assert page.evaluate("()=>{const c=document.getElementById('collection'),d=document.scrollingElement;return +(c.scrollHeight>c.clientHeight+4&&getComputedStyle(c).overflowY==='auto')+ +(d.scrollHeight>innerHeight+4)}")==1,(at,'one scroller')
+  page.locator('#tier-jump [data-jump="LEGENDARY"]').tap()
+  # The scroll is animated, so wait for the heading to come to rest just under the chips.
+  under="()=>document.querySelector('#tier-legendary h3').getBoundingClientRect().top-document.getElementById('tier-jump').getBoundingClientRect().bottom"
+  try:page.wait_for_function(f"()=>{{const d=({under})();return d>=-1&&d<60}}",timeout=8000)
+  except Exception:raise AssertionError((at,'jump lands under the chips',page.evaluate(under)))
+  small=page.evaluate("()=>[...document.querySelectorAll('.setup-screen button,.setup-screen summary')].filter(b=>b.offsetParent&&(b.offsetWidth<48||b.offsetHeight<48)&&!b.closest('.match-settings-body')).map(b=>b.id||b.className||b.textContent)");assert not small,(at,small)
+  page.screenshot(path=str(OUT/f'touch-setup-{at}.png'))
+  page.tap('#start-match')
+  inside(page,['#first-try','#first-watch','#first-skip'],44,at+' first battle');page.screenshot(path=str(OUT/f'touch-first-{at}.png'))
+  page.tap('#first-skip');page.tap('#skip-intro');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
+  # A spin clash swaps the action bar for the clash panel (tested above), so hold one off while measuring.
+  page.evaluate('()=>{const m=__bey.match;m.lock=null;m.lockCD=Infinity;document.body.classList.remove("clashing");document.getElementById("clash-panel").hidden=true}')
+  fits(page,at+' battle');inside(page,['#dash-button','#guard-button','#special-button'],90,at+' battle');inside(page,['#pause-button','#settings-button'],48,at+' battle')
+  boxes={k:page.locator(f'#{k}-button').bounding_box() for k in ['dash','guard','special']}
+  if w>h or w>=700:
+   assert boxes['guard']['x']<40 and boxes['special']['x']+boxes['special']['width']>w-40,(at,'controls sit in the corners',boxes)
+   assert boxes['dash']['x']-boxes['guard']['x']-boxes['guard']['width']>w*.3,(at,'the arena stays clear between them')
+  assert all(b['y']+b['height']>h*.85 for b in boxes.values()),(at,'thumb reach',boxes)
+  board=page.locator('#scoreboard').bounding_box();assert board['y']+board['height']<h*.24+20,(at,'scoreboard',board)
+  assert not page.locator('.action kbd').first.is_visible() and not page.locator('.steer-hint .keys-only').is_visible(),(at,'keyboard hints on touch')
+  assert page.evaluate("()=>['scene','dash-button','battle-view'].every(i=>getComputedStyle(document.getElementById(i)).touchAction==='none')"),(at,'gestures')
+  page.tap('#dash-button');assert page.evaluate('__bey.match.blades[0].stats.dashes')==1
+  page.screenshot(path=str(OUT/f'touch-battle-{at}.png'))
+  finish(page,0);page.wait_for_timeout(500);fits(page,at+' result');inside(page,['#result-next'],48,at+' result');page.screenshot(path=str(OUT/f'touch-result-{at}.png'))
+  context.close()
+def saved_blade(browser,save):
+ context=browser.new_context(viewport={'width':1180,'height':820});page=context.new_page();observe(page)
+ if save is not None:page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',%s)}"%json.dumps(json.dumps(save)))
+ load(page);return context,page
+def prestige(browser):
+ # A new player starts on THE PATTERN: on stage, first in the rail and ready to play.
+ context,page=saved_blade(browser,None)
+ assert page.evaluate('[__bey.selected,__bey.featured]')==[31,31]
+ assert page.locator('#featured-name').inner_text()=='THE PATTERN' and 'STRONGEST BLADE' in page.locator('#featured-claim').inner_text().upper() and 'GOD TIER' in page.locator('#featured-tier').inner_text().upper()
+ rail=page.locator('.rail-tile');assert rail.first.get_attribute('aria-label')=='The Pattern, God tier. The strongest blade. Your blade'
+ assert page.evaluate("[...document.querySelectorAll('.rail-tile')].map(b=>+b.dataset.id)")[:2]==[31,32]
+ # Tapping a featured blade makes it yours, and Play now goes straight into a duel with it.
+ rail.nth(2).click();chosen=int(rail.nth(2).get_attribute('data-id'));assert page.evaluate('[__bey.selected,__bey.featured]')==[chosen]*2 and rail.nth(2).get_attribute('aria-pressed')=='true'
+ page.click('#play-now');page.click('#first-skip');assert page.evaluate('[__bey.screen,__bey.match.blades[0].id]')==['battle',chosen]
+ page.reload();page.wait_for_function('window.__bey');assert page.evaluate('[__bey.selected,__bey.featured]')==[chosen]*2,'the choice is saved';context.close()
+ # Saves from before this update keep their blade, and still meet THE PATTERN on the home stage.
+ context,page=saved_blade(browser,{'player':4,'wins':7});assert page.evaluate('[__bey.selected,__bey.featured]')==[4,31]
+ assert page.locator('.rail-tile[data-id="4"] em').inner_text().upper()=='YOUR BLADE';page.click('#play-duel');assert page.locator('#blade-grid [aria-pressed="true"]').get_attribute('data-id')=='4'
+ assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).wins")==7;context.close()
+ # The arcade links straight to a blade. It takes the stage, but the saved blade stays until this one is played.
+ context=browser.new_context(viewport={'width':820,'height':1180});page=context.new_page();observe(page)
+ page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({player:4,picked:true,trained:true}))}")
+ load(page,'beybattle.html#blade-30');stored="JSON.parse(localStorage.getItem('beybattleLeague')).player"
+ assert page.evaluate('[__bey.screen,__bey.selected,__bey.featured]')==['home',30,30] and page.evaluate(stored)==4 and 'L-DRAGO' in page.locator('#play-now').inner_text().upper()
+ for link,blade in [('blade-7',7),('blade-33',7),('blade-x',7),('blade-31',31)]:
+  page.evaluate('(h)=>{location.hash=h}',link);page.wait_for_timeout(80);assert page.evaluate('[__bey.selected,__bey.featured]')==[blade]*2,link
+ assert page.evaluate(stored)==4;page.click('#play-now');assert page.evaluate(stored)==31 and page.evaluate('__bey.match.blades[0].id')==31 and '#' not in page.url;context.close()
+ # Blade select: strongest tier first, in labelled groups that say the tier in words.
+ context,page=saved_blade(browser,None);page.click('#play-duel')
+ order=page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.TIER_ORDER.map(t=>[t,r.ROSTER.filter(c=>c.tier===t).length])}")
+ assert page.evaluate("[...document.querySelectorAll('.tier-group')].map(g=>[g.dataset.group,g.querySelectorAll('.blade-card').length])")==order
+ cards=page.locator('.blade-card');assert cards.count()==33 and cards.first.get_attribute('data-id')=='31' and cards.first.get_attribute('aria-label')=='The Pattern, Balance, God tier. The strongest blade in the game'
+ assert page.evaluate("[...document.querySelectorAll('.blade-card')].every(c=>/ tier/.test(c.getAttribute('aria-label')))")
+ area=[b['width']*b['height'] for b in [page.locator(f'#tier-{t} .blade-card').first.bounding_box() for t in ['god','transcendent','elite']]];assert area[0]>area[1]*2>area[2]*2,'higher tiers get bigger cards'
+ page.locator('[data-jump="LEGENDARY"]').focus();page.keyboard.press('Enter');page.wait_for_function("document.querySelector('[data-jump=LEGENDARY]').hasAttribute('aria-current')")
+ assert page.evaluate("document.activeElement.closest('.tier-group').dataset.group")=='LEGENDARY';page.keyboard.press('Enter');assert page.evaluate("__bey.selected===+document.activeElement.dataset.id")
+ page.locator('[data-jump="GOD"]').click();cards.first.click()
+ assert page.locator('#special-line').is_visible() and page.locator('#special-line').inner_text(),'the special is explained without opening details'
+ assert [page.locator('#blade-stats .stat-bar').nth(i).get_attribute('aria-label') for i in range(3)]==['Attack 8 out of 10','Defense 7 out of 10','Stamina 7 out of 10']
+ page.click('[data-filter="attack"]');assert page.evaluate("[...document.querySelectorAll('.blade-card')].every(c=>c.getAttribute('aria-label').includes('Attack'))")
+ page.click('[data-filter="starters"]');assert cards.count()==4;page.click('[data-filter="all"]')
+ # Prestige holds still, and stays distinct, when motion or graphics are turned down.
+ moving="()=>[...document.querySelectorAll('#blade-stage .hero-light i,#blade-grid .tier-frame')].some(e=>[null,'::before','::after'].some(p=>getComputedStyle(e,p).animationName!=='none'))"
+ assert page.evaluate(moving)
+ for setting in ['motion-setting','quality-setting']:
+  page.click('#settings-button');page.locator('#'+setting).check();page.locator('#settings-dialog .dialog-close').click();assert not page.evaluate(moving),setting
+  page.click('#settings-button');page.locator('#'+setting).uncheck();page.locator('#settings-dialog .dialog-close').click()
+ frames=page.evaluate("()=>new Set([...document.querySelectorAll('.tier-group')].map(g=>{const s=getComputedStyle(g.querySelector('.tier-frame'));return s.backgroundImage+s.backgroundColor+s.paddingTop+s.clipPath})).size");assert frames==10,('ten different frames',frames)
+ context.close()
+def two_thumbs(browser):
+ """One thumb steers on the arena while the other presses the moves, as on an iPad held in both hands."""
+ context=browser.new_context(viewport={'width':1180,'height':820},is_mobile=True,has_touch=True);page=context.new_page();observe(page)
+ page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({trained:true,intro:false,picked:true,player:31}))")
+ page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');page.tap('#play-now');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
+ page.evaluate('()=>{const m=__bey.match,[a,b]=m.blades;m.lockCD=Infinity;b.decision=Infinity;b.warning=0;a.energy=100}')
+ touch=context.new_cdp_session(page);send=lambda kind,points:touch.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
+ def finger(selector,i):
+  box=page.locator(selector).bounding_box();return {'x':box['x']+box['width']/2,'y':box['y']+box['height']/2,'id':i}
+ thumb={'x':500,'y':430,'id':1};send('touchStart',[thumb]);page.wait_for_function('!!__bey.match.blades[0].steer')
+ for id,(move,done) in enumerate([('dash','b.stats.dashes===1'),('guard','b.guardCD>0'),('special','b.stats.specials===1')],2):   # every press is a new finger
+  page.evaluate('()=>{__bey.match.blades[0].energy=100}');page.wait_for_function(f"!document.getElementById('{move}-button').disabled")
+  send('touchStart',[thumb,finger(f'#{move}-button',id)]);page.wait_for_function(f'()=>{{const b=__bey.match.blades[0];return {done}}}')
+  send('touchMove',[thumb]);assert page.evaluate('!!__bey.match.blades[0].steer'),(move,'steering goes on')
+ send('touchEnd',[]);page.wait_for_function('!__bey.match.blades[0].steer')
+ # An ordinary tap counts once, and the keyboard still presses the button.
+ for press in (lambda:page.tap('#dash-button'),lambda:(page.focus('#dash-button'),page.keyboard.press('Enter'))):
+  page.evaluate('()=>{__bey.match.blades[0].dashCD=0}');page.wait_for_function("!document.getElementById('dash-button').disabled")
+  before=page.evaluate('__bey.match.blades[0].stats.dashes');press();page.evaluate('()=>{__bey.match.blades[0].dashCD=0}');page.wait_for_timeout(200);assert page.evaluate('__bey.match.blades[0].stats.dashes')==before+1
+ context.close()
+def body(browser):
+ print('Prestige',flush=True);prestige(browser)
+ print('Two thumbs',flush=True);two_thumbs(browser)
+ print('Touch layouts',flush=True);touch_layouts(browser)
+ return ['THE PATTERN first for new players','old saves keep their blade','arcade blade links','tier order, jump and labels','still prestige frames','thirteen touch layouts','steer with one thumb, press with the other','first battle offer on every size'],{}
+run('tests/touch_check.py',body)

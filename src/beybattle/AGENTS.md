@@ -8,7 +8,8 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | Module | Responsibility |
 | --- | --- |
 | `engine.js` | Deterministic simulation; no DOM or Three.js dependency |
-| `roster.js` | Blade roles, visual motifs, normalized specials and arena rules |
+| `roster.js` | Blade roles, visual motifs, normalized specials, tier ladder, stat bars and arena rules |
+| `tiers.js` | Tier insignia, plates, frames and stat bars as markup |
 | `app.js` | Screens, input, persistence and battle integration |
 | `../shared/accounts.js` | Arcade-wide trainer UI, isolated saves, cloud queue and conflict resolution |
 | `progression.js` | League unlocks, skill goals and saved best stars |
@@ -19,16 +20,21 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `stadium.js`, `stadium-*.js` | Six arenas: bowl, gates, crowd, lights, screens |
 | `beasts.js`, `beast-*.js` | Skinned spirits for the entrance and specials |
 | `vfx.js`, `vfx-*.js` | Pooled sparks, rings, shells, debris and confetti |
+| `signatures.js` | One table of the eight top-tier special moves: length, camera, banner |
+| `vfx-signatures.js`, `vfx-sig-*.js`, `signatures-canvas.js` | Those moves in 3D and in the Canvas view |
 | `entrance.js`, `popups.js` | Entrance title cards; floating hit numbers |
+| `tutorial.js`, `practice.js` | Lesson dialog; the coach for hands-on practice |
+| `../../js/lessons.js` | Lesson words and clip player, shared with the picture guide |
 | `audio.js`, `audio-*.js` | Synthesized effects, crowd and adaptive music |
 | `fallback.js` | Playable Canvas 2D rendering |
 | `special-effects.js` | Special-move banners; projected effects for the Canvas view |
 | `journey.js` | Authored story data and pure validated save transitions |
 | `journey-ui.js` | Starter selection, map, dialogue and journal |
 
-Menus build on `css/league.css`; `css/beybattle-arena.css` loads last and owns the
-match look (navy, cyan and gold; Barlow Condensed italic), HUD, entrance, clash and
-results. Story styling also uses `css/journey.css` and keeps Noto Serif. The build entry is `app.js`; generated output is
+Menus build on `css/league.css`. `css/beybattle-arena.css` owns HUD, entrance, clash and
+results; `css/beybattle-roster.css` home, blade select, league and touch layouts;
+`css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
+special banners. Story styling also uses `css/journey.css` and keeps Noto Serif. The build entry is `app.js`; generated output is
 `assets/beybattle.js`. Run `npm run build` and commit the output after source edits.
 
 ## Mechanics and progression
@@ -39,7 +45,12 @@ results. Story styling also uses `css/journey.css` and keeps Noto Serif. The bui
 - Keep special descriptions in sync with normalized strengths and actual input.
   Specials should have distinct utility and readable counterplay.
 - Difficulty changes AI choices/reaction time. Collection rarity is independent
-  of combat power; do not add hidden health, damage or tier multipliers.
+  of combat power; do not add hidden health, damage or tier multipliers. Only THE
+  PATTERN carries his own numbers (`profile` in `roster.js`): the balance gate requires
+  him to rank first in every arena and still stay under 60%.
+- `TIER_ORDER` is the only tier ladder. Lists run strongest first through `BY_PRESTIGE`;
+  a tier always shows its shape and its name, never colour alone.
+- `Match.drill()` exists for guided practice only and does nothing in a real match.
 - The engine only knows x/z. Never read rendered positions, camera state or
   `timeScale` back into it; slow motion feeds it less time, never different rules.
 - Spin clash, gates and finish kinds are rules, not effects. Keep `GATES`,
@@ -71,12 +82,19 @@ results. Story styling also uses `css/journey.css` and keeps Noto Serif. The bui
 
 - Every engine event reaches the screen through `present(e)` in `app.js`: display,
   banners, sound, words. Add new events there, then in `vfx.js` and `audio-sfx.js`.
+- Mythical tier and above own a signature move. A new one must not reuse another's
+  shapes, and spectacle rises with the tier. It is a picture only: a hit may be shown
+  late (`strikeAt`), never dealt late. Keep solids opaque; see-through layers cost phones.
+- The name card and the summoned figure share the strip between scoreboard and buttons.
+  On short phones the card shrinks first (`place()`), then the camera backs off (`nameBand`).
 - White-hot cores may cover a blade for about 0.1 s only. Keep energy in rings,
   streaks and embers so both blades stay readable; show one message at a time.
 - Battle clones share materials with every live blade of the tier: never tint a
   mesh material in place. Dispose clones before originals.
 - `assets/blades/*.webp` are pictures of the real models. After changing models,
-  regenerate all 33 with `display.snapshot(id, 768, 640)`, trimmed to 336×280.
+  regenerate all 33 with `display.snapshot(id, 768, 640)`, trimmed to 336×280. Then
+  rerun `scripts/render-spirits.py`, `scripts/arcade-art.py` and
+  `scripts/capture-lessons.py`, whose pictures and clips show the same models and HUD.
 - Reduced motion is one still, wide shot: no easing camera, crowd glow, light pulse
   or lean. The effects suite compares exact pixels between two moments.
 - `display.battle()` compiles every shader up front. New battle meshes must exist by

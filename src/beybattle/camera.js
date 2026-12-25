@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {surfaceY} from './surface.js';
 const {lerp, clamp, smoothstep, damp} = T.MathUtils;
+const RIM_R = 6.7, RIM_TOP = 1.75;
 const ease = t => t*t*(3-2*t);
 const out = t => 1-(1-t)**3;
 
@@ -16,7 +17,7 @@ export class Director {
   this.fromPos = new T.Vector3(); this.fromLook = new T.Vector3(); this.fromFov = 38;
   this.goalPos = new T.Vector3(); this.goalLook = new T.Vector3(); this.goalFov = 38;
   this.focus = new T.Vector3(); this.spread = 6.35; this.side = new T.Vector3(); this.dir = new T.Vector3();
-  this.insets = {top:0, bottom:0};
+  this.insets = {top:0, bottom:0}; this.band = {below:0, above:0};
   this.motion = true;
   this.reset();
  }
@@ -42,7 +43,7 @@ export class Director {
  }
  // Shift the picture so the dish sits between the scoreboard and the controls.
  applyInsets(weight=1) {
-  const y = (this.insets.bottom-this.insets.top)/2*weight;
+  const card = this.shot === 'signature' ? 1 : 0, y = (this.insets.bottom+this.band.below*card-this.insets.top-this.band.above*card)/2*weight;
   if (Math.abs(y) < 1) this.camera.clearViewOffset(); else this.camera.setViewOffset(this.width, this.height, 0, y, this.width, this.height);
  }
 
@@ -72,7 +73,7 @@ export class Director {
   this.track(dt, fighters);
   this.inset = 1;
   this[shot+'Shot'](this.t, fighters);
-  if (shot === 'special' || shot === 'finish' || shot === 'lock') this.keepInside();
+  if (shot === 'special' || shot === 'signature' || shot === 'finish' || shot === 'lock') this.keepInside();
   const k = this.blend && this.motion ? ease(clamp(this.t/this.blend, 0, 1)) : 1;
   this.pos.lerpVectors(this.fromPos, this.goalPos, k); this.look.lerpVectors(this.fromLook, this.goalLook, k); this.fov = lerp(this.fromFov, this.goalFov, k);
   const c = this.camera, s = this.trauma*this.trauma, n = this.clock;
@@ -115,6 +116,31 @@ export class Director {
   this.goalPos.copy(f.pos).addScaledVector(dir, ahead*(1-turn)).addScaledVector(side, across); this.goalPos.y = 3.1+turn;
   this.goalLook.copy(f.pos).addScaledVector(dir, 1.1); this.goalLook.y = f.pos.y+2;
   this.goalFov = 40; this.inset = 1;
+ }
+ // A signature move brings its own keys: what to look at, how much of it to keep in
+ // view and from where. Distance follows from the free part of the screen, so the
+ // same script frames a phone held upright, an iPad and a wide monitor.
+ signatureShot(t, fighters) {
+  const {i, shots, rate} = this.data, self = fighters[i].pos, foe = fighters[1-i].pos, c = t*rate, {dir} = this;
+  if (!this.data.set) {
+   this.data.set = true; dir.subVectors(foe, self).setY(0); if (dir.lengthSq() < .01) dir.set(1, 0, 0);
+   this.data.base = Math.atan2(dir.x, dir.z); this.data.hand = Math.sin(this.data.base) > 0 ? -1 : 1;   // swing past the player's side of the dish
+  }
+  let n = 0; while (n < shots.length-2 && c >= shots[n+1].at) n++;
+  const a = shots[n], b = shots[Math.min(n+1, shots.length-1)], k = ease(clamp((c-a.at)/Math.max(.01, b.at-a.at), 0, 1)), mid = this.side.addVectors(self, foe).multiplyScalar(.5), spot = on => on === 'foe' ? foe : on === 'mid' ? mid : self;
+  const r = lerp(a.r, b.r, k), pitch = lerp(a.pitch, b.pitch, k), yaw = this.data.base+this.data.hand*lerp(a.yaw, b.yaw, k);
+  this.goalLook.lerpVectors(spot(a.on), spot(b.on), k); this.goalLook.y += lerp(a.y, b.y, k); this.goalFov = this.portrait ? 50 : 40;
+  const free = clamp(1-(this.insets.top+this.insets.bottom+this.band.below+this.band.above)/this.height, .3, 1), v = Math.tan(this.goalFov*Math.PI/360), d = r/Math.min(Math.sin(Math.atan(v*free)), Math.sin(Math.atan(v*this.aspect)));
+  // The rival often stands nearer the lens than the caster. If it would slip under the name
+  // card, back off and aim lower until both blades are clear.
+  const cp = Math.cos(pitch), sp = Math.sin(pitch), dx = foe.x-this.goalLook.x, dy = foe.y-.25-this.goalLook.y, dz = foe.z-this.goalLook.z, near = dx*Math.sin(yaw)+dz*Math.cos(yaw)+.75, depth = d-near*cp-dy*sp, edge = v*free;
+  const across = Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(1, depth)/(v*this.aspect), seen = clamp((1.25-across)/.3, 0, 1)*ease(clamp((c-.2)/.4, 0, 1));
+  const over = clamp((near*sp-dy*cp)/Math.max(1, depth)/edge*1.04-1, 0, .7)*seen, D = d*(1+over*.45);
+  this.goalLook.y -= over*.55*edge*D;
+  this.goalPos.set(this.goalLook.x+Math.sin(yaw)*cp*D, this.goalLook.y+sp*D, this.goalLook.z+Math.cos(yaw)*cp*D); this.inset = 1;
+  // Look over the raised rim of the dish, never at the back of it.
+  const p = this.goalPos, lx = this.goalLook.x, lz = this.goalLook.z, ox = p.x-lx, oz = p.z-lz, A = ox*ox+oz*oz, B = lx*ox+lz*oz, reach = (Math.sqrt(Math.max(0, B*B-A*(lx*lx+lz*lz-RIM_R*RIM_R)))-B)/Math.max(.01, A), floor = surfaceY(Math.min(6, Math.hypot(lx, lz)));
+  if (reach > .05 && reach < 1) p.y = Math.max(p.y, floor+(RIM_TOP-floor)/reach);
  }
  lockShot(t) {
   const {x, z} = this.data, a = .3+t*.35, d = 4.7*this.close;

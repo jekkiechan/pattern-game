@@ -2,19 +2,40 @@
 
 [Play Beybattle](https://jekkiechan.github.io/pattern-game/beybattle.html) · [Pattern Arcade](https://jekkiechan.github.io/pattern-game/) · [Beyblade Climber](https://jekkiechan.github.io/pattern-game/beyblade-climber.html)
 
-Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. Original blade tiers are shown in the collection and can be filtered. All 33 blades remain playable, and rarity does not secretly multiply stats. Quick Duel, three-duel Championship and guided Practice remain available.
+Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. THE PATTERN is the strongest blade in the game and greets new players on the home screen. All 33 blades are playable from the start. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
 
 Beyblade Climber is now **Skybound**: ten authored stages across five sky worlds, three flight styles, an earned midair burst and checkpoint rescues. Reach a portal to unlock the next stage. Optional medals reward collecting every star and finishing without a rescue. Medals and stage progress save on this device; clearing all ten stages earns God tier. Missed jumps keep the stars already collected in the current attempt.
 
 ## Trainer journey · The Wind Road
 
-Choose **A trainer’s journey** on the Beybattle home screen. Name your trainer and choose Impact Drake (attack), Knight Shield (defense), or Wizard Arrow (stamina). Keep that companion across six authored chapters, from Hoshimi Village to the Sky Spire. Meet Sora, Ren and four regional guardians; make dialogue choices that are remembered in later conversations and your travel journal. Each first-to-two battle earns a wind seal and opens the next region. The sixth chapter has a complete ending, and cleared regions remain replayable.
+Choose **The Wind Road** on the Beybattle home screen. Name your trainer and choose Impact Drake (attack), Knight Shield (defense), or Wizard Arrow (stamina). Keep that companion across six authored chapters, from Hoshimi Village to the Sky Spire. Meet Sora, Ren and four regional guardians; make dialogue choices that are remembered in later conversations and your travel journal. Each first-to-two battle earns a wind seal and opens the next region. The sixth chapter has a complete ending, and cleared regions remain replayable.
 
 The story cast has original, self-hosted 3D-style illustrated portraits: Sora, Ren, Mio, Aki, Yuki, Kaede and your trainer. The featured portrait follows the current speaker (including Ren’s reply in Ember Pass); narration introduces the regional rival. Portraits also appear beside dialogue, in region cards and in your trainer strip. The shared WebP atlas in `assets/trainers/` works with the Canvas fallback and adds no live 3D rendering cost.
 
 Story progress and dialogue position autosave on this browser/device separately from League Run and Skybound. Losses and replays preserve earned seals. Starting over asks for confirmation and resets only the trainer journey. If storage is unavailable, a notice explains that progress lasts only for the visit. The journey uses the existing battle rules and balanced blade stats; opponents become more tactical along the route. This is a chapter/map adventure, with dialogue and arena battles rather than free-roaming exploration.
 
-Both games and the arcade share self-hosted Noto Sans/Noto Serif typography, an ink/ivory/brass palette, visible selection states, and responsive menus. Font licenses are in `assets/fonts/`.
+## Tiers and THE PATTERN
+
+Blades are listed strongest tier first: **God, Unknown, Transcendent, Mythical, Legendary, Champion, Elite, Advanced, Apprentice, Novice**. Each tier has its own name plate, badge shape and card frame, and higher tiers get bigger cards with their spirit on them. Tap a tier to jump to it, or search for one.
+
+A tier says how rare and spectacular a blade is. It does not change its strength, with one open exception: THE PATTERN hits a little harder, takes a little less damage and has the strongest counter. The gold part of his stat bars is that edge. In automated matches between equal players he wins 57–59% and ranks first in all six arenas; every blade stays between 40% and 60%.
+
+The eight blades of Mythical tier and above have a special move nobody else has:
+
+| Blade | Tier | Signature move |
+| --- | --- | --- |
+| THE PATTERN | God | **Pattern Recognition.** The whole floor becomes a glowing lattice and a hexagon mandala folds into a shield that throws hits back. |
+| THE UNKNOWN | Unknown | **Fate's Hand.** A giant crystal hand spins a wheel of fate; where it lands is the move you get. |
+| L-DRAGO DESTROY | Transcendent | **Dragon Emperor.** Three fire serpents wrap the rival and drag its spin back. |
+| BIG BANG PEGASIS F:D | Transcendent | **Final Drive.** Wings of light and a dash through a runway of star gates. |
+| PHANTOM ORION | Transcendent | **Phantom Orbit.** A hunter drawn in stars falls into orbit and heals. |
+| HELL KERBECS | Mythical | **Dark Pull.** Chained jaws snap shut on the rival. |
+| DIABLO NEMESIS | Mythical | **Zero-G Void.** A black hole opens over the rival and collapses. |
+| OBSIDIAN FANG | Mythical | **Thorn Armor.** A crown of black glass thorns. |
+
+## Look and home screen icon
+
+Both games and the arcade share one look: deep navy with cyan and gold, self-hosted Barlow Condensed headings and Noto Sans text (Noto Serif in the story). Font licenses are in `assets/fonts/`. On an iPad or phone, use **Share → Add to Home Screen** (Safari) or **Install app** (Chrome) to open the arcade full screen from its own icon. It still needs an internet connection.
 
 ## Trainer accounts on Vercel
 
@@ -133,11 +154,16 @@ Serve this directory with `python -m http.server 8000`. The committed bundles ru
    seconds; guarding prevents it. *Time* – most spin after 50 seconds. Every finish
    is worth one round.
 
-## Visual learning
+## Learning to play
 
-Choose **Learn in 3 moves** on the home screen (or **?** anywhere) for short Dash, Guard and Special demonstrations using the blade artwork. Switch moves at your own pace or replay an animation; detailed controls and counter timing are under **Controls & timing tips**. **Try it in practice** opens the safe arena, where a miniature demonstration, three-step progress indicator and highlighted action teach each move. Guard advances only after an actual blocked hit. Finishing practice returns you to your duel or league setup.
+- **Watch.** **How to play** on the home screen (or **?** anywhere) shows nine short clips recorded from the real game: how to win, launch, dash, guard, counter, special, spin clash, knock-out and steering. Each has one short line of text.
+- **Try it.** Every clip has a **Try it!** button. It opens the real arena with the real buttons, points a hand at the one to tap, slows time until you do, and quietly tries again after a miss. Practice cannot be lost, and it returns you to the battle you came from.
+- **First battle.** A new player is offered the warm-up once, with a one-tap skip.
+- **Picture guide.** `how-to-play.html` has the same clips for both games, with the full rules folded away underneath.
 
-Demonstrations play once per selection, use no extra 3D renderer, and become static diagrams with reduced motion or performance mode. Practice demonstrations pause with the battle. The home screen prioritizes play and learning; story, practice and championship stay available. Blade descriptions and signature mechanics are under **Blade details** in the loadout. The launch target shows where to time your tap for the energy bonus.
+One or two clips play at a time to keep phones cool. With reduced motion or performance mode, or when a video cannot load, each lesson becomes three numbered pictures. Links open lessons directly: `beybattle.html#learn-guard` shows a clip, `beybattle.html#try-guard` starts its practice and `beybattle.html#blade-31` shows a blade.
+
+`scripts/capture-lessons.py` records every clip and picture from the shipped game, one frame at a time. Rerun it when the arena, blades or buttons change (see the notes at its top).
 
 ## Controls and mobile
 
@@ -146,7 +172,7 @@ Demonstrations play once per selection, use no extra 3D renderer, and become sta
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
 - Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.
-- Portrait and landscape layouts keep controls outside the central action. Settings include sound, music, entrance scenes, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
+- On iPads, and on phones held sideways, Guard sits under the left thumb and Dash and Special under the right. In phone portrait they share one row at the bottom. Settings include sound, music, entrance scenes, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
 - Climber: arrows / A and D, arena touch steering, or left/right touch buttons. Bounce automatically; Space / Burst adds an air jump at full charge. New centered landings add 35 charge; stars add 45. Hold Down / S / Drop to pass through platforms. Pause with P / Escape or the button. Sound and reduced motion are available. The map offers unlocked stage replays and Comet, Nimbus or Volt flight styles.
 
 ## Architecture and rendering
@@ -157,9 +183,9 @@ Everything is generated in code: no downloaded models, textures or sound samples
 
 Simulation runs at 120 Hz with interpolated rendering. Three quality tiers scale geometry, shadows, bloom, crowds and particles. Phones start in the middle tier; the display lowers resolution first and then the tier when frames stay slow, and says so after the round. Performance mode uses the lowest tier. Add `?quality=0`, `1` or `2` to the address to fix a tier while testing. The live blade cache is limited to eight, spirits to four, and the collection uses pre-rendered images of the actual models (`assets/blades/`). Reduced motion removes shots, shake, slow motion and moving effects and keeps static feedback. `fallback.js` keeps a playable Canvas 2D view with the same rules.
 
-Signature moves summon the blade's spirit in a short slowed-down cut-in; name banners identify the player's and rival's moves (`special-effects.js`, which also draws the Canvas fallback's effects). Impacts follow actual damage events, including blocked hits and reflected counters; visuals do not change combat timing or balance. Pause freezes effects and new rounds clear them.
+Special moves summon the blade's spirit in a short slowed-down cut-in; name banners identify the player's and rival's moves (`special-effects.js`, which also draws the Canvas fallback's effects). The eight top-tier signature moves are described in `signatures.js` and built by `vfx-sig-*.js`; only the two blades on stage ever load theirs. Impacts follow actual damage events, including blocked hits and reflected counters; visuals do not change combat timing or balance. Pause freezes effects and new rounds clear them.
 
-`python tests/special_effects_check.py` checks every move type in WebGL and Canvas, pause, expiry, simultaneous specials, mobile layouts, reduced motion, performance mode and finishing hits. It runs as a separate browser job in CI, required by the merge gate.
+`python tests/special_effects_check.py` checks every move type and all eight signature moves in WebGL and Canvas, pause, expiry, simultaneous specials, mobile layouts, reduced motion, performance mode and finishing hits. It runs as a separate browser job in CI, required by the merge gate.
 
 Climber uses classic scripts under `js/climber/`, with fixed 60 Hz timing, interpolated rendering, cached blade art, offscreen culling and capped pixel density. Stage routes are authored, moving-platform travel is bounded, and crumbled platforms return after three seconds. Wind is telegraphed before it affects later stages. Saved progress is stored as earned medal bits, so replays cannot remove achievements. If browser storage is blocked, play continues for the current visit.
 
@@ -167,15 +193,15 @@ Climber uses classic scripts under `js/climber/`, with fixed 60 Hz timing, inter
 
 `npm test` runs engine and story-state regressions plus a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The 3D bowl update passed 118,272 mirrored matches at the actual 120 Hz game step: all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair. Individual blade win rates across all reports ranged from 44.1–55.4%, within the 40–60% gate; roles averaged 47.6–51.4%. Rounds average 26 seconds. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
+The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.9–59.4%; every other blade falls between 44.2% and 55.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
 
-With Python Playwright and Chromium installed, run `python tests/browser_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks roster/tier filtering, keyboard/touch input, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Climber checks all 30 stage/flight-style combinations using actual steering inputs and unchanged physics, 30/60/120 Hz display timing, star-preserving rescues, saved medals/tiers, keyboard/touch burst, mobile layouts and blocked storage. Physical-phone performance and child playtesting have not been measured.
+With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Climber checks all 30 stage/flight-style combinations using actual steering inputs and unchanged physics, 30/60/120 Hz display timing, star-preserving rescues, saved medals/tiers, keyboard/touch burst, mobile layouts and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 
 `src/beybattle/journey.js` owns the authored chapters and validated save transitions; `journey-ui.js` renders the starter selection, region map, dialogue and journal. `app.js` connects story encounters to the existing battle engine. `python tests/journey_check.py` checks the six-chapter ending, losses/retries, choices, reloads, locked routes, journal, confirmed reset, four responsive layouts, local fonts, and blocked storage with Canvas fallback. Its battle outcomes are forced through the existing inspection surface to test progression; engine/tactics tests cover battle mechanics.
 
 ## CI and automatic merging
 
-GitHub Actions runs on PRs to `main`, pushes to `main`, and manual dispatch. CI verifies a clean rebuild of the committed bundle, engine/story/auto-merge regressions, the 32-seed balance gate, and three Chromium browser suites (Beybattle, Skybound and Trainer Journey). Browser screenshots and reports are retained as workflow artifacts for 14 days. The **CI passed** job succeeds only when every build and browser job succeeds.
+GitHub Actions runs on PRs to `main`, pushes to `main`, and manual dispatch. CI verifies a clean rebuild of the committed bundle, engine/story/auto-merge regressions, the 32-seed balance gate, and six Chromium browser suites (game flow, lessons, touch layouts, special effects, Skybound and Trainer Journey). Browser screenshots and reports are retained as workflow artifacts for 14 days. The **CI passed** job succeeds only when every build and browser job succeeds.
 
 After successful PR CI, a separate **Auto-merge after CI** workflow squash-merges open, non-draft PRs from branches in this repository, authored by owners, members or collaborators. It rechecks every job, the current PR head SHA, branch, and GitHub mergeability. Forks, stale runs, failed/skipped jobs and blocked reviews do not merge. The privileged workflow executes its script from `main`, never from the PR branch, and does not download PR artifacts. GitHub’s existing branch rules still apply. This workflow performs the CI-gated merge directly; it does not depend on GitHub’s repository-level auto-merge setting.
 
