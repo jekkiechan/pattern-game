@@ -10,9 +10,7 @@ body { --premium-bg:#070b16; --premium-panel:#0f1b33; --premium-raised:#1a2f55; 
 .game-brand span { color:var(--gold); }
 
 .result-card h2 { font-size:clamp(38px,5vw,58px); }
-
-#help-dialog h2, dialog h2 { font-size:36px; }
-.lesson-caption h3 { font:italic 800 28px/1.1 var(--match); }
+dialog h2 { font-size:36px; }
 
 /* --- menu surfaces ------------------------------------------------------- */
 .app-header { background:#080e1df5; }
@@ -124,22 +122,6 @@ body:not(.reduced-motion) .battle-bottom { transition:opacity .25s, transform .2
 
 /* launch */
 .launching .battle-bottom { visibility:hidden; }
-.launch-panel { top:auto; bottom:calc(20px + var(--safe)); transform:translateX(-50%); width:min(560px,calc(100% - 28px)); max-width:none; padding:16px 20px 12px; border:2px solid #4f8bc4; border-radius:10px; background:linear-gradient(180deg,#12294af0,#0a1529f5); }
-.battle-screen > .launch-panel { position:absolute; z-index:5; }
-.launch-panel h3 { font-size:28px; margin:0 0 4px; text-align:left; }
-.launch-target { position:absolute; right:20px; top:22px; margin:0; color:#9be2ff; }
-.launch-target span { font:600 17px/1 var(--match); }
-.launch-meter { height:30px; margin:8px 0 12px; border-radius:5px; border:2px solid #ffffff4d; background:linear-gradient(90deg,#762a1e,#a8782a 28%,#223c60 40%,#223c60 60%,#a8782a 72%,#762a1e); }
-.sweet-spot { background:linear-gradient(180deg,#b9f0ff,#38b4ff); box-shadow:0 0 18px #4cc4ff; }
-.launch-meter i { width:6px; margin-left:-1px; background:#fff; box-shadow:0 0 0 2px #0a1226,0 0 10px #fff; }
-.launch-panel .button { font:italic 800 30px/1 var(--match); min-height:58px; }
-.launch-panel .text-button { font-size:12px; min-height:40px; margin:0 8px; }
-.launch-panel .practice-tip { border:0; width:auto; display:inline-flex; padding:0; margin:0 8px; min-height:40px; align-items:center; }
-.launch-panel:not([hidden]) { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; } .launch-panel h3, .launch-meter, .launch-panel .button { flex:1 0 100%; }
-.battle-screen > .coach { z-index:4; background:#0c1a31f2; border-left-color:var(--gold); border-radius:6px; margin:auto auto 8px; width:100%; }
-.in-practice .battle-bottom { margin-top:0; }
-.coach strong { font:italic 800 22px/1 var(--match); }
-.coach p { font-size:13px; }
 
 /* spin clash */
 .battle-screen > .clash-panel { position:absolute; z-index:6; left:50%; bottom:calc(14px + var(--safe)); transform:translateX(-50%); width:min(560px,calc(100% - 28px)); text-align:center; }
@@ -242,7 +224,6 @@ body.tutorial-paused .battle-screen * { animation-play-state:paused !important; 
  .action b { font-size:22px; } .action small { font-size:11px; white-space:normal; line-height:1.15; } .action-symbol { font-size:25px; }
  .warning-label { bottom:calc(200px + var(--safe)); font-size:17px; padding:9px 13px; } .warning-label.urgent { font-size:22px; }
  .special-callout { top:118px; width:47%; padding:9px 9px; } .special-callout strong { font-size:21px; } .special-callout small { font-size:10px; letter-spacing:.03em; } .special-crest { display:none; }
- .launch-panel { padding:13px 15px 8px; } .launch-panel h3 { font-size:25px; } .launch-panel .button { font-size:28px; }
  .popup { font-size:28px; } .popup.big { font-size:42px; }
  .entrance-blader { max-width:92%; }
  .result-view:has(#scene) ~ .result-card { justify-self:center; align-self:end; margin:0; }
@@ -263,8 +244,6 @@ body.tutorial-paused .battle-screen * { animation-play-state:paused !important; 
  .warning-label { bottom:78px; font-size:17px; padding:8px 12px; } .warning-label.urgent { font-size:20px; }
  .battle-announcement { font-size:38px; top:30%; }
  .special-callout { top:80px; width:230px; padding:7px 11px; } .special-callout strong { font-size:21px; } .special-callout small { font-size:10px; }
- .launch-panel { width:400px; bottom:6px; padding:8px 14px 0; } .launch-panel h3 { font-size:21px; } .launch-target { display:none; } .launch-meter { height:20px; margin:5px 0 8px; } .launch-panel .button { min-height:44px; font-size:22px; } .launch-panel .practice-tip { display:none; }
- .battle-screen > .coach { position:absolute; bottom:78px; width:190px; }
  #clash-button { min-height:64px; } #clash-button b { font-size:30px; } .clash-panel > strong { font-size:32px; } .clash-track { margin:6px 0; }
  .battle-screen > .clash-panel { width:400px; bottom:8px; }
  .battle-screen > .battle-objective { position:absolute; font-size:11px; top:4px; }

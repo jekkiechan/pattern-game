@@ -21,7 +21,8 @@ Also read this guide for `beyblade-climber.html`, `css/climber.css` or stage ass
 - Keep earned medal bits and stage progress monotonic on replay. Storage failure
   permits play for the visit; respect sound, pause and reduced-motion settings.
 - Keep touch steering, left/right buttons, keyboard steering, burst and drop
-  usable. Telegraph wind before it affects play; bound moving-platform travel
+  usable. Burst fires on `pointerdown`: while one thumb steers, a second thumb sends
+  no `click`. Telegraph wind before it affects play; bound moving-platform travel
   and preserve returning crumbled platforms.
 
 ## Regression lesson: render every route

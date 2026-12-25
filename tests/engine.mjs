@@ -114,3 +114,28 @@ console.log('Special effect cues passed: actual rush hits, blocked wave/drain, r
  const clash=m.events.find(e=>e.type==='clash');assert(clash.taken.every((n,i)=>n>0&&n<=spins[i]-m.blades[i].spin+1e-9),'hit numbers report real spin lost');
 }
 console.log('Clash, gate and finish checks passed: tap race, difficulty order, guarded entry, three gates, safe rims, four finish kinds, honest hit numbers.');
+// Guided practice: every drill must work first time with any blade, in any arena.
+{
+ const until=(m,done,seconds)=>{for(let i=0;i<seconds/STEP;i++){m.step();if(done())return true;}return false;},gap=m=>Math.hypot(m.blades[0].x-m.blades[1].x,m.blades[0].z-m.blades[1].z);
+ for(const arena of ARENAS)for(const c of ROSTER){
+  const m=new Match(c.id,c.id===2?0:2,{arena:arena.id,difficulty:'master',practice:true}),[a,b]=m.blades,at=c.name+' / '+arena.id,has=type=>m.events.some(e=>e.type===type&&(e.i??0)===0);
+  assert.equal(m.drill('apart'),false,'a drill waits for the launch');m.launch(1);run(m,.5);
+  assert(m.drill('apart'));run(m,1.6);assert(gap(m)>4.2,'both blades wait on their marks: '+at);assert(Math.hypot(b.vx,b.vz)<1.2,at);
+  m.events=[];assert(m.dash(0));assert(until(m,()=>m.blades[0].stats.rushHits>0,1.2),'a dash lands: '+at);
+  for(let i=0;i<2;i++){
+   m.drill('apart');run(m,1.8);a.guardCD=0;m.events=[];assert(m.drill('rush'));assert.equal(m.events[0].type,'warning');
+   assert(until(m,()=>b.rush>0&&gap(m)<2.75,1.6),'the rival charges on cue: '+at);m.guard(0);
+   assert(until(m,()=>has('perfect'),.5),'guarding at the cue is a perfect guard: '+at);assert(a.counterReady>0);
+  }
+  run(m,.5);m.drill('counter');assert(a.counterReady>1.7&&a.dashCD===0);run(m,1);m.dash(0);assert(until(m,()=>has('counter'),1.4),'the counter lands: '+at);
+  m.drill('apart');run(m,1.6);m.drill('clash',{taps:2});assert(until(m,()=>m.lock,1),'the charge locks: '+at);
+  assert.equal(m.drill('apart'),false,'a clash plays out');for(let i=0;i<7;i++)m.mash(0);run(m,LOCK_TIME-.1);assert(m.lock.push[1]<=6&&m.lock.push[1]>=2);run(m,.2);assert.equal(m.lock,null);assert.equal(a.stats.locks,1);
+  m.drill('gate');run(m,2);assert(b.spin<GATE_SPIN&&m.state==='playing');m.dash(0);assert(until(m,()=>m.state==='over',1.4),'the knock-out lands: '+at);
+  assert.deepEqual([m.winner,m.finishKind],[0,'over'],at);
+ }
+ const m=new Match(0,1,{practice:true});m.launch();m.drill('spar');run(m,60);assert.equal(m.state,'playing');assert(m.time<=30&&m.radius===m.baseRadius,'a lesson never runs out of time');assert.equal(m.blades[1].stats.dashes,0,'the rival waits for its cue');
+ // Real matches must not notice that drills exist.
+ const play=(poke)=>{const n=new Match(4,32,{seed:543});n.launch();for(let i=0;i<12/STEP;i++){if(poke&&i%97===0)assert.equal(n.drill('gate'),false);n.step();}return [n.cue,...n.blades.flatMap(x=>[x.x,x.z,x.spin,x.energy])];};
+ assert.deepEqual(play(true),play(false));
+}
+console.log('Guided practice checks passed: every drill with 33 blades in 6 arenas; real matches ignore drills.');

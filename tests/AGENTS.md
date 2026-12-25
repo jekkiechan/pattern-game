@@ -10,7 +10,9 @@ follow the current workflow for additional suites as the project evolves.
 
 | Change | Required relevant checks |
 | --- | --- |
-| Beybattle source | `npm run build`, `npm test`, `python tests/browser_check.py` |
+| Beybattle source | `npm run build`, `npm test`, `python tests/browser_check.py`, `python tests/touch_check.py` |
+| Menus, tiers, blade select, touch layout | `python tests/touch_check.py`, plus Beybattle source checks |
+| Lessons, practice, picture guide, `Match.drill` | `python tests/lessons_check.py`, plus Beybattle source checks |
 | Special animations/effects | Beybattle source checks, plus `python tests/special_effects_check.py` |
 | Combat tactics | Above, plus `node tests/tactics.mjs` |
 | Balance/roster/arena rules | Above, plus holdout and affected-arena balance gates |
@@ -22,7 +24,8 @@ follow the current workflow for additional suites as the project evolves.
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
 `npm test` runs engine, journey, auto-merge policy and the default balance gate.
-Install dependencies with `npm ci`. CI checks that rebuilding leaves
+Suites are split so each stays well under its 15-minute CI job; shared helpers are in
+`tests/browser_common.py`. Install dependencies with `npm ci`. CI checks that rebuilding leaves
 `assets/beybattle.js` and `assets/accounts.js` unchanged relative to the committed bundles.
 
 ## Browser setup and acceptance
@@ -38,11 +41,13 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 - Verify the committed game through actual keyboard/touch input, screens,
   transitions, pause/focus loss, retry and reload. Check console errors and failed
   resources as well as assertions.
-- Check narrow portrait, landscape and desktop layouts. Review screenshots for
+- Check the phone and iPad sizes in `TOUCH` (`browser_common.py`), both ways up, then
+  desktop. Emulation is Chromium: it cannot prove Safari or a real device. Review screenshots for
   visual work; verify reduced motion, performance mode, Canvas fallback and
   blocked storage wherever the change can affect them.
 - Beybattle coverage includes roster/tier selection, rematches, Championship,
-  Practice, league progression, controls and model-cache bounds.
+  Practice, league progression, controls and model-cache bounds, plus lesson clips,
+  every coached move, tier order and THE PATTERN's place in front.
 - Special-effects coverage includes every move type in WebGL and Canvas, pause,
   expiry/cleanup, simultaneous specials, mobile layouts, reduced motion,
   performance mode and finishing hits.
@@ -58,7 +63,7 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 ## Balance
 
 - Use the engine's exported `STEP` (120 Hz), seeded runs, identical bot policies
-  and mirrored pairings. Preserve the 40–60% per-blade gate.
+  and mirrored pairings. Preserve the 40–60% per-blade gate and THE PATTERN ranking first.
 - Standard-arena holdout:
   `node tests/balance.mjs --seeds=32 --seed=98765 --gate`.
 - For each affected alternate arena, run

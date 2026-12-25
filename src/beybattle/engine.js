@@ -21,6 +21,7 @@ export class Match {
   this.time=0;this.state='ready';this.arena=arena;this.radius=arena==='void'?5.1:5.7;this.baseRadius=this.radius;
   this.difficulty=difficulty;this.bots=bots;this.practice=practice;this.events=[];this.winner=null;this.reason='';this.finishKind='';this.contact=0;
   this.lock=null;this.lockCD=5+rng(seed^0x9e3779b9)()*4;
+  this.cue='';this.cueTaps=0;   // guided practice only, set by drill()
   this.blades=[left,right].map((id,i)=>{
    const cfg=ROSTER[id],role=combatProfile(cfg);
    return {id,cfg,role,x:(i?1:-1)*3.7,z:i?-.8:.8,px:(i?1:-1)*3.7,pz:i?-.8:.8,vx:0,vz:0,angle:0,prevAngle:0,
@@ -92,7 +93,7 @@ export class Match {
  ai(i,dt) {
   const b=this.blades[i],foe=this.blades[1-i];
   // Experts see a rush coming; only the master tier is quick enough for perfect guards.
-  const reflex=this.bots?0:{expert:.2,master:.12}[this.difficulty]??0;
+  const reflex=this.bots||this.cue?0:{expert:.2,master:.12}[this.difficulty]??0;
   if(reflex&&foe.rush>.1&&Math.hypot(foe.x-b.x,foe.z-b.z)<4&&b.guardCD<=0){b.reaction+=dt;if(b.reaction>=reflex)this.guard(i);}else b.reaction=0;
   if(b.warning>0){b.warning-=dt;if(b.warning<=0)this.dash(i);}
   b.decision-=dt;if(b.decision>0)return;
@@ -106,6 +107,32 @@ export class Match {
    if(master&&foe.guard>0)return;
    b.warning=rookie?.8:expert?.42:.65;this.emit('warning',{i,duration:b.warning});
   }
+ }
+ // Guided practice: the coach directs the rival instead of the AI, so each move
+ // can be set up, tried and retried. Real matches never call this, so their
+ // rules, timing and random streams are untouched.
+ //  spar: rival spars without attacking   apart: both blades wait on their marks
+ //  rush: rival winds up and charges      counter: apart, with the counter window open
+ //  clash: a head-on charge that locks    gate: a weak rival waits at a red gate
+ drill(cue,{taps=2}={}){
+  if(!this.practice||this.state!=='playing'||this.lock)return false;
+  const [me,foe]=this.blades;this.cue=cue;this.cueTaps=taps;foe.decision=Infinity;foe.warning=0;
+  for(const b of this.blades)Object.assign(b,{rush:0,recoil:0,thrown:0,guard:0,specialTime:0,counterRush:0,counterReady:0});
+  if(cue==='rush'){foe.dashCD=0;foe.warning=.8;this.emit('warning',{i:1,duration:foe.warning});}
+  if(cue==='counter'){me.counterReady=1.8;me.dashCD=0;}
+  if(cue==='gate'){foe.spin=14;me.dashCD=0;}
+  if(cue==='clash'){
+   this.lockCD=this.contact=0;const d=Math.hypot(foe.x-me.x,foe.z-me.z)||1,x=(foe.x-me.x)/d*9,z=(foe.z-me.z)/d*9;
+   [me,foe].forEach((b,i)=>{b.vx=i?-x:x;b.vz=i?-z:z;b.rush=.8;b.spin=Math.max(40,b.spin);this.emit('dash',{i,counter:false});});
+  }
+  return true;
+ }
+ // Where a drilled blade waits. Rushes, hits and steering still move it freely.
+ mark(b){
+  if(!this.cue||this.cue==='spar'||b.steer||b.rush>0||b.thrown>0||b.recoil>.4||b.specialTime>0&&b.specialType==='rush')return null;
+  const side=b===this.blades[0]?-1:1;
+  if(this.cue==='gate'){const a=GATES[2],r=side>0?this.radius-1.5:-.7;return {x:Math.cos(a)*r,z:Math.sin(a)*r};}
+  const sway=this.time*1.7;return {x:2.7*side+Math.cos(sway)*.2,z:-.7*side+Math.sin(sway)*.2};
  }
  // Every blade shares one autopilot: ride the bowl after a hit, then come back
  // in for the next one. Player actions and steering supply the advantage.
@@ -125,23 +152,28 @@ export class Match {
   return {x,z};
  }
  move(b,i,dt){
-  const foe=this.blades[1-i],to=this.autopilot(b,foe);
-  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz)||1,force=b.rush>0?4:b.thrown>0?3:13;
-  b.vx+=dx/d*force*dt;b.vz+=dz/d*force*dt;
+  const foe=this.blades[1-i],mark=this.mark(b),to=mark||this.autopilot(b,foe);
+  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz)||1;
+  if(mark){   // glide to a drill's mark and wait there
+   const go=Math.min(6.5,d*3)/d,k=1-Math.exp(-dt*8);b.vx+=(dx*go-b.vx)*k;b.vz+=(dz*go-b.vz)*k;
+  }else this.drive(b,dx/d,dz/d,dt);
+  b.x+=b.vx*dt;b.z+=b.vz*dt;
+  this.wall(b,i);
+  if(this.arena==='volcano'&&this.time%10>8&&Math.hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
+ }
+ drive(b,ux,uz,dt){
+  const force=b.rush>0?4:b.thrown>0?3:13;b.vx+=ux*force*dt;b.vz+=uz*force*dt;
   // Gravity pulls down the bowl; the spinning tip makes every path curl.
   const r=Math.hypot(b.x,b.z),pull=surfaceSlope(r)*7*dt/(r||1);b.vx-=b.x*pull;b.vz-=b.z*pull;
   const curl=(b.rush>0?.12:.5)*b.cfg.spin*dt,vx=b.vx;b.vx-=b.vz*curl;b.vz+=vx*curl;
   const friction=Math.exp(-dt*(this.arena==='glacier'?.75:1.05));b.vx*=friction;b.vz*=friction;
   const speed=Math.hypot(b.vx,b.vz),cap=b.rush>0||b.thrown>0?13.5:b.guard>0?b.role.speed*.75:b.role.speed*(.62+.38*b.spin/100);
   if(speed>cap){const k=b.rush>0||b.thrown>0?cap/speed:Math.max(cap/speed,1-dt*6);b.vx*=k;b.vz*=k;}
-  b.x+=b.vx*dt;b.z+=b.vz*dt;
-  this.wall(b,i);
-  if(this.arena==='volcano'&&this.time%10>8&&Math.hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
  }
  wall(b,i){
   const r=Math.hypot(b.x,b.z),limit=this.radius-.65;if(r<=limit)return;
   const nx=b.x/r,nz=b.z/r,out=b.vx*nx+b.vz*nz;
-  if(b.thrown>0&&out>4.8&&b.guard<=0&&b.spin<GATE_SPIN&&!this.practice&&this.time<=32&&nearGate(b.x,b.z)){b.out=true;return;}
+  if(b.thrown>0&&out>4.8&&b.guard<=0&&b.spin<GATE_SPIN&&(!this.practice||this.cue==='gate'&&i===1)&&this.time<=32&&nearGate(b.x,b.z)){b.out=true;return;}
   b.x=nx*limit;b.z=nz*limit;
   if(out>0){b.vx-=1.7*out*nx;b.vz-=1.7*out*nz;if(out>5){b.spin=Math.max(0,b.spin-.7);this.emit('wall',{i,x:b.x,z:b.z,power:out});}}
  }
@@ -149,7 +181,7 @@ export class Match {
   const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz),min=1.32;if(dist>=min)return;
   const nx=dist>1e-6?dx/dist:1,nz=dist>1e-6?dz/dist:0,over=(min-dist)/2;a.x-=nx*over;a.z-=nz*over;b.x+=nx*over;b.z+=nz*over;
   const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel>=0)return;
-  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&!this.practice&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!(x.specialTime>0&&x.specialType==='rush')&&x.counterRush<=0)){this.startLock(nx,nz);return;}
+  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!(x.specialTime>0&&x.specialType==='rush')&&x.counterRush<=0)){this.startLock(nx,nz);return;}
   const impulse=-rel*.98+(this.contact<=0?.9:0);a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
   if(this.contact>0)return;
   this.contact=.23;
@@ -181,7 +213,7 @@ export class Match {
   this.blades.forEach((b,i)=>{
    const side=i?1:-1;b.x=l.x+Math.cos(l.angle)*.66*side;b.z=l.z+Math.sin(l.angle)*.66*side;b.vx=b.vz=0;
    b.angle+=dt*(8+b.spin*.075)*b.cfg.spin;
-   if(this.bots||i===1){l.next[i]-=dt;if(l.next[i]<=0){this.mash(i);l.next[i]=(.6+b.random()*.8)/(this.bots?5:TAP_RATE[this.difficulty]??4.6);}}
+   if(this.bots||i===1){l.next[i]-=dt;if(l.next[i]<=0){this.mash(i);l.next[i]=(.6+b.random()*.8)/(this.cue?this.cueTaps:this.bots?5:TAP_RATE[this.difficulty]??4.6);}}
   });
   if(l.t>0)return;
   const [p,q]=l.push,winner=p===q?null:p>q?0:1,at={x:l.x,z:l.z};
@@ -193,6 +225,7 @@ export class Match {
  step(dt=STEP) {
   if(this.state!=='playing')return;
   this.time+=dt;this.contact=Math.max(0,this.contact-dt);
+  if(this.cue&&this.time>30)this.time=30;   // a lesson takes as long as it takes
   if(this.time>=32&&this.time-dt<32)this.emit('finalspin');
   if(this.time>32)this.radius=Math.max(3.4,this.baseRadius-(this.time-32)*.12);
   for(const b of this.blades){b.px=b.x;b.pz=b.z;b.prevAngle=b.angle;}
@@ -210,7 +243,7 @@ export class Match {
    });
    this.collide();
   }
-  if(this.practice){for(const b of this.blades)b.spin=Math.max(25,b.spin);return;}
+  if(this.practice){this.blades.forEach((b,i)=>{b.spin=Math.max(this.cue==='gate'&&i?10:25,b.spin);});if(!this.blades[1].out)return;}
   this.judge();
  }
  judge(){

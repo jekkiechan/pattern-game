@@ -27,7 +27,7 @@ def check_special_effects(browser, base, out, backends=(False, True)):
  for fallback in backends:
   context=browser.new_context(viewport={'width':1280,'height':900})
   page=context.new_page();page.on('pageerror',lambda error:errors.append(str(error)))
-  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false}))")
+  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,trained:true}))")
   if fallback:
    page.add_init_script("const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t.startsWith('webgl')?null:get.call(this,t,...a)}")
   # Install and pause before the app queues requestAnimationFrame. Switching

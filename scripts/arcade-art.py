@@ -13,7 +13,7 @@ OUT=Path(__file__).resolve().parent.parent/'assets'/'arcade'
 HERO=31
 # The page's own loop must not redraw over a picture while it is being taken.
 HOLD='''const raf=requestAnimationFrame;window.artHold=false;window.requestAnimationFrame=f=>raf(t=>window.artHold?0:f(t));
-localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d}))'''%HERO
+localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true}))'''%HERO
 KIT='''()=>{
  const d=window.__bey.display,r=d.renderer;window.artHold=true;
  const kit=window.art={d,
@@ -56,7 +56,7 @@ STADIUM='''()=>{const {art}=window,{d}=art;d.fighters.forEach(f=>{f.root.visible
  d.fighters.forEach(f=>f.root.visible=true);return [['stadium.webp',c.toDataURL('image/webp',.6)]];}'''
 # Three real moments of a duel, for the "how to play" strip. Time is stepped by hand, so every run looks the same.
 SEED='''let artSeed=20;Math.random=()=>{artSeed=(artSeed*16807)%%2147483647;return artSeed/2147483647;};
-localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d}));'''%HERO
+localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true}));'''%HERO
 SHOT='''([name,mode])=>{const d=__bey.display,[a,b]=d.fighters.map(f=>f.root.position),c=d.camera,w=640,h=427;d.render(0,1,0);d.renderer.setPixelRatio(1);d.renderer.setSize(w,h,false);d.post.resize(w,h);
  let look,from,fov=40;const mid=a.clone().add(b).multiplyScalar(.5),dir=b.clone().sub(a).setY(0).normalize();
  if(mode==='launch'){look=a.clone();look.y+=.35;from=look.clone();from.x+=1.5;from.y-=.2;from.z+=3.6;fov=46;}
@@ -76,7 +76,7 @@ def moments(browser):
   run(40)
   if page.evaluate('bigHit'):break
  run(80);save(page.evaluate(SHOT,['play-clash.webp','clash']))
- page.evaluate("()=>{const [a,b]=__bey.match.blades;b.decision=100;b.warning=0;a.energy=100;a.spin=70;}");page.keyboard.press('Space');run(1000);save(page.evaluate(SHOT,['play-special.webp','special']));page.close()
+ page.evaluate("()=>{const [a,b]=__bey.match.blades;b.decision=100;b.warning=0;a.energy=100;a.spin=70;}");page.keyboard.press('Space');run(1480);save(page.evaluate(SHOT,['play-special.webp','special']));page.close()
 
 # Skybound: painted skies behind platforms, stars and blades drawn by the game's own code.
 SKY='''()=>{
