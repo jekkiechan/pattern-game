@@ -30,13 +30,13 @@ function buildEnvironment(kit, skyDome) {
 
 export function createStadium(arena, {tier=2, motion=true}={}) {
  const look = LOOKS[arena.id], noise = noiseTexture(), flashColor = new T.Color(), baseRadius = arena.id === 'void' ? 5.1 : 5.7;
- const u = {uTime:{value:0}, uMotion:{value:motion ? 1 : 0}, uExcite:{value:0}, uCheer:{value:0}, uFlash:{value:new T.Color(0, 0, 0)}, uFog:{value:linear(look.fog[0])}, uFogK:{value:look.fog[1]}, uNoise:{value:noise},
+ const u = {uTime:{value:0}, uMotion:{value:motion ? 1 : 0}, uExcite:{value:0}, uCheer:{value:0}, uFlash:{value:new T.Color(0, 0, 0)}, uFog:{value:linear(look.fog[0])}, uFogK:{value:look.fog[1]}, uDim:{value:1}, uNoise:{value:noise},
   uRadius:{value:baseRadius}, uClose:{value:0}, uHeat:{value:0}, uWarn:{value:0}};
  const kit = new Kit(arena, look, {tier, motion}, u);
  const {key, pulse} = buildLights(kit), dome = kit.sky(look.sky), {fence, flames} = buildBowl(kit);
  WORLDS[arena.id](kit);
  const environment = buildEnvironment(kit, dome);
- let flashLevel = 0, cheerLevel = 0;
+ let flashLevel = 0, cheerLevel = 0; const lamps = kit.group.children.filter(o => o.isLight && o !== pulse), levels = lamps.map(l => l.intensity);
 
  return {
   group:kit.group, environment, background:null, fog:null, exposure:look.exposure, keyLight:key,
@@ -55,6 +55,8 @@ export function createStadium(arena, {tier=2, motion=true}={}) {
   },
   // Coloured light pulse from above the dish; reduced motion has none.
   flash(color, strength=1) { const s = Math.min(1.5, strength); if (s >= flashLevel) { flashColor.set(color); flashLevel = s; } },
+  // Signature moves drop the house lights: 0 normal .. 1 dark. Only light levels change, so it costs nothing to draw.
+  dim(k) { u.uDim.value = 1-.86*k; lamps.forEach((l, i) => { l.intensity = levels[i]*(1-.8*k); }); },
   cheer(level=1) { cheerLevel = Math.max(cheerLevel, Math.min(1.2, level)); },
   // Drops the decorative transparent layers and reflections when frames run long.
   setLowProfile(low) { for (const mesh of kit.extras) mesh.visible = !low; },

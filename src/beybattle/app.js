@@ -9,6 +9,7 @@ import {CHAPTERS} from './journey.js';
 import {SpecialEffects} from './special-effects.js';
 import {Entrance} from './entrance.js';
 import {Popups} from './popups.js';
+import {signatureOf,strikeAt} from './signatures.js';
 import {VisualTutorial,LESSONS,moveScene} from './tutorial.js';
 async function main(){
 const accounts=await window.patternAccountsReady;
@@ -48,7 +49,7 @@ function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{
 function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;$('rival-name').textContent=ROSTER[rival].name;$('rival-portrait').src=portrait(rival);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST CHALLENGER':'YOUR RIVAL';}
 function show(next){
  specialEffects.clear();
- entrance.cancel();popups.clear();
+ entrance.cancel();popups.clear();late.length=0;
  screen=next;document.querySelectorAll('main>.screen').forEach(el=>el.hidden=el.id!==next+'-screen');
  document.body.classList.toggle('in-battle',next==='battle');document.body.classList.toggle('in-practice',next==='battle'&&mode==='practice');document.body.dataset.screen=next;keys.clear();cancelPointer();
  if(!['battle','result'].includes(next))sound.scene(next==='journey'?'story':'menu');
@@ -314,17 +315,22 @@ window.addEventListener('resize',()=>{display.resize();placeHUD();});
 function steer(){if(!match)return;const b=match.blades[0];if(pointer){b.steer=performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null;return;}const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);b.steer=x||z?{x:b.x+x*3,z:b.z+z*3}:null;}
 let frameCount=0;
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('Graphics interrupted. Your battle is paused.');});
-$('scene').addEventListener('webglcontextrestored',()=>{display.resize();toast('Graphics restored. Resume when you’re ready.');});
+$('scene').addEventListener('webglcontextrestored',()=>{display.restore();toast('Graphics restored. Resume when you’re ready.');});
 // One place turns simulation events into picture, sound and words.
-function present(e){
- display.event(e);specialEffects.event(e);
+const late=[];
+function landLate(dt){for(const q of late)q.wait-=dt;while(late[0]?.wait<=0)present(late.shift().e,true);}
+function present(e,due=false){
+ if(!due){display.event(e);specialEffects.event(e);}
  const b=match.blades[e.i],mine=e.i===0,pan=Math.max(-.7,Math.min(.7,(e.x??b?.x??0)/7));
  const power={clash:Math.min(1,(e.power||0)/22),wall:Math.min(1,(e.power||0)/12),'special-impact':e.blocked?.3:1,'lock-tap':match.lock?Math.min(1,match.lock.push[e.i]/14):0}[e.type]??.7;
- if(!['launch','win','lose'].includes(e.type))sound.play(e.type,{power,pan});
+ // A signature wave or drain winds up before its hit is seen; the number and the bang wait for it.
+ const move=e.type==='special'||e.type==='special-impact'?signatureOf(b.cfg,e.kind):null,wait=!due&&e.type==='special-impact'&&move&&display.is3D&&options.motion?strikeAt(move,e.kind)*(mine?1:move.rival/move.hold):0;
+ if(wait){late.push({e,wait});return;}if(e.type==='finish')landLate(9);
+ if(!['launch','win','lose'].includes(e.type)&&!(move&&e.type==='special'))sound.play(e.type,{power,pan});
  switch(e.type){
  case 'clash':e.taken?.forEach((n,i)=>{if(n>=1.5)popups.hit(match.blades[i],n,i===0?'mine':'');});break;
  case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0?'mine ':'')+(e.blocked?'weak':'big'));break;
- case 'special':sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
+ case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
  case 'block':if(mine&&b.counterReady<=0)announce('NICE GUARD!',.7);popups.word(b,'BLOCK','blue');break;
  case 'perfect':if(mine)announce('PERFECT GUARD!',1,'gold','Counter now');popups.word(b,'PERFECT!','gold');break;
  case 'counter':if(mine)announce('COUNTER STRIKE!',.8,'gold');break;
@@ -351,6 +357,7 @@ function frame(ts){
    else if(match.state==='ready'){launchClock+=dt;$('launch-marker').style.left=`${(Math.sin(launchClock*2.7)+1)*49}%`;}
    if(match.state==='playing'&&practiceStep<3){steer();acc+=live;let n=0;while(acc>=STEP&&n<10){match.step(STEP);acc-=STEP;n++;}if(n===10)acc=0;
     for(const e of match.events.splice(0))present(e);
+    landLate(dt);
     if(mode==='practice')coach();
    }
    if(match.state==='over'&&!finishHandled){

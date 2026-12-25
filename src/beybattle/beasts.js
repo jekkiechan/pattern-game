@@ -62,20 +62,21 @@ export function createBeast(cfg, {tier=2}={}) {
  const pal = palette(cfg), kit = new Kit(pal, (QUALITY[tier] ?? 1)*(DENSITY[cfg.motif] ?? 1)), def = (MOTIFS[cfg.motif] || MOTIFS.unknown)(kit, cfg);
  if (kit.bones.length > MAX_BONES) throw new Error(`${cfg.motif}: ${kit.bones.length} bones`);
  const group = new T.Group(), body = new T.Group(), geometry = kit.geometry(), fx = fxGeometry(tier > 1 ? 1 : .6);
- const mats = spiritMaterials(pal, {height:def.height, base:def.base ?? .8, rim:def.rim, shift:def.shift}), u = mats.u;
+ const mats = spiritMaterials(def.tone ? {...pal, ...def.tone} : pal, {height:def.height, base:def.base ?? .8, rim:def.rim, shift:def.shift}), u = mats.u;
  const add = (geo, mat, order) => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; body.add(m); };
  if (tier > 0) { add(geometry, mats.depth, 20); add(geometry, mats.body, 21); } else add(geometry, mats.solo, 21);
  add(fx, mats.fx, 22); group.add(body);
  const rig = new Rig(kit.bones, u.uBones.value), s = {time:0, t:0, rise:1, windup:0, roar:0, lunge:0};
  const [mouthBone, mouth] = def.mouth, mouthAt = new T.Vector3(...mouth), mouthIndex = kit.find(mouthBone);
 
- function update(dt, t, motion=true) {
+ // `strike` 0 keeps the creature in place: it stands guard instead of lunging.
+ function update(dt, t, motion=true, strike=1) {
   t = clamp(t); s.t = t;
   if (motion) {
    s.time += dt; s.rise = smooth(0, .26, t)+.07*Math.sin(Math.PI*clamp((t-.19)/.14)); // a small overshoot, then settle
    s.windup = smooth(.2, .29, t)*(1-smooth(.31, .37, t));
    s.roar = smooth(.32, .385, t)*(1-smooth(.56, .7, t));
-   s.lunge = smooth(.72, .93, t)**1.5;
+   s.lunge = strike*smooth(.72, .93, t)**1.5;
    u.uReveal.value = clamp(t/.24)*1.2; u.uGone.value = smooth(.82, 1, t); u.uAlpha.value = 1; u.uWave.value = 1;
    u.uRoar.value = clamp((t-.36)/.24);
   } else { // reduced motion: a finished, still pose that only fades

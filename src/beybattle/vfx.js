@@ -5,6 +5,7 @@ import * as T from 'three';
 import {makeLayers, Item} from './vfx-layers.js';
 import {Sparks, Trails, Debris, floorAt, STEEL, EMBER, ENERGY, DROP} from './vfx-particles.js';
 import {FLOOR, SPRITE, WALL, SHELL, ARC, PLATE} from './vfx-shaders.js';
+import {createSignature} from './vfx-signatures.js';
 
 const TAU = Math.PI*2, {clamp, lerp, damp} = T.MathUtils;
 const GOLD = [1, .46, .03], FIRE = [1, .25, .02], SHIELD = [.06, .46, 1], ALERT = [1, .32, .02], DANGER = [1, .07, .015];
@@ -26,7 +27,8 @@ function vivid(hex) {
 const freshState = () => ({guard:0, ready:0, warn:0, flame:0, special:0, blaze:0, kind:'', age:9, guardAge:9, warnMax:.6, hitAge:9, hitX:1, hitZ:0, dash:0, rail:0, wave:0, dirX:1, dirZ:0, drip:0, mote:0, lines:WHITE});
 
 export class BattleFX {
- constructor({tier=2, motion=true}={}) {
+ constructor({tier=2, motion=true, camera=null, shake=() => {}, land=() => {}}={}) {
+  this.camera = camera; this.shake = shake; this.land = land; this.signatures = [null, null];
   this.group = new T.Group(); this.group.name = 'battle-fx'; this.motion = motion;
   this.brush = new Item(); this.states = [freshState(), freshState()]; this.time = 0; this.lock = null; this.lockSeed = {age:0, ring:0, lead:0, tap:[0, 0]};
   this.build(tier);
@@ -44,6 +46,8 @@ export class BattleFX {
  begin(match, fighters) {
   this.match = match; this.fighters = fighters;
   this.color = fighters.map(f => vivid(f.accent)); this.team = fighters.map(f => vivid(f.team)); this.trailColor = [this.team[0], this.team[1]];
+  // Only these two blades' signature moves exist, ready before the first frame.
+  this.dropSignatures(); this.signatures = fighters.map((f, i) => createSignature(this, i)); for (const s of this.signatures) if (s) this.group.add(s.group);
   this.uniforms.teamA.value.setRGB(...this.team[0]); this.uniforms.teamB.value.setRGB(...this.team[1]);
   this.clear();
  }
@@ -55,6 +59,7 @@ export class BattleFX {
  clear() {
   for (const k in this.layers) this.layers[k].clear();
   this.sparks.clear(); this.trails.clear(); this.debris.clear(); this.lock = null; this.over = false;
+  for (const s of this.signatures) s?.stop();
   for (const s of this.states) Object.assign(s, freshState());
   for (const l of this.lights) { l.intensity = 0; l.userData.power = 0; }
  }
@@ -62,24 +67,32 @@ export class BattleFX {
   let n = this.sparks.events+this.debris.moving()+(this.lock ? 1 : 0);
   for (const k in this.layers) n += this.layers[k].active();
   for (const s of this.states) n += (s.dash > 0)+(s.rail > 0)+(s.wave > 0);
+  for (const s of this.signatures) n += s?.active ? 1 : 0;
   return n;
  }
- release() { this.debris.clear(); for (const k in this.layers) this.layers[k].dispose(); this.trails.dispose(); this.uniforms.noiseMap.value.dispose(); for (const l of this.lights) l.dispose(); this.group.clear(); }
+ dropSignatures() { for (const s of this.signatures) s?.dispose(); this.signatures = [null, null]; }
+ // How dark the house lights should be for the moves now playing, 0..1.
+ dim() { let k = 0; for (const s of this.signatures) if (s?.active) k = Math.max(k, s.spec.dim*s.power*(1-(s.gone || 0))*(s.clock < s.spec.hold ? 1 : .55)); return k; }
+ release() { this.dropSignatures(); this.debris.clear(); for (const k in this.layers) this.layers[k].dispose(); this.trails.dispose(); this.uniforms.noiseMap.value.dispose(); for (const l of this.lights) l.dispose(); this.group.clear(); }
  dispose() { this.release(); this.group.removeFromParent(); this.fighters = null; }
 
  // --- frame -------------------------------------------------------------
- update(dt, simulating) {
+ // `raw` is real time: it keeps signature moves at full speed through slow motion.
+ update(dt, simulating, raw=dt) {
   if (!this.fighters) return;
   const {layers, motion} = this, live = simulating && !this.over;
   if (motion) this.time += dt;
+  // Sparks and shockwaves keep real speed during a signature's cut-in: no debris hangs in front of it.
+  const pace = motion && this.signatures.some(s => s?.active && s.clock < s.spec.hold) ? Math.max(dt, raw) : dt;
   this.uniforms.time.value = motion ? this.time%600 : 0;
-  for (const k in layers) if (k !== 'streaks') layers[k].begin(dt);
+  for (const k in layers) if (k !== 'streaks') layers[k].begin(pace);
   if (motion) {
-   this.stepLights(dt); this.sparks.step(dt);
+   this.stepLights(pace); this.sparks.step(pace);
    for (let i = 0; i < 2; i++) this.bladeState(i, dt, live);
    if (this.lock) this.drawLock(dt);
    this.trails.build(this.fighters, this.trailColor);
   } else for (let i = 0; i < 2; i++) this.staticState(i, live);
+  for (const s of this.signatures) s?.update(raw, live);
   this.debris.step(dt);
   for (const k in layers) layers[k].flush();
  }
@@ -125,7 +138,7 @@ export class BattleFX {
    this.drip(s, dt*26, x, y+.2, z, GOLD);
   }
   if (s.flame > .02 && s.special < .3) { const it = this.paint(WALL.FLAME, this.color[i], s.flame*(.55-.35*s.guard), x, 0, z, .84); it.dx = .95; it.rot = 9+i*2; walls.write(it); this.drip(s, dt*9, x, y+.3, z, this.color[i]); }
-  if (s.special > .02) this[s.kind+'State']?.(i, dt, s, f); // 'wave' has none: its wall is a timed item
+  if (s.special > .02 && !this.signatures[i]?.active) this[s.kind+'State']?.(i, dt, s, f); // 'wave' has none: its wall is a timed item
   if (s.dash > 0) this.speedLines(f, s, clamp(s.dash/.2, 0, 1), s.lines);
   if (s.rail > 0) this.railArc(f, s);
   if (s.wave > 0) this.waveSpray(i, dt, s);
@@ -140,8 +153,8 @@ export class BattleFX {
   const ring = (style, rgb, size, alpha=1) => { const it = this.paint(style, rgb, alpha, x, .04, z, size); it.t = style === FLOOR.WARN ? 1 : 0; it.dx = .4; floor.write(it); };
   if (b.warning > 0) ring(FLOOR.WARN, ALERT, 1.8, .6);
   if (b.counterReady > 0) ring(FLOOR.STAR, GOLD, 1.5);
-  if (b.guard > 0 || b.specialTime > 0 && b.specialType === 'guard') { const it = this.paint(SHELL.DOME, b.guard > 0 ? SHIELD : this.color[i], 1, x, y+.24, z, 1.12); it.t = 1; it.dw = -1; shells.write(it); }
-  if (b.specialTime > 0) { ring(FLOOR.MARK, this.color[i], 1.75); const sigil = {guard:FLOOR.HEX, mend:FLOOR.ROSETTE, counter:FLOOR.STAR, drain:FLOOR.VORTEX}[b.specialType]; if (sigil !== undefined) ring(sigil, b.specialType === 'mend' ? LEAF : this.color[i], 1.4, .8); }
+  if (b.guard > 0 || b.specialTime > 0 && b.specialType === 'guard' && !this.signatures[i]?.active) { const it = this.paint(SHELL.DOME, b.guard > 0 ? SHIELD : this.color[i], 1, x, y+.24, z, 1.12); it.t = 1; it.dw = -1; shells.write(it); }
+  if (b.specialTime > 0 && !this.signatures[i]?.active) { ring(FLOOR.MARK, this.color[i], 1.75); const sigil = {guard:FLOOR.HEX, mend:FLOOR.ROSETTE, counter:FLOOR.STAR, drain:FLOOR.VORTEX}[b.specialType]; if (sigil !== undefined) ring(sigil, b.specialType === 'mend' ? LEAF : this.color[i], 1.4, .8); }
   if (this.match?.lock && !i) { const foe = this.fighters[1], it = this.paint(FLOOR.MARK, WHITE, .8, (x+foe.pos.x)/2, .04, (z+foe.pos.z)/2, 2.1); floor.write(it); }
  }
  // Glowing flecks that rise off a charged blade; `amount` is a running budget.
@@ -286,11 +299,14 @@ export class BattleFX {
  // --- events ------------------------------------------------------------
  event(e) {
   if (!this.fighters) return;
-  if (e.type === 'finish') { this.over = true; this.lock = null; }
+  if (e.type === 'finish') { this.over = true; this.lock = null; for (const s of this.signatures) s?.flushHit(); }
   if (e.type === 'warning') this.states[e.i].warnMax = e.duration || .6;
+  if (e.type === 'special') this.signature(e);
   if (!this.motion) { if (e.type === 'finish' && e.kind === 'burst' && e.loser !== null) this.burst(e.loser); return; }
   const handler = HANDLERS[e.type]; if (handler) this[handler](e);
  }
+ // A blade with its own move replaces the shared picture for that kind.
+ signature({i, kind}) { const s = this.signatures[i]; if (s?.spec.kinds.includes(kind)) s.start(kind); else s?.stop(); }
  onClash({x, z, power}) {
   const k = clamp(power/22, .12, 1), big = power > 9, y = floorAt(x, z)+.42, n = this.facing(0), [a, b] = this.fighters;
   this.sprite(SPRITE.STAR, x, y, z, GOLD, .6+.7*k, 1+1.7*k, .13+.07*k, .8+.3*k).fade = 1.7;
@@ -350,8 +366,8 @@ export class BattleFX {
   this.light(0, 0, 2.4, 0, ALERT, 60, .9);
  }
  onSpecial({i, kind}) {
-  const f = this.fighters[i], s = this.states[i], {x, y, z} = f.pos, mend = kind === 'mend', rgb = mend ? LEAF : this.color[i], n = this.facing(i);
-  s.kind = kind; s.age = 0; s.hitAge = 9; s.dirX = n.x; s.dirZ = n.z;
+  const own = this.signatures[i]?.active, f = this.fighters[i], s = this.states[i], {x, y, z} = f.pos, mend = kind === 'mend', rgb = mend ? LEAF : this.color[i], n = this.facing(i);
+  s.kind = kind; s.age = 0; s.hitAge = 9; s.dirX = n.x; s.dirZ = n.z; if (own) return;
   // Power-up: energy snaps inward, then the move opens out of the blade.
   this.ring(x, z, rgb, 3, .7, .3, 1).fade = .25; this.ring(x, z, rgb, .4, 3.2, .34, .6, .06); this.sprite(SPRITE.STAR, x, y+.6, z, rgb, 1, 2.6, .1).rot = 0; this.light(1, x, y+1.4, z, rgb, 40, .3);
   if (kind === 'rush') { this.nova(x, y+.35, z, rgb, .6, 2.3, .4); this.jet(EMBER, x, y+.3, z, -n.x, -n.z, .7, 110, 11, 5, .8, FIRE, .036); this.dust(x, z, 9, 1.2); this.crack(x, z, FIRE, 1.6, .9); }
@@ -363,7 +379,11 @@ export class BattleFX {
   if (kind === 'mend') this.spray(ENERGY, x, y+.2, z, 50, 3, 9, .8, SUN);
   if (kind === 'counter' || kind === 'guard') this.chips(kind === 'guard' ? SPRITE.HEXCHIP : SPRITE.SHARD, x, y+.5, z, 10, rgb, .16, 5);
  }
- onImpact({i, target, kind, x, z, blocked}) {
+ onImpact(e) {
+  const s = this.signatures[e.i];
+  if (s?.active && s.kind === e.kind) s.hit(e); else this.genericImpact(e);
+ }
+ genericImpact({i, target, kind, x, z, blocked}) {
   const y = floorAt(x, z)+.45, s = this.states[i], n = this.facing(i), rgb = this.color[i];
   if (kind === 'counter') { s.hitAge = 0; const h = this.facing(i); s.hitX = h.x; s.hitZ = h.z; }
   if (blocked) { // the guard holds: small, cold and brief
