@@ -410,9 +410,11 @@ export const ROSTER = [
     "accent": "#f3d18b",
     "motif": "pattern",
     "wings": 6,
-    "description": "Interlocking hexagons in pearl, violet and champagne gold.",
+    "description": "The strongest blade in the game. Good at everything, bad at nothing.",
     "special": "counter",
     "specialName": "Pattern Recognition",
+    "moveLine": "Reads every hit. Bounces it back.",
+    "profile": {"power": 1.04, "resistance": 0.96, "decay": 1.165, "ability": 1.5},
     "spin": 1
   },
   {
@@ -431,11 +433,18 @@ export const ROSTER = [
 ];
 
 export const ROLES = {
- attack:{label:'Attack', color:'#ff8c65', tip:'Close the gap. Dash into your rival when their guard is down.', stats:[5,2,3], power:1.10, resistance:1.02, decay:1.26, speed:5.5, ride:3.9},
- defense:{label:'Defense', color:'#8bbcff', tip:'Read the orange warning. Guard the rush, then hit back.', stats:[2,5,3], power:.97, resistance:.87, decay:1.36, speed:5.5, ride:3.0},
- stamina:{label:'Stamina', color:'#7cdec4', tip:'Keep your distance. Save your dash to escape big attacks.', stats:[2,3,5], power:.93, resistance:1.03, decay:.99, speed:5.5, ride:2.8},
- balance:{label:'Balance', color:'#d4b0ff', tip:'Mix attacks and defense. Save your special for the right moment.', stats:[3,4,3], power:1.00, resistance:.98, decay:1.20, speed:5.5, ride:3.4}
+ attack:{label:'Attack', color:'#ff8c65', tip:'Close the gap. Dash into your rival when their guard is down.', power:1.10, resistance:1.02, decay:1.26, speed:5.5, ride:3.9},
+ defense:{label:'Defense', color:'#8bbcff', tip:'Read the orange warning. Guard the rush, then hit back.', power:.97, resistance:.87, decay:1.36, speed:5.5, ride:3.0},
+ stamina:{label:'Stamina', color:'#7cdec4', tip:'Keep your distance. Save your dash to escape big attacks.', power:.93, resistance:1.03, decay:.99, speed:5.5, ride:2.8},
+ balance:{label:'Balance', color:'#d4b0ff', tip:'Mix attacks and defense. Save your special for the right moment.', power:1.00, resistance:.98, decay:1.20, speed:5.5, ride:3.4}
 };
+// A blade can carry its own numbers instead of its role's. Only THE PATTERN does: he is
+// openly the strongest blade, and his bars and move text are computed from these values.
+export function combatProfile(cfg){return cfg.profile?{...ROLES[cfg.role],...cfg.profile}:ROLES[cfg.role];}
+// Ten-step bars read straight off the combat numbers, so a card can never flatter a blade.
+export const STAT_NAMES=['Attack','Defense','Stamina'];
+const bar=(value,weak,strong,low)=>Math.max(1,Math.min(10,Math.round(low+(10-low)*(value-weak)/(strong-weak))));
+export function bladeStats(cfg){const p=combatProfile(cfg);return [bar(p.power,.93,1.1,4),bar(p.resistance,1.03,.87,4),bar(p.decay,1.36,.99,3)];}
 export const SPECIALS = {
  rush:{label:'Power rush',text:'A homing rush that adds 12 spin damage to your next hit. Guard can block it.',duration:1.5},
  wave:{label:'Shockwave',text:'Send a shockwave that deals 12 spin damage and pushes your rival away.',duration:.7},
@@ -455,22 +464,34 @@ export const ARENAS = [
 ];
 export const STARTERS = [0,6,9,17];
 
-// Original collection tiers restored. League challenges bring their legends to life.
+// One prestige ladder for every screen, strongest first. A tier says how rare and spectacular
+// a blade is; it never multiplies its numbers (see combatProfile for the one open exception).
+export const TIER_ORDER=['GOD','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY','CHAMPION','ELITE','ADVANCED','APPRENTICE','NOVICE'];
 export const BLADE_TIERS = {
- NOVICE:{label:'Novice',color:'#9fbdc9'},APPRENTICE:{label:'Apprentice',color:'#86dcb5'},
- ADVANCED:{label:'Advanced',color:'#72cafa'},ELITE:{label:'Elite',color:'#afabff'},
- CHAMPION:{label:'Champion',color:'#ffbb74'},LEGENDARY:{label:'Legendary',color:'#f6d771'},
- MYTHICAL:{label:'Mythical',color:'#ee9fdf'},TRANSCENDENT:{label:'Transcendent',color:'#a2e8ec'},
- GOD:{label:'God',color:'#f8ebad'},UNKNOWN:{label:'Unknown',color:'#cdb6ff'}
+ NOVICE:{label:'Novice',color:'#a9bcd6'},APPRENTICE:{label:'Apprentice',color:'#5fe0a2'},
+ ADVANCED:{label:'Advanced',color:'#55b9ff'},ELITE:{label:'Elite',color:'#98a2ff'},
+ CHAMPION:{label:'Champion',color:'#ff8a66'},LEGENDARY:{label:'Legendary',color:'#ffb52e'},
+ MYTHICAL:{label:'Mythical',color:'#ff5fc8'},TRANSCENDENT:{label:'Transcendent',color:'#3fe6ff'},
+ GOD:{label:'God',color:'#ffe9a8'},UNKNOWN:{label:'Unknown',color:'#b48cff'}
 };
+export const tierRank=tier=>TIER_ORDER.length-TIER_ORDER.indexOf(tier);   // 10 God … 1 Novice
+TIER_ORDER.forEach(tier=>BLADE_TIERS[tier].rank=tierRank(tier));
 const originalTiers=['CHAMPION','ELITE','ELITE','CHAMPION','ADVANCED','CHAMPION','ELITE','ADVANCED','ELITE','CHAMPION','ELITE','ADVANCED','ADVANCED','ELITE','LEGENDARY','NOVICE','APPRENTICE','ADVANCED','CHAMPION','MYTHICAL','MYTHICAL','TRANSCENDENT','TRANSCENDENT','LEGENDARY','ELITE','CHAMPION','MYTHICAL','LEGENDARY','LEGENDARY','LEGENDARY','TRANSCENDENT','GOD','UNKNOWN'];
 ROSTER.forEach((blade,i)=>blade.tier=originalTiers[i]);
+export const THE_PATTERN=31;
+// The whole collection, strongest tier first. Blades of one tier keep their number order.
+export const BY_PRESTIGE=[...ROSTER].sort((a,b)=>tierRank(b.tier)-tierRank(a.tier)||a.id-b.id);
+export const ELITE_BLADES=BY_PRESTIGE.filter(c=>tierRank(c.tier)>=7);
+
+// What a signature move does, short enough to read at a glance. Numbers live in abilityDescription.
+const MOVE_LINES={rush:'Charge in for one huge hit.',wave:'Blast a shockwave that hits hard.',guard:'Heal a little. Tank every hit.',mend:'Heal a big chunk of spin.',drain:'Steal spin from your rival.',counter:'Block hits. Bounce damage back.',chaos:'A surprise move every time!'};
+export function moveLine(cfg){return cfg.moveLine??MOVE_LINES[cfg.special];}
 
 // Per-archetype ability budgets are calibrated by mirrored round-robin simulations.
 export const ABILITY_POWER = {
  attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85,chaos:1}
 };
-export function abilityPower(cfg){return ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
+export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
 export function abilityDescription(cfg){
  const p=abilityPower(cfg),n=v=>Math.round(v*p*10)/10;
  switch(cfg.special){

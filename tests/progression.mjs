@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from '../src/beybattle/progression.js';
-import {ROSTER,ARENAS,BLADE_TIERS} from '../src/beybattle/roster.js';
+import {ROSTER,ROLES,ARENAS,BLADE_TIERS,TIER_ORDER,BY_PRESTIGE,THE_PATTERN,tierRank,combatProfile,bladeStats,moveLine} from '../src/beybattle/roster.js';
 
 const fresh=readLeague(null);
 assert.equal(totalStars(fresh),0);assert.equal(unlockedTier(fresh),0);assert.equal(fresh.medals.length,9);
@@ -23,8 +23,20 @@ for(let i=0;i<LEAGUE.length;i++){
 assert.equal(totalStars(complete),27);assert.equal(unlockedTier(complete),8);
 assert.deepEqual(readLeague(JSON.parse(JSON.stringify(complete))),complete,'completed save round trips');
 assert(ROSTER.every(c=>BLADE_TIERS[c.tier]));assert.equal(ROSTER[31].tier,'GOD');assert.equal(ROSTER[32].tier,'UNKNOWN');
+// The ladder is one order used everywhere, strongest first.
+assert.deepEqual(TIER_ORDER,['GOD','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY','CHAMPION','ELITE','ADVANCED','APPRENTICE','NOVICE']);
+assert(TIER_ORDER.every((t,i)=>tierRank(t)===10-i));assert.equal(BY_PRESTIGE.length,33);assert.equal(BY_PRESTIGE[0].id,THE_PATTERN);
+assert(BY_PRESTIGE.every((c,i,all)=>!i||tierRank(all[i-1].tier)>=tierRank(c.tier)));assert.equal(LEAGUE.at(-1).rival,THE_PATTERN);
+// A tier never changes strength: only THE PATTERN has his own numbers, and the bars show them.
+assert.deepEqual(ROSTER.filter(c=>c.profile).map(c=>c.id),[THE_PATTERN]);
+for(const c of ROSTER)if(c.id!==THE_PATTERN)assert.deepEqual(combatProfile(c),{...ROLES[c.role]});
+const total=c=>bladeStats(c).reduce((a,b)=>a+b);
+assert.deepEqual(bladeStats(ROSTER[THE_PATTERN]),[8,7,7]);assert(ROSTER.every(c=>c.id===THE_PATTERN||total(c)<total(ROSTER[THE_PATTERN])));
+assert(ROSTER.every(c=>moveLine(c).length<=60),'one short line explains each special');
 console.log('League checks passed: legacy-safe saves, nine sequential unlocks, skill goals, best stars, loss protection, 33 historical blade tiers.');
 const {validateProgress}=await import('../src/shared/save-data.js');
 const saved=validateProgress('beybattleLeague',{music:false,intro:false,motion:false}),older=validateProgress('beybattleLeague',{sound:false});
 assert.deepEqual([saved.music,saved.intro,saved.motion],[false,false,false],'music and entrance settings survive account saves');
 assert.deepEqual([older.music,older.intro,older.sound],[true,true,false],'older saves start with music and entrances on');
+assert.deepEqual([older.player,older.picked],[31,false],'new trainers start with THE PATTERN');
+const chosen=validateProgress('beybattleLeague',{player:4,picked:true});assert.deepEqual([chosen.player,chosen.picked],[4,true],'a chosen blade survives');

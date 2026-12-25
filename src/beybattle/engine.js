@@ -1,4 +1,4 @@
-import {ROSTER, ROLES, SPECIALS, abilityPower} from './roster.js';
+import {ROSTER, SPECIALS, abilityPower, combatProfile} from './roster.js';
 import {surfaceSlope} from './surface.js';
 export const STEP=1/120;
 export const LOCK_TIME=1.7;
@@ -22,7 +22,7 @@ export class Match {
   this.difficulty=difficulty;this.bots=bots;this.practice=practice;this.events=[];this.winner=null;this.reason='';this.finishKind='';this.contact=0;
   this.lock=null;this.lockCD=5+rng(seed^0x9e3779b9)()*4;
   this.blades=[left,right].map((id,i)=>{
-   const cfg=ROSTER[id],role=ROLES[cfg.role];
+   const cfg=ROSTER[id],role=combatProfile(cfg);
    return {id,cfg,role,x:(i?1:-1)*3.7,z:i?-.8:.8,px:(i?1:-1)*3.7,pz:i?-.8:.8,vx:0,vz:0,angle:0,prevAngle:0,
     spin:100,energy:0,burst:0,dashCD:0,guardCD:0,guard:0,rush:0,specialTime:0,specialType:'',specialHit:false,specialPower:abilityPower(cfg),
     warning:0,reaction:0,decision:1+i*.1,random:rng(seed+i*7919),orbit:i?1:-1,hitFlash:0,railCD:0,recoil:0,thrown:0,out:false,

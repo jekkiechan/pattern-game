@@ -102,8 +102,9 @@ export class Display {
   const steel = new T.MeshStandardMaterial({color:'#0d141f', metalness:.85, roughness:.32});
   add(new T.CylinderGeometry(1.62, 1.72, .16, 96), steel, -.08);
   add(new T.CylinderGeometry(1.95, 2.15, .2, 96), new T.MeshStandardMaterial({color:'#080d15', metalness:.7, roughness:.45}), -.26);
-  this.halo = add(new T.TorusGeometry(1.7, .018, 8, 128).rotateX(Math.PI/2), new T.MeshBasicMaterial({color:'#ffffff'}), -.03);
-  this.halo2 = add(new T.TorusGeometry(2.1, .012, 8, 128).rotateX(Math.PI/2), this.halo.material, -.17);
+  const ring = (r, tube) => { const g = new T.TorusGeometry(r, tube, 8, 128).rotateX(Math.PI/2); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1), 3)); return g; };
+  this.halo = add(ring(1.7, .022), new T.MeshBasicMaterial({color:'#ffffff', vertexColors:true}), -.03);
+  this.halo2 = add(ring(2.1, .014), this.halo.material, -.17);
  }
  model(id) {
   if (!this.models.has(id)) this.models.set(id, makeBlade(ROSTER[id], {tier:Math.max(1, this.tier)}));
@@ -114,17 +115,32 @@ export class Display {
   const next = this.model(id);
   if (this.hero !== next) { this.hero?.removeFromParent(); this.hero = next; this.enter = 0; }
   next.position.set(0, 0, 0); next.scale.setScalar(1.18); next.rotation.set(0, next.rotation.y, 0); setSpinBlur(next, 0);
-  this.studio.add(next); this.halo.material.color.set(ROSTER[id].accent).multiplyScalar(2.6);
+  this.studio.add(next); this.lightRings(ROSTER[id]);
   this.resize(); this.trimModels();
  }
- // k blends from the close product view to a lower, wider one with the spirit.
- frameStudio(aspect, k=0) {
-  const c = this.camera, d = lerp(Math.max(7.6, 7.9/aspect), Math.max(10.5, 9.6/aspect), k); c.clearViewOffset(); c.fov = 34; c.aspect = aspect;
-  c.position.set(lerp(.28, .2, k)*d, lerp(.52, .34, k)*d, lerp(.8, .92, k)*d); c.up.set(0, 1, 0); c.lookAt(0, lerp(.16, 1.5, k), 0); c.updateProjectionMatrix();
+ // The blade's colour, or the full holographic sweep that only the God tier gets.
+ lightRings(cfg) {
+  const god = cfg.tier === 'GOD', tint = new T.Color(); this.halo.material.color.set(god ? '#ffffff' : cfg.accent).multiplyScalar(god ? 2.1 : 2.6);
+  for (const {geometry} of [this.halo, this.halo2]) {
+   const p = geometry.attributes.position, c = geometry.attributes.color;
+   for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i))/Math.PI/2+.5; if (god) tint.setHSL((a*2+.1)%1, .95, .62); else tint.set('#ffffff'); c.setXYZ(i, tint.r, tint.g, tint.b); }
+   c.needsUpdate = true;
+  }
  }
- // The home screen shows the chosen blade's spirit standing over it.
+ // Pixels of the showroom that words cover, so the blade can stand in the free part.
+ stage({left=0, right=0, top=0, bottom=0}={}) { this.covered = {left, right, top, bottom}; }
+ // k blends from the close product view to a lower, wider one with the spirit.
+ frameStudio(aspect, k=0, covered) {
+  const c = this.camera; let zoom = 1;
+  if (covered) { const w = Math.max(80, this.width-covered.left-covered.right), h = Math.max(80, this.height-covered.top-covered.bottom); zoom = this.height/h; aspect = w/h; }
+  const d = zoom*lerp(Math.max(7.6, 7.9/aspect), Math.max(10.5, 9.6/aspect), k); c.clearViewOffset(); c.fov = 34; c.aspect = covered ? this.width/this.height : aspect;
+  c.position.set(lerp(.28, .2, k)*d, lerp(.52, .34, k)*d, lerp(.8, .92, k)*d); c.up.set(0, 1, 0); c.lookAt(0, lerp(.16, 1.5, k), 0); c.updateProjectionMatrix();
+  if (covered) c.setViewOffset(this.width, this.height, (covered.right-covered.left)/2, (covered.bottom-covered.top)/2, this.width, this.height);
+ }
+ // The chosen blade's spirit stands over it. A small stage (a phone's blade picker) shows a still instead.
+ get spiritOn() { return !!this.spirit && this.tier > 0 && this.height > 280; }
  studioSpirit(dt) {
-  const id = this.hero.userData.cfg.id, on = this.spirit && this.tier > 0; let s = this.guest;
+  const id = this.hero.userData.cfg.id, on = this.spiritOn; let s = this.guest;
   if (s && (!on || s.id !== id)) { s.beast.group.removeFromParent(); s = this.guest = null; }
   if (on && !s) {
    const beast = this.beast(id); s = this.guest = {id, beast, t:0};
@@ -138,7 +154,7 @@ export class Display {
    this.enter = Math.min(1, this.enter+dt*1.6); const e = 1-(1-this.enter)**4;
    this.hero.rotation.y += dt*(.3+(1-e)*22); this.hero.position.y = (1-e)*1.2+Math.sin(performance.now()*.0012)*.02+.03;
   } else if (this.hero) this.hero.position.y = .03;
-  this.studioSpirit(dt); this.frameStudio(this.width/this.height, this.wide);
+  this.studioSpirit(dt); this.frameStudio(this.width/this.height, this.wide, this.covered);
   this.renderer.toneMappingExposure = 1; this.post.vignette = 0; this.post.bloom = .5; this.post.zoom = this.post.aberration = this.post.flash = 0;
   this.draw(this.studio);
  }
