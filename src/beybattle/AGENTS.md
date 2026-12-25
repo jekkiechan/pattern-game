@@ -85,6 +85,8 @@ special banners. Story styling also uses `css/journey.css` and keeps Noto Serif.
 - Mythical tier and above own a signature move. A new one must not reuse another's
   shapes, and spectacle rises with the tier. It is a picture only: a hit may be shown
   late (`strikeAt`), never dealt late. Keep solids opaque; see-through layers cost phones.
+- The name card and the summoned figure share the strip between scoreboard and buttons.
+  On short phones the card shrinks first (`place()`), then the camera backs off (`nameBand`).
 - White-hot cores may cover a blade for about 0.1 s only. Keep energy in rings,
   streaks and embers so both blades stay readable; show one message at a time.
 - Battle clones share materials with every live blade of the tier: never tint a

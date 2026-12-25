@@ -118,6 +118,14 @@ def check_special_effects(browser, base, out, backends=(False, True)):
     for other,b in boxes.items():
      if other!=card:assert a['x']+a['width']<=b['x']+1 or b['x']+b['width']<=a['x']+1 or a['y']+a['height']<=b['y']+1 or b['y']+b['height']<=a['y']+1,(width,height,card,a,other,b)
    page.screenshot(path=str(out/f'signature-cards-{width}-{ "canvas" if fallback else "webgl" }.png'))
+  # On short phones, either way up, THE PATTERN's figure stands clear between the scoreboard and his card.
+  if not fallback:
+   for width,height in [(390,664),(375,553),(844,390)]:
+    page.set_viewport_size({'width':width,'height':height});begin(31,2);page.keyboard.press('Space');advance(1500)
+    head,foot,top,card=page.evaluate("""()=>{const d=__bey.display,p=d.fighters[0].root.position,box=q=>document.querySelector(q).getBoundingClientRect(),y=h=>box('#battle-view').top+d.project(p.x,p.z,h).y;
+     return [y(4),y(0),Math.max(box('#scoreboard').bottom,box('#pause-button').bottom),box('.special-callout.player').top];}""")
+    assert top<=head<foot<=card,(width,height,'the summoned figure is covered',head,foot,top,card)
+    page.screenshot(path=str(out/f'signature-figure-{width}x{height}.png'))
   page.set_viewport_size({'width':1280,'height':900})
 
   begin(6);page.keyboard.press('Space')

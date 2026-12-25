@@ -20,6 +20,9 @@
 .special-callout.grand strong span { display:inline-block; white-space:nowrap; }
 .special-callout.grand strong b { display:inline-block; font:inherit; will-change:transform,opacity; }
 .special-callout.grand .special-kind { color:#e9effb; font:600 clamp(14px,calc(var(--tall)*.14),18px)/1 var(--font-ui); }
+/* A short upright phone: the colours already say the tier, so keep the name and what it does. */
+.special-callout.grand.slim small { display:none; }
+.special-callout.grand.slim>div { gap:3px; }
 /* THE PATTERN: pearl light runs through the edge and every letter. Nobody else gets this. */
 .special-callout.god::before { background:var(--tier-god,linear-gradient(100deg,#fff6cf,#ffd24a,#ff9be0,#a98bff,#7fe9ff,#fff6cf)); }
 .special-callout.god::after { inset:5px 0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='73' fill='none' stroke='%23d9c8ff' stroke-opacity='.2'%3E%3Cpath d='M21 0v12L42 24.300V48.700L21 61 0 48.700V24.300L21 12M21 61v12'/%3E%3C/svg%3E") 0 0/42px 73px,radial-gradient(circle at 20% 50%,#b68cff99,transparent 42%),linear-gradient(100deg,#2b1257,#0a0a20 78%); }

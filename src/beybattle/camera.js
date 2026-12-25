@@ -130,7 +130,7 @@ export class Director {
   const a = shots[n], b = shots[Math.min(n+1, shots.length-1)], k = ease(clamp((c-a.at)/Math.max(.01, b.at-a.at), 0, 1)), mid = this.side.addVectors(self, foe).multiplyScalar(.5), spot = on => on === 'foe' ? foe : on === 'mid' ? mid : self;
   const r = lerp(a.r, b.r, k), pitch = lerp(a.pitch, b.pitch, k), yaw = this.data.base+this.data.hand*lerp(a.yaw, b.yaw, k);
   this.goalLook.lerpVectors(spot(a.on), spot(b.on), k); this.goalLook.y += lerp(a.y, b.y, k); this.goalFov = this.portrait ? 50 : 40;
-  const free = clamp(1-(this.insets.top+this.insets.bottom+this.band.below+this.band.above)/this.height, .4, 1), v = Math.tan(this.goalFov*Math.PI/360), d = r/Math.min(Math.sin(Math.atan(v*free)), Math.sin(Math.atan(v*this.aspect)));
+  const free = clamp(1-(this.insets.top+this.insets.bottom+this.band.below+this.band.above)/this.height, .3, 1), v = Math.tan(this.goalFov*Math.PI/360), d = r/Math.min(Math.sin(Math.atan(v*free)), Math.sin(Math.atan(v*this.aspect)));
   // The rival often stands nearer the lens than the caster. If it would slip under the name
   // card, back off and aim lower until both blades are clear.
   const cp = Math.cos(pitch), sp = Math.sin(pitch), dx = foe.x-this.goalLook.x, dy = foe.y-.25-this.goalLook.y, dz = foe.z-this.goalLook.z, near = dx*Math.sin(yaw)+dz*Math.cos(yaw)+.75, depth = d-near*cp-dy*sp, edge = v*free;

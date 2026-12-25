@@ -97,12 +97,15 @@ export class SpecialEffects {
    let gap = 0, from = 0, to = 0; for (let k = 1; k < buttons.length; k++) { const w = buttons[k].left-buttons[k-1].right; if (w > gap) { gap = w; from = buttons[k-1].right; to = buttons[k].left; } }
    if (gap > 230 && view.height < 540) { left = from+12; right = to-12; if (i) { right = board?.right ?? view.right-12; left = right-Math.min(310, view.width*.37); } } else low = Math.min(...buttons.map(r => r.top))-10;
   }
-  const wide = right-left, tight = view.height < 540, tall = Math.round(clamp(view.height*(tight ? .29 : s.rank > 2 ? .18 : .155), tight ? 88 : s.rank > 2 ? 118 : 106, Math.min(s.rank > 2 ? 156 : 128, wide*.4))), art = tall*(wide < 520 ? .92 : 1.1), room = wide-art-(wide < 520 ? 26 : 70), text = el.querySelector('strong').textContent, longest = Math.max(...text.split(' ').map(w => w.length));
+  // On a short upright phone the card gives way, so the summoned figure still fits above it.
+  const wide = right-left, tight = view.height < 540 && view.width > view.height, squeeze = clamp((low-(board?.bottom ?? view.top))/350, .62, 1), tall = Math.round(clamp(view.height*(tight ? .29 : s.rank > 2 ? .18 : .155), tight ? 88 : s.rank > 2 ? 118 : 106, Math.min(s.rank > 2 ? 156 : 128, wide*.4))*(tight ? 1 : squeeze)), art = tall*(wide < 520 ? .92 : 1.1), room = wide-art-(wide < 520 ? 26 : 70), text = el.querySelector('strong').textContent, longest = Math.max(...text.split(' ').map(w => w.length));
   const one = Math.min(tall*.4, room/(text.length*.475)), two = Math.min(tall*.265, room/(longest*.475)), size = Math.max(one, two);
   el.style.setProperty('--size', size.toFixed(1)+'px'); el.style.setProperty('--tall', tall+'px'); el.style.setProperty('--art', art.toFixed(0)+'px');
-  el.style.left = left-view.left+'px'; el.style.width = wide+'px'; el.style.right = 'auto'; el.classList.toggle('boxed', wide < view.width-20);
+  el.style.left = left-view.left+'px'; el.style.width = wide+'px'; el.style.right = 'auto'; el.classList.toggle('boxed', wide < view.width-20); el.classList.toggle('slim', tall < 86);
   el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = this.shape(el);
-  if (this.options.motion) { const boxed = tight && wide < view.width-20; this.display.nameBand?.(i ? 'above' : 'below', i ? boxed ? 0 : tall+8 : boxed ? tall*.9 : tall+10); }
+  if (this.options.motion) { const boxed = tight && wide < view.width-20; this.display.nameBand?.(i ? 'above' : 'below', i ? boxed ? 0 : tall+8 : boxed ? tall*.9 : tall+10);
+   // In a sideways battle the arena runs under the scoreboard, but a summoned figure must not.
+   if (boxed && board) this.display.nameBand?.('above', board.bottom-view.top+6); }
  }
  shape(el) { return el.parentElement.clientWidth+'x'+el.parentElement.clientHeight; }
  // Lets the page hide its hints and tags while a big move plays.
