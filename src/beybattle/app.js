@@ -1,4 +1,5 @@
-import {ROSTER,ROLES,SPECIALS,ARENAS,STARTERS,BLADE_TIERS,abilityDescription} from './roster.js';
+import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,abilityDescription,moveLine} from './roster.js';
+import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
 import {Display} from './renderer.js';
@@ -20,7 +21,7 @@ function read(key,fallback){return accounts.read(key,fallback);}
 const saved=read('beybattleLeague',{}),old=read('beybattleSave',{}),oldSettings=read('patternSettings',{});
 const options={sound:saved.sound??oldSettings.sound??true,music:saved.music??true,intro:saved.intro??true,motion:saved.motion??!matchMedia('(prefers-reduced-motion: reduce)').matches,
  low:saved.low??false,difficulty:['rookie','challenger','expert'].includes(saved.difficulty)?saved.difficulty:'rookie',
- player:Number.isInteger(saved.player)&&ROSTER[saved.player]?saved.player:0,arena:ARENAS.some(a=>a.id===saved.arena)?saved.arena:'stadium',
+ player:Number.isInteger(saved.player)&&ROSTER[saved.player]?saved.player:THE_PATTERN,picked:!!saved.picked,arena:ARENAS.some(a=>a.id===saved.arena)?saved.arena:'stadium',
  wins:Number(saved.wins)||0,trophies:Math.max(Number(saved.trophies)||0,Number(old.wins)||0),league:readLeague(saved.league),trained:!!saved.trained};
 function save(){accounts.write('beybattleLeague',options);}
 const sound=new Sound(options.sound,{music:options.music});
@@ -33,7 +34,8 @@ try{display=new Display($('scene'),{low:options.low,motion:options.motion});}cat
 const specialEffects=new SpecialEffects($('battle-view'),display,options);
 const popups=new Popups($('battle-view'),display);
 const entrance=new Entrance($('entrance'),{onPhase:introPhase,onDone:introDone});
-let screen='home',mode='duel',filter='starters',tierFilter='all',selected=options.player,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
+// Older saves store blade 0 whether or not it was chosen, so home features THE PATTERN until a real pick.
+let screen='home',mode='duel',filter='all',selected=options.player,featured=options.picked?selected:THE_PATTERN,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
 let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,noticeTime=0,finishDelay=0,finishHandled=false,practiceStep=0;
 let pointerId=null,inspectX=0,pointer=null,keys=new Set(),practiceReturn='duel';
 const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts});
@@ -44,71 +46,140 @@ function startJourneyBattle(chapter,starter){
  newRound();
 }
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,2700);}
-function portrait(id){return `assets/blades/${id}.webp`;}
+const title=name=>name.toLowerCase().replace(/(^|[\s:-])\w/g,c=>c.toUpperCase());
+// Touch players never see keyboard hints. In landscape their controls sit in the bottom corners;
+// css/beybattle-roster.css uses the same query.
+const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px)');
+const live=()=>!!display.spiritOn;   // a real 3D spirit is on stage, so the still one steps aside
 function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
-function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;$('rival-name').textContent=ROSTER[rival].name;$('rival-portrait').src=portrait(rival);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST CHALLENGER':'YOUR RIVAL';}
+function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST CHALLENGER':'YOUR RIVAL';}
 function show(next){
  specialEffects.clear();
  entrance.cancel();popups.clear();late.length=0;
  screen=next;document.querySelectorAll('main>.screen').forEach(el=>el.hidden=el.id!==next+'-screen');
  document.body.classList.toggle('in-battle',next==='battle');document.body.classList.toggle('in-practice',next==='battle'&&mode==='practice');document.body.dataset.screen=next;keys.clear();cancelPointer();
  if(!['battle','result'].includes(next))sound.scene(next==='journey'?'story':'menu');
- display.spirit=next==='home';
- if(next==='home'){$('home-view').append($('scene'));display.select(selected);updateFeatured();updateRecord();}
+ display.spirit=['home','setup'].includes(next);
+ if(next==='home'){$('home-view').append($('scene'));display.select(featured);updateFeatured();updateRecord();}
  if(next==='league')renderLeague();
  if(next==='journey')journey.open();
  if(next==='setup'){$('setup-view').append($('scene'));display.select(selected);renderCollection();updateInspector();updateRival();updateSettings();}
+ frameStage();
  if(next==='battle'){$('battle-view').prepend($('scene'));display.battle(match);specialEffects.battle(match);updateHUD();placeHUD();}
  if(next==='result'&&display.is3D&&match){$('result-view').append($('scene'));display.victory(mode==='practice'?0:match.winner);}
  else if(next!=='battle')display.leave?.();
- display.resize();acc=0;last=performance.now();window.scrollTo(0,0);
+ display.resize();acc=0;last=performance.now();window.scrollTo(0,0);$('collection').scrollTop=0;
+}
+// Keep the showroom blade clear of the words laid over it.
+function frameStage(){
+ if(!display.stage||!['home','setup'].includes(screen))return;
+ const stage=$(screen==='home'?'hero':'blade-stage'),copy=stage.querySelector('.stage-copy'),a=stage.getBoundingClientRect(),b=copy.getBoundingClientRect();
+ const beside=b.width<a.width*.72,free=beside?a.height:b.top-a.top;   // words beside the blade, or across the bottom
+ stage.style.setProperty('--free',Math.round(free)+'px');
+ // A still spirit needs head room above the blade.
+ display.stage({top:display.spiritOn?0:free*(beside?.24:.34),...beside?{left:b.right-a.left}:{bottom:a.height-free}});
 }
 function updateRecord(){
- const frontier=unlockedTier(options.league),complete=options.league.medals.every(Boolean);
- $('record-line').textContent=options.wins||options.trophies?`${options.wins} duel wins · ${options.trophies} trophies · ${totalStars(options.league)} league stars`:'Progress saves on this device.';
- $('league-preview-rank').textContent=complete?'GOD TIER CONQUERED':LEAGUE[frontier].name.toUpperCase()+' TIER';
- $('league-preview-stars').textContent=totalStars(options.league)+' / 27 ★';
- $('league-preview-fill').style.width=(totalStars(options.league)/27*100)+'%';
- $('league-preview-copy').textContent=complete?'Replay your favorite rivals and collect every skill star.':`${LEAGUE[frontier].theme} · ${frontier+1} of 9 tiers`;
- $('play-league').innerHTML=(totalStars(options.league)?'CONTINUE LEAGUE RUN':'START LEAGUE RUN')+' <span>→</span>';
+ const frontier=unlockedTier(options.league),complete=options.league.medals.every(Boolean),stars=totalStars(options.league),tier=LEAGUE[frontier];
+ $('record-line').textContent=options.wins||options.trophies?`${options.wins} duel wins · ${options.trophies} trophies · ${stars} league stars`:'Progress saves on this device.';
+ $('league-preview-rank').textContent=complete?'God tier beaten!':'Next: '+tier.name+' tier';
+ $('league-preview-stars').textContent=stars+' / 27 ★';
+ // One rising bar per tier, one block per star, as on the arcade page.
+ $('league-ladder').innerHTML=LEAGUE.map((t,i)=>`<i class="${tierClass(t.name.toUpperCase())} ${i===frontier&&!complete?'next':''}" style="--h:${46+6.75*i}%">${[1,2,3].map(n=>`<s class="${options.league.medals[i]>=n?'on':''}"></s>`).join('')}</i>`).join('');
+ $('league-rival').innerHTML=framed(tier.rival);
+ $('league-cta').textContent=complete?'Play again':stars?'Continue':'Start';
+ $('duel-art').innerHTML=framed(selected)+'<b>VS</b><span class="mystery">?</span>';
 }
 function renderLeague(){
- const frontier=unlockedTier(options.league),stars=totalStars(options.league);
+ const frontier=unlockedTier(options.league),stars=totalStars(options.league),done=options.league.medals.every(Boolean);
  $('league-stars').textContent=stars+' / 27';
- $('league-map').innerHTML=LEAGUE.map((tier,i)=>{const medals=options.league.medals[i],locked=i>frontier;return `<button class="league-node ${i===frontier?'current':''} ${medals?'complete':''}" data-tier="${i}" ${locked?'disabled':''} style="--tier:${BLADE_TIERS[tier.name.toUpperCase()].color}" aria-label="${tier.name} tier. ${locked?'Win the previous tier to unlock':medals?medals+' of 3 stars. Replay':'Ready to play'}"><span class="tier-node-top"><b>${String(i+1).padStart(2,'0')}</b><span>${locked?'LOCKED':medals?'★'.repeat(medals)+'☆'.repeat(3-medals):'UP NEXT'}</span></span><img src="${portrait(tier.rival)}" alt="" loading="lazy"><strong>${tier.name}</strong><span class="tier-theme">${tier.theme}</span><small>${ROSTER[tier.rival].name}</small><span class="tier-venue">${ARENAS.find(a=>a.id===tier.arena).name}</span><span class="tier-node-play">${locked?'Win '+LEAGUE[i-1].name:medals?'REPLAY CHALLENGE ↻':'ENTER THIS TIER →'}</span></button>`;}).join('');
- $('league-summary').textContent=options.league.medals.every(Boolean)?'All nine tiers conquered. Chase the remaining skill stars, one great move at a time.':'Win a duel to unlock the next tier. Two bonus skill stars reward clever play. Your best result stays saved.';
+ $('league-map').innerHTML=LEAGUE.map((tier,i)=>{
+  const medals=options.league.medals[i],locked=i>frontier,key=tier.name.toUpperCase(),current=i===frontier&&!medals;
+  return `<button class="league-node ${tierClass(key)} ${current?'current':''} ${medals?'complete':''}" data-tier="${i}" ${locked?'disabled':''} aria-label="${tier.name} tier. ${ROSTER[tier.rival].name}. ${locked?'Win the previous tier to unlock':medals?medals+' of 3 stars. Replay':'Ready to play'}">
+   <span class="node-step">${i+1}</span>${framed(tier.rival,'node-art')}
+   <span class="node-words">${tierPlate(key)}<strong>${title(ROSTER[tier.rival].name)}</strong><small>${ARENAS.find(a=>a.id===tier.arena).name}</small></span>
+   <span class="node-state">${locked?'<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg><b>Locked</b>':`<span class="node-stars">${'★'.repeat(medals)}<i>${'★'.repeat(3-medals)}</i></span><b>${medals?'Play again':'Battle'}</b>`}</span></button>`;}).join('');
+ $('league-summary').textContent=done?'All nine beaten! Now collect every star.':'Beat each rival to climb. Win up to 3 stars!';
 }
-function updateFeatured(){const c=ROSTER[selected];$('featured-name').textContent=c.name;$('featured-role').textContent=ROLES[c.role].label.toUpperCase();$('featured-role').style.color=ROLES[c.role].color;document.querySelectorAll('#featured-switches button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.id===selected));}
+function updateFeatured(){
+ const c=ROSTER[featured],best=isStrongest(c.id),hero=$('hero');
+ hero.className='hero '+tierClass(c.tier);hero.style.setProperty('--blade',c.accent);
+ $('featured-tier').innerHTML=tierPlate(c.tier,'big');$('featured-name').textContent=$('featured-name').dataset.text=c.name;$('featured-name').dataset.long=c.name.length>14;
+ $('featured-claim').textContent=best?'The strongest blade':moveLine(c);
+ $('featured-role').innerHTML=roleMark(c.role)+ROLES[c.role].label;$('featured-role').style.color=ROLES[c.role].color;
+ $('featured-stats').innerHTML=statBars(c);
+ $('hero-spirit').hidden=live()||!spiritArt(c.id);if(!$('hero-spirit').hidden)$('hero-spirit').src=spiritArt(c.id);
+ $('play-now-blade').textContent='with '+title(c.name);
+ // The rail leads with THE PATTERN; a chosen blade from a lower tier joins right after him.
+ const mine=options.player,rail=ELITE_BLADES.map(b=>b.id);for(const id of [mine,featured])if(!rail.includes(id))rail.splice(1,0,id);
+ $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id];return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':''}">${framed(id)}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades"><b>All 33</b><span>blades →</span></button>`;
+ frameStage();
+}
+// beybattle.html#blade-31 puts that blade on the home stage. It is only a look: the saved blade
+// stays until the player picks this one or plays with it, and then the link has done its job.
+function linkedBlade(){const id=/^#blade-(\d|[12]\d|3[0-2])$/.exec(location.hash)?.[1];return id===undefined?null:+id;}
+function followBladeLink(){const id=linkedBlade();if(id===null||screen==='battle')return;home();selected=featured=id;show('home');}
+function pick(id){selected=featured=options.player=id;options.picked=true;save();if(linkedBlade()!==null)history.replaceState(null,'',location.pathname+location.search);}
 function setup(nextMode){
  mode=nextMode;session=null;match=null;closeDialogs();setPaused(false);arena=mode==='league'?LEAGUE[leagueTier].arena:options.arena;
- $('setup-mode').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER / LOADOUT':nextMode.toUpperCase()+' / LOADOUT';
+ $('setup-mode').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER':{duel:'QUICK DUEL',practice:'PRACTICE',championship:'CHAMPIONSHIP'}[nextMode];
  $('change-rival').hidden=['championship','league'].includes(mode);$('match-settings').hidden=mode==='league';$('league-context').hidden=mode!=='league';
- if(mode==='league'){const tier=LEAGUE[leagueTier];$('league-context-title').textContent=`${leagueTier+1} / 9 · ${tier.theme}`;$('league-context-copy').textContent=tier.tip;$('league-goals').innerHTML=challengeGoals(leagueTier).map(g=>`<span>☆ ${g.label}</span>`).join('');}
- $('start-match').innerHTML=mode==='practice'?'START PRACTICE <span>→</span>':mode==='championship'?'VIEW YOUR BRACKET <span>→</span>':mode==='league'?'CHALLENGE '+LEAGUE[leagueTier].name.toUpperCase()+' <span>→</span>':'ENTER STADIUM <span>→</span>';chooseRival();show('setup');
+ if(mode==='league'){const tier=LEAGUE[leagueTier];$('league-context-title').textContent=tier.theme;$('league-context-copy').textContent=tier.tip;$('league-goals').innerHTML=challengeGoals(leagueTier).map(g=>`<span><i aria-hidden="true">★</i>${g.label}</span>`).join('');}
+ $('start-match').innerHTML=`<b>${mode==='practice'?'Start practice':mode==='championship'?'See your rivals':'Battle!'}</b>`;chooseRival();show('setup');
 }
 function updateInspector(){
- const c=ROSTER[selected],role=ROLES[c.role];$('blade-name').textContent=c.name;$('blade-role').textContent=role.label.toUpperCase();$('blade-role').style.color=role.color;$('blade-number').textContent='NO. '+String(c.id+1).padStart(3,'0');$('blade-desc').textContent=c.description;
- $('blade-stats').innerHTML=role.stats.map((n,i)=>`<div aria-label="${['Attack','Defense','Endurance'][i]} ${n} out of 5"><span>${['ATTACK','DEFENSE','ENDURANCE'][i]}</span><div class="stat-ticks">${Array.from({length:5},(_,j)=>`<i class="${j<n?'on':''}"></i>`).join('')}</div></div>`).join('');
- $('special-name').textContent=c.specialName;$('special-desc').textContent=abilityDescription(c);$('role-tip').textContent=role.tip;
- $('blade-tier').textContent=BLADE_TIERS[c.tier].label.toUpperCase()+' TIER';$('blade-tier').style.setProperty('--tier',BLADE_TIERS[c.tier].color);
- options.player=selected;save();
+ const c=ROSTER[selected],role=ROLES[c.role],best=isStrongest(c.id),stage=$('blade-stage');
+ stage.className='blade-stage '+tierClass(c.tier);stage.style.setProperty('--blade',c.accent);
+ $('blade-tier').innerHTML=tierPlate(c.tier);$('blade-name').textContent=$('blade-name').dataset.text=c.name;$('blade-name').dataset.long=c.name.length>14;
+ $('blade-role').innerHTML=roleMark(c.role)+role.label;$('blade-role').style.color=role.color;$('blade-number').textContent=best?'#1 of all 33':'No. '+(c.id+1);
+ $('blade-stats').innerHTML=statBars(c);
+ $('stage-spirit').hidden=!spiritArt(c.id)||live();if(!$('stage-spirit').hidden)$('stage-spirit').src=spiritArt(c.id);
+ $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);
+ $('blade-desc').textContent=c.description;$('special-desc').textContent=abilityDescription(c);$('role-tip').textContent=role.tip;
 }
-function selectBlade(id){selected=id;display.select(id);updateInspector();updateRival();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
-const filters=[['starters','Starter picks'],['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance']];
+function selectBlade(id){pick(id);display.select(id);updateInspector();updateRival();frameStage();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
+const filters=[['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance'],['starters','New? Start here']];
+function bladeCard(c){
+ const best=isStrongest(c.id);
+ return `<button class="blade-card ${tierClass(c.tier)} ${best?'throne':''}" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${title(c.name)}, ${ROLES[c.role].label}, ${tierName(c.tier)}${best?'. The strongest blade in the game':''}">${framed(c.id)}<span class="card-words"><b>${title(c.name)}</b>${best?'<strong>The strongest blade in the game</strong>':''}<span style="color:${ROLES[c.role].color}">${roleMark(c.role)}${ROLES[c.role].label}</span></span><span class="card-tier">${tierMark(c.tier)}</span></button>`;
+}
+// Strongest tier first, one labelled group per tier.
 function renderCollection(){
- $('blade-filters').innerHTML=filters.map(([key,label])=>`<button data-filter="${key}" aria-pressed="${filter===key}">${label}</button>`).join('');
- const query=$('blade-search').value.trim().toLowerCase();const cards=ROSTER.filter(c=>(query?true:filter==='all'||filter==='starters'&&STARTERS.includes(c.id)||c.role===filter)&&(tierFilter==='all'||c.tier===tierFilter)&&(!query||c.name.toLowerCase().includes(query)||c.role.includes(query)||c.tier.toLowerCase().includes(query)));
- $('blade-grid').innerHTML=cards.map(c=>`<button class="blade-card" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${c.name}, ${ROLES[c.role].label}, ${BLADE_TIERS[c.tier].label} tier"><img src="${portrait(c.id)}" alt="" width="128" height="96" loading="lazy" decoding="async"><b>${c.name}</b><span>${ROLES[c.role].label.toUpperCase()}</span><small class="tier-badge" style="--tier:${BLADE_TIERS[c.tier].color}">${BLADE_TIERS[c.tier].label.toUpperCase()}</small></button>`).join('');
+ $('blade-filters').innerHTML=filters.map(([key,label])=>`<button data-filter="${key}" aria-pressed="${filter===key}">${ROLES[key]?roleMark(key):''}${label}</button>`).join('');
+ const query=$('blade-search').value.trim().toLowerCase(),starters=!query&&filter==='starters';
+ const cards=BY_PRESTIGE.filter(c=>query?[c.name,c.role,tierName(c.tier)].some(t=>t.toLowerCase().includes(query)):filter==='all'||c.role===filter||starters&&STARTERS.includes(c.id));
+ const groups=TIER_ORDER.map(tier=>[tier,cards.filter(c=>c.tier===tier)]).filter(([,list])=>list.length);
+ $('blade-grid').innerHTML=starters?`<section class="tier-group"><h3>Great first blades</h3><p>One of each style. Easy to play.</p><div class="cards">${STARTERS.map(id=>bladeCard(ROSTER[id])).join('')}</div></section>`
+  :groups.map(([tier,list])=>`<section class="tier-group ${tierClass(tier)}" id="tier-${tier.toLowerCase()}" data-group="${tier}"><h3>${tierMark(tier)}${tierName(tier)}<small>${list.length} ${list.length===1?'blade':'blades'}</small></h3><div class="cards">${list.map(bladeCard).join('')}</div></section>`).join('');
+ $('tier-jump').innerHTML=TIER_ORDER.map(tier=>`<button class="${tierClass(tier)}" data-jump="${tier}" aria-label="Jump to ${tierName(tier)}" ${!starters&&groups.some(g=>g[0]===tier)?'':'disabled'}>${tierMark(tier)}${tier.toLowerCase()}</button>`).join('');
  $('empty-search').hidden=cards.length>0;
+ spy();
+}
+// Light the chip of the tier on screen, and rest the animated cards that are not.
+let watch=null;
+function spy(){
+ watch?.disconnect();if(screen!=='setup')return;
+ // Everything above this line is behind the pinned stage and chips.
+ const bar=$('tier-jump'),list=$('collection'),line=getComputedStyle(list).overflowY==='auto'?bar.getBoundingClientRect().bottom:parseFloat(getComputedStyle(bar).top)+bar.offsetHeight;
+ watch=new IntersectionObserver(lit,{rootMargin:`-${Math.round(line)+12}px 0px -84px 0px`});document.querySelectorAll('.tier-group[data-group]').forEach(el=>watch.observe(el));
+}
+function lit(entries){
+ for(const e of entries)e.target.classList.toggle('offstage',!e.isIntersecting);
+ const top=document.querySelector('.tier-group[data-group]:not(.offstage)')?.dataset.group,bar=$('tier-jump');
+ for(const b of bar.children){const on=b.dataset.jump===top;if(on&&!b.hasAttribute('aria-current'))bar.scrollTo({left:b.offsetLeft-bar.clientWidth/2+b.offsetWidth/2,behavior:options.motion?'smooth':'auto'});b.toggleAttribute('aria-current',on);if(on)b.setAttribute('aria-current','true');}
+}
+function jumpTo(tier){
+ const group=$('tier-'+tier.toLowerCase());if(!group)return;
+ group.scrollIntoView({block:'start',behavior:options.motion?'smooth':'auto'});group.querySelector('.blade-card').focus({preventScroll:true});
 }
 function updateSettings(){
  const desc={rookie:'Longer warnings and a forgiving rival. A good place to learn.',challenger:'A reactive rival with the same stats and cooldowns as you.',expert:'A quicker rival that guards more often. No extra damage or health.'};
  document.querySelectorAll('[data-difficulty]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.difficulty===options.difficulty));$('difficulty-desc').textContent=desc[options.difficulty];
  $('arena-options').innerHTML=ARENAS.map(a=>`<button class="arena-option" data-arena="${a.id}" aria-pressed="${arena===a.id}"><i style="--arena-color:${a.color}"></i>${a.name}</button>`).join('');
- const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;$('settings-summary').textContent=ar.name+' · '+options.difficulty[0].toUpperCase()+options.difficulty.slice(1);if(mode!=='league')options.arena=arena;save();
+ const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;$('settings-summary').innerHTML=`<b>${ar.name}</b> ${title(options.difficulty)}`;if(mode!=='league')options.arena=arena;save();
 }
 function startSession(){
- sound.start();session={mode,player:selected,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},tier:leagueTier,arena,difficulty:mode==='league'?LEAGUE[leagueTier].difficulty:options.difficulty};
+ sound.start();if(mode!=='practice')pick(selected);session={mode,player:selected,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},tier:leagueTier,arena,difficulty:mode==='league'?LEAGUE[leagueTier].difficulty:options.difficulty};
  if(mode==='championship'){
   const pool=ROSTER.filter(c=>c.id!==selected);session.rivals=[];
   for(let i=0;i<3;i++){const at=Math.floor(Math.random()*pool.length);session.rivals.push(pool.splice(at,1)[0].id);}
@@ -122,7 +193,7 @@ function newRound(){
  ['dash','guard','special'].forEach(name=>$(name+'-button').classList.remove('coach-focus'));
  $('match-label').textContent=mode==='practice'?'PRACTICE · NO LOSING':`${mode==='journey'?CHAPTERS[session.chapter].place:mode==='league'?LEAGUE[session.tier].name.toUpperCase()+' TIER':mode==='championship'?`CHAMPIONSHIP ${session.stage+1}/3`:'DUEL'} · ROUND ${session.round}`;
  $('battle-objective').hidden=!['league','journey'].includes(mode);$('practice-tip').hidden=mode==='practice'||mode==='journey'||options.trained;
- if(mode==='journey')$('battle-objective').textContent=`${CHAPTERS[session.chapter].objective} Dash · Q / Guard · E / Special · Space`;
+ if(mode==='journey')$('battle-objective').textContent=CHAPTERS[session.chapter].objective+(touch.matches?'':' Dash · Q / Guard · E / Special · Space');
  $('arena-label').textContent=ARENAS.find(a=>a.id===match.arena).name.toUpperCase();show('battle');beginEntrance();
 }
 // A full entrance for each new rival; later rounds get a quick title.
@@ -153,7 +224,7 @@ function announce(text,seconds=1.4,tone='',sub=''){const el=$('battle-announceme
 function placeHUD(){
  if(!display.insets||screen!=='battle')return;
  const view=$('battle-view').getBoundingClientRect(),board=$('scoreboard').getBoundingClientRect(),low=match?.lock?$('clash-panel'):match?.state==='ready'&&!$('launch-panel').hidden?$('launch-panel'):$('action-bar'),bar=low.getBoundingClientRect();
- const side=innerHeight<541&&innerWidth>innerHeight;
+ const side=corners.matches;
  display.insets(side?0:Math.max(0,board.bottom-view.top),!bar.height?0:Math.max(0,view.bottom-bar.top)*(side?low.id==='action-bar'?0:.5:1));
 }
 function setLock(on){document.body.classList.toggle('clashing',on);$('clash-panel').hidden=!on;if(on){$('rival-warning').hidden=true;$('clash-button').focus({preventScroll:true});}placeHUD();}
@@ -180,7 +251,7 @@ function coach(){
 function updateHUD(){
  if(!match)return;const [a,b]=match.blades;
  if($('player-name').textContent!==a.cfg.name)$('player-name').textContent=a.cfg.name;if($('opponent-name').textContent!==b.cfg.name)$('opponent-name').textContent=b.cfg.name;
- [['player',a],['opponent',b]].forEach(([pre,x])=>{const img=$(pre+'-portrait');if(+img.dataset.id!==x.id){img.dataset.id=x.id;img.src=portrait(x.id);}});
+ [['player',a],['opponent',b]].forEach(([pre,x])=>{const img=$(pre+'-portrait');if(+img.dataset.id!==x.id){img.dataset.id=x.id;img.src=bladeArt(x.id);img.parentElement.className='fighter-portrait '+tierClass(x.cfg.tier);$(pre+'-tier').className='fighter-tier '+tierClass(x.cfg.tier);$(pre+'-tier').innerHTML=tierMark(x.cfg.tier)+`<span class="sr-only">${tierName(x.cfg.tier)}</span>`;}});
  [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');$(pre+'-spin-number').textContent=Math.ceil(blade.spin);$(pre+'-status').textContent=blade.guard>0?'GUARDING':blade.specialTime>0?'SPECIAL':blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING';});
  $('player-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[0]?'won':''}"></i>`).join('');$('opponent-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[1]?'won':''}"></i>`).join('');
  $('round-time').textContent=`0:${String(Math.floor(match.time)).padStart(2,'0')}`;
@@ -242,24 +313,24 @@ function finishRound(){
    $('result-next').onclick=session.won?openJourney:()=>startJourneyBattle(chapter,journey.state.starter);
   }
  }
- $('result-emblem').innerHTML=`<img src="${portrait(selected)}" alt="${ROSTER[selected].name}">`;
+ $('result-emblem').innerHTML=framed(selected);
  const s=session.duelComplete?session.stats:match.blades[0].stats;$('result-stats').innerHTML=[['DASH HITS',s.rushHits],['PERFECT GUARDS',s.perfects],['SPECIALS',s.specials]].map(([label,n])=>`<div><b>${n||0}</b><span>${label}</span></div>`).join('');
  $('result-screen').classList.toggle('celebrate',mode==='practice'||match.winner===0);const good=mode==='practice'||match.winner===0;sound.play(good?'win':'lose');sound.scene(good?'victory':'defeat');if($('result-reward').querySelector('.earned'))sound.play('star');show('result');
 }
 function showBracket(){
- $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':''}"><small>${['OPENING DUEL','SEMI-FINAL','FINAL'][i]}</small><img src="${portrait(id)}" alt=""><b>${ROSTER[id].name}</b><span>${i<session.stage?'WON ✓':i===session.stage?'UP NEXT':'WAITING'}</span></div>`).join('');show('bracket');
+ $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':''}"><small>${['OPENING DUEL','SEMI-FINAL','FINAL'][i]}</small>${framed(id)}${tierPlate(ROSTER[id].tier)}<b>${title(ROSTER[id].name)}</b><span>${i<session.stage?'WON ✓':i===session.stage?'UP NEXT':'WAITING'}</span></div>`).join('');show('bracket');
 }
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 function openDialog(id){if(screen==='battle')setPaused(true);if(id==='help-dialog')tutorial.show(0);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();}
 function setPaused(on){paused=on;sound.pause(on);}
 function pause(){if(screen==='battle'&&!document.querySelector('dialog[open]'))openDialog('pause-dialog');}
-function home(){closeDialogs();setPaused(false);match=null;session=null;show('home');}
+function home(){closeDialogs();setPaused(false);match=null;session=null;selected=options.player;featured=options.picked?selected:THE_PATTERN;show('home');}
 function warmup(){if(mode!=='practice')practiceReturn=mode==='league'?'league':'duel';setup('practice');startSession();}
 $('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{practiceReturn='duel';setup('practice');};$('play-championship').onclick=()=>setup('championship');
 $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=e.target.closest('[data-tier]');if(b&&!b.disabled){leagueTier=+b.dataset.tier;setup('league');}};
 $('play-journey').onclick=openJourney;
-$('tier-filter').innerHTML='<option value="all">All tiers</option>'+Object.entries(BLADE_TIERS).map(([key,tier])=>`<option value="${key}">${tier.label}</option>`).join('');
-$('tier-filter').onchange=e=>{tierFilter=e.target.value;filter='all';renderCollection();};
+$('tier-jump').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jumpTo(b.dataset.jump);};
+$('play-now').onclick=()=>{pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
 $('practice-tip').onclick=warmup;
 $('home-link').onclick=()=>screen==='battle'?pause():home();document.querySelectorAll('.back-home').forEach(b=>b.onclick=home);
 $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if(button){filter=button.dataset.filter;renderCollection();}};
@@ -279,7 +350,7 @@ $('music-setting').checked=options.music;$('intro-setting').checked=options.intr
 $('music-setting').onchange=e=>{options.music=e.target.checked;applyOptions();};$('intro-setting').onchange=e=>{options.intro=e.target.checked;save();};
 $('sound-setting').checked=options.sound;$('motion-setting').checked=!options.motion;$('quality-setting').checked=options.low;
 function applyOptions(){sound.enabled=options.sound;sound.music=options.music;display.motion=options.motion;document.body.classList.toggle('reduced-motion',!options.motion);document.body.classList.toggle('performance-mode',options.low);save();}
-$('sound-setting').onchange=e=>{options.sound=e.target.checked;applyOptions();};$('motion-setting').onchange=e=>{options.motion=!e.target.checked;applyOptions();};$('quality-setting').onchange=e=>{options.low=e.target.checked;display.quality(options.low);applyOptions();};
+$('sound-setting').onchange=e=>{options.sound=e.target.checked;applyOptions();};$('motion-setting').onchange=e=>{options.motion=!e.target.checked;applyOptions();};$('quality-setting').onchange=e=>{options.low=e.target.checked;display.quality(options.low);applyOptions();if(screen==='home')updateFeatured();if(screen==='setup')updateInspector();};
 $('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null||paused)return;pointerId=e.pointerId;inspectX=e.clientX;$('scene').setPointerCapture(e.pointerId);
  if(screen!=='battle'||!match)return;
  if(match.state==='over'){if(finishDelay<1.6)finishDelay=Math.min(finishDelay,.05);return;}
@@ -310,7 +381,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{keys.clear();cancelPointer();pause();});
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('page-hidden',document.hidden);if(document.hidden)pause();acc=0;last=performance.now();});
-window.addEventListener('resize',()=>{display.resize();placeHUD();});
+window.addEventListener('resize',()=>{display.resize();placeHUD();frameStage();spy();});
 // Hold a direction, or hold a point on the arena, to steer.
 function steer(){if(!match)return;const b=match.blades[0];if(pointer){b.steer=performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null;return;}const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);b.steer=x||z?{x:b.x+x*3,z:b.z+z*3}:null;}
 let frameCount=0;
@@ -377,12 +448,17 @@ function frame(ts){
  }
  requestAnimationFrame(frame);
 }
-$('featured-switches').innerHTML=[0,2,31].map(id=>`<button data-id="${id}" aria-label="Inspect ${ROSTER[id].name}" aria-pressed="${selected===id}"><img src="${portrait(id)}" alt=""></button>`).join('');
-$('featured-switches').onclick=e=>{const b=e.target.closest('[data-id]');if(b){selected=+b.dataset.id;display.select(selected);updateFeatured();}};
+$('featured-switches').onclick=e=>{
+ if(e.target.closest('#all-blades'))return setup('duel');
+ const b=e.target.closest('[data-id]');if(!b)return;const at=$('featured-switches').scrollLeft;
+ pick(+b.dataset.id);display.select(selected);updateFeatured();updateRecord();$('featured-switches').scrollLeft=at;$('featured-switches').querySelector(`[data-id="${selected}"]`).focus({preventScroll:true});
+};
+window.addEventListener('hashchange',followBladeLink);
+if(linkedBlade()!==null)selected=featured=linkedBlade();
 applyOptions();show('home');display.render(0);$('loading-note').hidden=true;requestAnimationFrame(frame);
-document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],.featured-switches button')?'select':'click');});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});
 // Inspection surface for reproducible browser regression tests.
-window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},display,roster:ROSTER,setup};
+window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get selected(){return selected;},get featured(){return featured;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},display,roster:ROSTER,setup};
 
 }
 main().catch(error=>{console.error('Game startup failed',error);document.getElementById('loading-note').textContent='Could not start the game. Please reload.';});

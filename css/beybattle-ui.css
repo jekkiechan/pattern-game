@@ -1,31 +1,7 @@
 /* Visual learning and quieter surfaces. Scoped to Beybattle. */
-.home-screen { padding-top: 42px; align-content: center; }
-.home-copy h1 { font-size: clamp(70px, 7.2vw, 96px); margin: 18px 0; }
-.home-intro { margin-bottom: 26px; font-size: 17px; }
-.home-play { max-width: 360px; }
-.home-play > .button { width: 100%; justify-content: space-between; }
-.home-play .learn-link { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 6px; font-size: 12px; min-height: 44px; }
-.learn-link > span { font-size: 22px; color: var(--premium-gold); }
-.home-copy .league-preview { max-width: 360px; background: none; border: 0; padding: 18px 0; margin: 6px 0; }
-.home-alternatives { max-width: 360px; border-top: 1px solid var(--line); }
-.home-alternatives .journey-entry { width: 100%; max-width: none; margin: 0; padding: 16px 0; background: none; border: 0; border-bottom: 1px solid var(--line); }
-.home-alternatives .journey-entry strong { font-size: 20px; }
-.home-alternatives .journey-entry small { font-size: 8px; letter-spacing: .12em; }
-.home-alternatives .other-modes { display: flex; flex-direction: row; max-width: none; margin: 0; gap: 20px; }
-.home-alternatives .other-modes button { padding: 10px 0; border: 0; min-height: 48px; }
-.home-alternatives .other-modes button:hover, .home-alternatives .journey-entry:hover { background: none; color: var(--premium-gold); }
-.home-alternatives .other-modes .mode-icon { font-size: 20px; }
-.home-display { max-height: 650px; }
-.home-display #home-view { min-height: 360px; }
-.home-display .display-grid { border: 0; }
-.home-footer { margin-top: 24px; padding-top: 16px; }
-.home-footer > span { font-size: 11px; letter-spacing: 0; }
-.blade-details { margin-top: 15px; border-top: 1px solid var(--line); }
-.blade-details summary, .help-details summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; color: #bccbc7; font-size: 12px; }
-.blade-details summary span { font-size: 20px; }
-.blade-details[open] summary span { transform: rotate(45deg); }
-.blade-details p { font-size: 12px; line-height: 1.65; color: #b0c0bf; margin: 0 0 12px; }
-.fair-badge { border: 0; }
+
+.help-details summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; color: #bccbc7; font-size: 12px; }
+
 /* One demonstration at a time. The captions also explain the static version. */
 #help-dialog { width: 540px; max-width: calc(100vw - 24px); padding: 28px; }
 #help-dialog h2 { font-size: 30px; margin: 10px 0; padding-right: 12px; }
@@ -117,22 +93,7 @@ body.page-hidden .move-scene *, body.tutorial-paused .coach-demo * { animation-p
 .launch-meter i { background: #fff; box-shadow: none; width: 3px; }
 .fighter-card { background: transparent; border: 0; padding-left: 0; padding-right: 0; }
 @media (max-width: 680px) {
- .home-screen { padding: 24px 22px; }
- .home-copy h1 { font-size: clamp(48px, 12vw, 72px); margin: 8px 0; line-height: 1.1; letter-spacing: -.06em; }
- .home-intro { font-size: 14px; margin: 0; }
- .home-display { margin: 0 -8px; min-height: 236px; }
- .home-display #home-view { height: 178px; min-height: 178px; }
- .home-display .featured-info { border: 0; padding: 0 8px; }
- .home-display .featured-info .eyebrow { display: none; }
- .home-play { order: 4; max-width: none; width: 100%; margin-top: 16px; }
- .home-play .button { min-height: 48px; }
- .home-copy .league-preview { order: 5; max-width: none; width: 100%; padding: 12px 0; margin: 0; }
- .home-alternatives { order: 6; max-width: none; }
- .home-copy .record-line { order: 7; margin-top: 8px; }
- .home-footer { margin-top: 16px; flex-wrap: nowrap; }
- .home-footer a { width: auto; margin: 0 0 0 auto; }
- .blade-inspector { grid-template-columns: 38% 62%; }
- .blade-details p { font-size: 11px; }
+
  #help-dialog { padding: 22px 18px 14px; }
  #help-dialog h2 { font-size: 25px; padding-right: 15px; }
  #help-dialog .help-goal { font-size: 11px; margin-bottom: 14px; }

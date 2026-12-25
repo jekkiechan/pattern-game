@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Match,STEP} from '../src/beybattle/engine.js';
-import {ROSTER} from '../src/beybattle/roster.js';
+import {ROSTER,THE_PATTERN} from '../src/beybattle/roster.js';
 const arg=(key,defaultValue)=>process.argv.find(a=>a.startsWith(key+'='))?.split('=')[1]??defaultValue;
 const quick=process.argv.includes('--quick'),seeds=Number(arg('--seeds',quick?2:32)),arena=arg('--arena','stadium'),seedBase=Number(arg('--seed',145));
 const wins=ROSTER.map(()=>0),games=ROSTER.map(()=>0),durations=[];
@@ -17,4 +17,9 @@ const rates=ROSTER.map((c,i)=>({id:i,name:c.name,role:c.role,special:c.special,w
 const roles={};for(const c of rates){const r=roles[c.role]??={sum:0,n:0};r.sum+=c.winRate;r.n++;}
 const report={simulationHz:1/STEP,arena,seedBase,seeds,matches,draws,averageSeconds:+(durations.reduce((a,b)=>a+b,0)/durations.length).toFixed(1),roles:Object.fromEntries(Object.entries(roles).map(([k,v])=>[k,+(v.sum/v.n).toFixed(1)])),roster:rates};
 console.log(JSON.stringify(report,null,2));
-if(process.argv.includes('--gate')){assert(rates.every(c=>c.winRate>=40&&c.winRate<=60),'Roster win rates outside 40–60%');}
+if(process.argv.includes('--gate')){
+ assert(rates.every(c=>c.winRate>=40&&c.winRate<=60),'Roster win rates outside 40–60%');
+ // The game says THE PATTERN is the strongest blade, so he has to be, in every arena.
+ const [first,second]=[...rates].sort((a,b)=>b.winRate-a.winRate);
+ assert(first.id===THE_PATTERN&&first.winRate>second.winRate,`THE PATTERN must rank first, not ${first.name} (${first.winRate}% to ${second.winRate}%)`);
+}
