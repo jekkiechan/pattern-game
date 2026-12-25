@@ -2,7 +2,7 @@
 
 [Play Beybattle](https://jekkiechan.github.io/pattern-game/beybattle.html) · [Pattern Arcade](https://jekkiechan.github.io/pattern-game/) · [Beyblade Climber](https://jekkiechan.github.io/pattern-game/beyblade-climber.html)
 
-Beybattle is a 3D spinning-top game for ages 9–12. The new League Run restores nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. Original blade tiers are shown in the collection and can be filtered. All 33 blades remain playable, and rarity does not secretly multiply stats. Quick Duel, three-duel Championship and guided Practice remain available.
+Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. Original blade tiers are shown in the collection and can be filtered. All 33 blades remain playable, and rarity does not secretly multiply stats. Quick Duel, three-duel Championship and guided Practice remain available.
 
 Beyblade Climber is now **Skybound**: ten authored stages across five sky worlds, three flight styles, an earned midair burst and checkpoint rescues. Reach a portal to unlock the next stage. Optional medals reward collecting every star and finishing without a rescue. Medals and stage progress save on this device; clearing all ten stages earns God tier. Missed jumps keep the stars already collected in the current attempt.
 
@@ -113,6 +113,26 @@ never connect to production. CI requires both suites alongside existing checks.
 
 Serve this directory with `python -m http.server 8000`. The committed bundles run without installing packages or contacting a CDN. To change game or shared account source, run `npm ci` and `npm run build` (Node 20+). Commit the rebuilt `assets/beybattle.js` and `assets/accounts.js` alongside source changes. GitHub Pages publishes the repository root of `main`.
 
+## A match, start to finish
+
+1. **Entrance.** A new rival opens with a skippable scene: a crane shot over the
+   crowd, a close-up of each blade with its spirit behind it, a versus card and a
+   3-2-1. Later rounds show a quick title. Turn it off under **Settings → Entrance
+   scenes**; reduced motion shows still cards.
+2. **Launch.** Stop the marker in the blue for +14 energy, then the ripcords pull
+   and the blades drop into the bowl.
+3. **Battle.** Blades steer themselves around a real bowl slope. Dash, Guard and
+   Special as before. Numbers show how much spin each hit took.
+4. **Spin clash.** Two fast blades meeting head-on lock together for 1.7 seconds.
+   Tap the big button (or any battle key) faster than your rival: the loser drops 9
+   spin and the winner gains 15 energy. Clashes cannot happen in the first five
+   seconds, and there are at least 11 seconds between them.
+5. **Finish.** *Spin* – a blade runs out of spin. *Burst* – a rush, counter or
+   special lands the last hit and the blade flies apart. *Over* – a blade below 24
+   spin is thrown through one of the three red gates before the final spin at 32
+   seconds; guarding prevents it. *Time* – most spin after 50 seconds. Every finish
+   is worth one round.
+
 ## Visual learning
 
 Choose **Learn in 3 moves** on the home screen (or **?** anywhere) for short Dash, Guard and Special demonstrations using the blade artwork. Switch moves at your own pace or replay an animation; detailed controls and counter timing are under **Controls & timing tips**. **Try it in practice** opens the safe arena, where a miniature demonstration, three-step progress indicator and highlighted action teach each move. Guard advances only after an actual blocked hit. Finishing practice returns you to your duel or league setup.
@@ -123,18 +143,21 @@ Demonstrations play once per selection, use no extra 3D renderer, and become sta
 
 - Launch: press Launch in the blue zone / Space for 14 starting energy, or skip timing for a standard launch.
 - Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. Special: one tap / Space when energy is full.
-- Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer.
+- Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
+- Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.
-- Portrait and landscape layouts keep controls outside the central action. Settings include sound, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
+- Portrait and landscape layouts keep controls outside the central action. Settings include sound, music, entrance scenes, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
 - Climber: arrows / A and D, arena touch steering, or left/right touch buttons. Bounce automatically; Space / Burst adds an air jump at full charge. New centered landings add 35 charge; stars add 45. Hold Down / S / Drop to pass through platforms. Pause with P / Escape or the button. Sound and reduced motion are available. The map offers unlocked stage replays and Comet, Nimbus or Volt flight styles.
 
 ## Architecture and rendering
 
-`src/beybattle/engine.js` is a deterministic simulation independent of the UI and renderer. `roster.js` contains blade roles, visual motifs, normalized special strengths and arena rules. `tutorial.js` owns the visual help demonstrations; `app.js` owns screens, input and persistence; `progression.js` owns tier unlocks, skill goals and saved best stars. `models.js` builds layered metal/resin blades with cutouts, gear teeth, bolts and crest textures. `renderer.js` renders the same Three.js models in previews and battle; `fallback.js` provides playable Canvas 2D compatibility. `audio.js` synthesizes short sounds. `css/league.css` owns the responsive interface.
+`src/beybattle/engine.js` is a deterministic simulation independent of the UI and renderer; `roster.js` holds blade roles, motifs, normalized special strengths and arena rules. The simulation is flat (x/z). `surface.js` lifts it onto the bowl, so the picture is fully 3D while the rules stay testable in Node. `app.js` owns screens, input and persistence and sends each engine event to the picture, sound and words. The module table in [src/beybattle/AGENTS.md](src/beybattle/AGENTS.md) lists every file.
 
-Simulation runs at 120 Hz with interpolated rendering. Rendering caps device pixel ratio at 1.7 (1 in performance mode), limits live model cache to eight, merges repeated geometry, uses instanced stadium details, and pools 128 sparks / ten rings. The collection uses compact pre-rendered images of the actual models, avoiding 33 model builds while browsing. Menus render at half display rate. Sustained slow frames enable performance mode. Launch ripples, dash trails, impact sparks, special pulses and finish celebrations communicate the action. Reduced motion disables optional movement effects. No downloaded model or texture packages are needed. The Three.js bundle is self-hosted; its MIT notice is in `THIRD_PARTY_NOTICES.txt`.
+Everything is generated in code: no downloaded models, textures or sound samples, and no CDN. `models.js` (with `blade-*.js`) sculpts 33 blades of crest, layer, forged disc and tip plus the launcher; `stadium*.js` builds six arenas with crowds, lights and screens; `beast*.js` builds the skinned spirits; `vfx*.js` pools every spark, ring, shell and streak; `audio*.js` synthesizes the sound effects, crowd and an adaptive soundtrack. `camera.js` directs the shots, hit-stop and slow motion. `post.js` renders to a multisampled HDR buffer with bloom, filmic tone mapping and light lens effects. The Three.js bundle is self-hosted; its MIT notice is in `THIRD_PARTY_NOTICES.txt`.
 
-Signature moves use a shared projected effects layer (`special-effects.js`) in both WebGL and Canvas: comet rush trails, expanding shockwaves, shield domes, recovery spirals, spin-steal tethers and orbiting counter blades. Each activation shows its name and move type, with separate player/rival banners. Special impacts follow actual damage events, including blocked hits and reflected counters; visuals do not change combat timing or balance. Pause freezes effects, new rounds clear them, and reduced motion uses stationary rings/symbols instead of moving effects or camera shake. Performance mode reduces effect detail and pixel density; trails and impact bursts are capped.
+Simulation runs at 120 Hz with interpolated rendering. Three quality tiers scale geometry, shadows, bloom, crowds and particles. Phones start in the middle tier; the display lowers resolution first and then the tier when frames stay slow, and says so after the round. Performance mode uses the lowest tier. Add `?quality=0`, `1` or `2` to the address to fix a tier while testing. The live blade cache is limited to eight, spirits to four, and the collection uses pre-rendered images of the actual models (`assets/blades/`). Reduced motion removes shots, shake, slow motion and moving effects and keeps static feedback. `fallback.js` keeps a playable Canvas 2D view with the same rules.
+
+Signature moves summon the blade's spirit in a short slowed-down cut-in; name banners identify the player's and rival's moves (`special-effects.js`, which also draws the Canvas fallback's effects). Impacts follow actual damage events, including blocked hits and reflected counters; visuals do not change combat timing or balance. Pause freezes effects and new rounds clear them.
 
 `python tests/special_effects_check.py` checks every move type in WebGL and Canvas, pause, expiry, simultaneous specials, mobile layouts, reduced motion, performance mode and finishing hits. It runs as a separate browser job in CI, required by the merge gate.
 
@@ -144,9 +167,9 @@ Climber uses classic scripts under `js/climber/`, with fixed 60 Hz timing, inter
 
 `npm test` runs engine and story-state regressions plus a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The tier update passed 118,272 mirrored matches at the actual 120 Hz game step: all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair. Individual blade win rates across all reports ranged from 40.2–57.5%, within the 40–60% gate. Standard arena: 40.8–56.3%; holdout: 40.6–57.5%. `tests/tactics.mjs` also verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
+The 3D bowl update passed 118,272 mirrored matches at the actual 120 Hz game step: all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair. Individual blade win rates across all reports ranged from 44.1–55.4%, within the 40–60% gate; roles averaged 47.6–51.4%. Rounds average 26 seconds. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
 
-With Python Playwright and Chromium installed, run `python tests/browser_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks roster/tier filtering, keyboard/touch input, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback. Climber checks all 30 stage/flight-style combinations using actual steering inputs and unchanged physics, 30/60/120 Hz display timing, star-preserving rescues, saved medals/tiers, keyboard/touch burst, mobile layouts and blocked storage. Physical-phone performance and child playtesting have not been measured.
+With Python Playwright and Chromium installed, run `python tests/browser_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks roster/tier filtering, keyboard/touch input, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Climber checks all 30 stage/flight-style combinations using actual steering inputs and unchanged physics, 30/60/120 Hz display timing, star-preserving rescues, saved medals/tiers, keyboard/touch burst, mobile layouts and blocked storage. Physical-phone performance and child playtesting have not been measured.
 
 `src/beybattle/journey.js` owns the authored chapters and validated save transitions; `journey-ui.js` renders the starter selection, region map, dialogue and journal. `app.js` connects story encounters to the existing battle engine. `python tests/journey_check.py` checks the six-chapter ending, losses/retries, choices, reloads, locked routes, journal, confirmed reset, four responsive layouts, local fonts, and blocked storage with Canvas fallback. Its battle outcomes are forced through the existing inspection surface to test progression; engine/tactics tests cover battle mechanics.
 

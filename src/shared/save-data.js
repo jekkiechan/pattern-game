@@ -17,6 +17,6 @@ export function validateProgress(slot,value){
   player:Number.isInteger(value.player)&&value.player>=0&&value.player<33?value.player:0,
   arena:['stadium','rail','glacier','volcano','cyber','void'].includes(value.arena)?value.arena:'stadium',
   difficulty:['rookie','challenger','expert'].includes(value.difficulty)?value.difficulty:'rookie',
-  sound:value.sound!==false,motion:value.motion!==false,low:!!value.low
+  sound:value.sound!==false,music:value.music!==false,intro:value.intro!==false,motion:value.motion!==false,low:!!value.low
  };
 }

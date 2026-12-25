@@ -27,6 +27,7 @@ def talk(page):
   else:page.click('[data-journey="next"]')
  raise AssertionError('Dialogue did not terminate')
 def win_round(page,winner):
+ page.evaluate("()=>{const b=document.getElementById('skip-intro');if(b?.offsetParent)b.click();}")  # one step: a short round title may end by itself
  page.click('#auto-launch')
  page.evaluate('(winner)=>{const m=__bey.match;m.blades[1-winner].spin=0;m.step();}',winner)
  page.wait_for_function('__bey.screen==="result"')
@@ -52,7 +53,7 @@ with sync_playwright() as p:
   if chapter==0:
    win_round(page,1);page.click('#result-next');win_round(page,1)
    assert page.evaluate('__bey.journey.completed')==0
-   assert page.locator('#result-title').inner_text()=='The road is still yours.'
+   assert page.locator('#result-title').text_content()=='The road is still yours.'
    page.click('#result-next')
   win_round(page,0);page.click('#result-next');win_round(page,0)
   assert page.evaluate('__bey.journey.completed')==chapter+1

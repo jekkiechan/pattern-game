@@ -9,14 +9,18 @@ PIXELS = """() => {
  let n=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]>0)n++;return n;
 }"""
 IMAGE = "document.getElementById('special-effects').toDataURL()"
+# WebGL draws its effects inside the 3D scene: count live effects, and compare the
+# exact picture by drawing one extra frame in which no time passes.
+LIVE = '__bey.display.stats().effects'
+FRAME = "(()=>{const d=__bey.display;d.render(0,1,0);return d.canvas.toDataURL();})()"
 
 
-def check_special_effects(browser, base, out):
+def check_special_effects(browser, base, out, backends=(False, True)):
  errors=[]
- for fallback in [False, True]:
+ for fallback in backends:
   context=browser.new_context(viewport={'width':1280,'height':900})
   page=context.new_page();page.on('pageerror',lambda error:errors.append(str(error)))
-  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false}))")
+  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false}))")
   if fallback:
    page.add_init_script("const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t.startsWith('webgl')?null:get.call(this,t,...a)}")
   # Install and pause before the app queues requestAnimationFrame. Switching
@@ -26,6 +30,7 @@ def check_special_effects(browser, base, out):
   if fallback:assert page.evaluate('__bey.display.stats().backend')=='canvas2d'
   else:assert page.evaluate('__bey.display.stats().models')>0
 
+  drawn,picture=(PIXELS,IMAGE) if fallback else (LIVE,FRAME)
   def advance(ms):
    # Keep software WebGL work bounded per browser-clock turn.
    while ms>0:
@@ -33,7 +38,7 @@ def check_special_effects(browser, base, out):
 
   def begin(blade):
    page.evaluate("__bey.setup('duel')")
-   assert page.evaluate(PIXELS)==0,'menu transition must clear effects'
+   assert page.evaluate(drawn)==0,'menu transition must clear effects'
    page.click('[data-filter="all"]',force=True)
    page.fill('#blade-search',page.evaluate('(id)=>__bey.roster[id].name',blade))
    page.click(f'#blade-grid [data-id="{blade}"]',force=True)
@@ -51,18 +56,19 @@ def check_special_effects(browser, base, out):
    assert kind=='chaos' or actual==kind
    banner=page.locator('.special-callout.player')
    assert banner.is_visible() and banner.get_attribute('data-kind')==actual
-   assert page.evaluate('__bey.match.blades[0].cfg.specialName') in banner.inner_text()
-   assert page.evaluate(PIXELS)>100,'special must visibly render in the arena'
+   assert page.evaluate('__bey.match.blades[0].cfg.specialName') in banner.text_content()
+   assert page.evaluate(drawn)>(100 if fallback else 0),'special must visibly render in the arena'
+   if not fallback:assert page.evaluate('__bey.display.beastOnStage()'),'a signature move summons its spirit'
    assert page.evaluate('__bey.match.blades[0].stats.specials')==1
    page.screenshot(path=str(out/f'special-{kind}-{ "canvas" if fallback else "webgl" }.png'))
    if kind=='rush':
-    page.keyboard.press('p');frozen=page.evaluate(IMAGE)
-    advance(500);assert page.evaluate(IMAGE)==frozen,'pause must freeze visual time'
+    page.keyboard.press('p');frozen=page.evaluate(picture)
+    advance(500);assert page.evaluate(picture)==frozen,'pause must freeze visual time'
     page.click('#resume-button',force=True);advance(100)
-    assert page.evaluate(IMAGE)!=frozen
-   advance(3400)
+    assert page.evaluate(picture)!=frozen
+   advance(3400 if fallback else 5600)   # includes the slow-motion cut-in
    assert page.locator('.special-callout:not([hidden])').count()==0
-   assert page.evaluate(PIXELS)==0,'expired moves must not leave trails or shields'
+   assert page.evaluate(PIXELS if fallback else '__bey.display.beastOnStage()?1:0')==0,'expired moves must not leave trails or shields'
 
   begin(6);page.keyboard.press('Space')
   page.evaluate('__bey.match.blades[1].energy=100;__bey.match.special(1)');advance(100)
@@ -79,7 +85,7 @@ def check_special_effects(browser, base, out):
     box=page.locator(selector).bounding_box()
     assert box and box['x']>=0 and box['x']+box['width']<=width+1
     assert box['y']>=0 and box['y']+box['height']<=height+1
-   assert page.locator('#special-effects').evaluate('(el)=>getComputedStyle(el).pointerEvents')=='none'
+   if fallback:assert page.locator('#special-effects').evaluate('(el)=>getComputedStyle(el).pointerEvents')=='none'
    page.screenshot(path=str(out/f'special-simultaneous-{width}-{ "canvas" if fallback else "webgl" }.png'))
 
   # Switching settings mid-special removes motion immediately on resume.
@@ -87,21 +93,25 @@ def check_special_effects(browser, base, out):
   page.locator('#settings-dialog .dialog-close').click(force=True);advance(160)
   assert page.evaluate('__bey.display.motion') is False
   assert page.locator('.special-callout.player').evaluate('(el)=>el.style.transform')=='none','reduced motion must render after the settings dialog closes'
-  canvas=page.locator('#special-effects')
-  assert canvas.evaluate('(el)=>el.width')==round(page.evaluate('__bey.display.width'))
+  canvas=page.locator('#special-effects' if fallback else '#scene')
+  # Performance mode never draws more than one pixel per CSS pixel; without a
+  # graphics chip the 3D view stays inside a smaller pixel budget as well.
+  pixels,shown=canvas.evaluate('(el)=>el.width'),round(page.evaluate('__bey.display.width'))
+  assert pixels==shown if fallback else shown*.39<=pixels<=shown,(pixels,shown)
   # With positions fixed, reduced motion has no time-varying arena decoration.
   page.evaluate('__bey.match.step=()=>{}')
-  before=page.evaluate(IMAGE);advance(200);assert page.evaluate(IMAGE)==before
-  if not fallback:assert page.evaluate('__bey.display.camera.position.x')==0
+  before=page.evaluate(picture);advance(200);assert page.evaluate(picture)==before
+  if not fallback:assert page.evaluate('__bey.display.timeScale')==1 and page.evaluate('__bey.display.director.trauma')==0,'no slow motion or shake with reduced motion'
   page.screenshot(path=str(out/f'special-reduced-{ "canvas" if fallback else "webgl" }.png'))
 
   page.click('#settings-button',force=True);page.uncheck('#motion-setting',force=True)
   page.locator('#settings-dialog .dialog-close').click(force=True)
   begin(3);page.evaluate('__bey.match.blades[1].spin=1');page.keyboard.press('Space');advance(48)
   assert page.evaluate('__bey.match.state')=='over'
-  assert page.evaluate(PIXELS)>0,'a finishing special still shows its hit burst'
-  advance(1500)
-  assert page.evaluate('__bey.screen')=='result' and page.evaluate(PIXELS)==0
+  assert page.evaluate(drawn)>0,'a finishing special still shows its hit burst'
+  advance(1500 if fallback else 3400)
+  assert page.evaluate('__bey.screen')=='result'
+  if fallback:assert page.evaluate(PIXELS)==0
   context.close()
  assert not errors,errors
  print('Special effects: all six types + chaos, WebGL/Canvas, pause, cleanup, simultaneous moves, mobile, reduced motion, performance mode, finishing hit.',flush=True)

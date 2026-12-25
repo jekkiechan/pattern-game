@@ -39,7 +39,8 @@ current player experience, controls and detailed validation results.
   hit or blocked, and why a round ended. Keep tutorials, descriptions, keyboard
   hints and touch controls aligned with the mechanics.
 - Preserve the coherent sports-league identity, detailed blades and shared
-  ink/ivory/brass typography system. Give blades, rivals, worlds and specials
+  ink/ivory/brass typography system. Beybattle's match look (navy, cyan, gold and
+  Barlow Condensed) is the deliberate exception; see its guide. Give blades, rivals, worlds and specials
   distinct identities within that direction.
 - Complete the player flow: entry, selection, learning, play, results, retry/replay
   and saved progress. Story work needs meaningful callbacks and a complete ending.

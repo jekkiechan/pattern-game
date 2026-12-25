@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Match,STEP} from '../src/beybattle/engine.js';
+import {Match,STEP,LOCK_TIME,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
 import {ROSTER,ARENAS} from '../src/beybattle/roster.js';
 import './progression.mjs';
 import './tactics.mjs';
@@ -78,3 +78,39 @@ console.log('Engine checks passed: cooldowns, 33 specials, 6 arenas, determinist
  assert.notEqual(chaos.blades[0].specialType,'chaos','effects use the resolved wild-card move');
 }
 console.log('Special effect cues passed: actual rush hits, blocked wave/drain, reflected counters and resolved chaos.');
+
+// Spin clash: a head-on charge locks both blades; pressing faster wins it.
+{
+ const charge=options=>{const m=new Match(0,1,options);m.launch();m.time=6;m.lockCD=0;const [a,b]=m.blades;Object.assign(a,{x:-.7,z:0,vx:6,vz:0,guard:0});Object.assign(b,{x:.7,z:0,vx:-6,vz:0,guard:0,decision:99});m.events=[];m.step();return m;};
+ const m=charge({difficulty:'rookie'});assert(m.lock,'a head-on charge starts a clash');assert.equal(m.events.filter(e=>e.type==='lock').length,1);
+ assert(!m.dash(0)&&!m.guard(0)&&!m.special(0),'battle moves wait until the clash ends');
+ const spin=m.blades[1].spin,energy=m.blades[0].energy;for(let i=0;i<20;i++)assert(m.mash(0));
+ run(m,LOCK_TIME+.05);assert.equal(m.lock,null);const end=m.events.find(e=>e.type==='lock-end');assert.equal(end.winner,0);
+ assert(m.blades[1].spin<spin-7);assert(m.blades[0].energy>energy+15);assert.equal(m.blades[0].stats.locks,1);assert(!m.mash(0),'presses after a clash do nothing');
+ const idle=charge({difficulty:'rookie'}),before=idle.blades[0].spin;run(idle,LOCK_TIME+.05);assert.equal(idle.events.find(e=>e.type==='lock-end').winner,1);assert(idle.blades[0].spin<before-7);
+ const taps=['rookie','challenger','expert','master'].map(difficulty=>{const n=charge({difficulty});run(n,LOCK_TIME-.05);return n.lock.push[1];});
+ assert(taps[0]<taps[1]&&taps[1]<=taps[2]&&taps[2]<taps[3],'rivals press faster by difficulty: '+taps);
+ assert.equal(charge({practice:true}).lock,null,'practice stays on its three lessons');
+ const guarded=new Match(0,1);guarded.launch();guarded.time=6;guarded.lockCD=0;Object.assign(guarded.blades[0],{x:-.7,z:0,vx:6,vz:0});Object.assign(guarded.blades[1],{x:.7,z:0,vx:-6,vz:0,guard:1});guarded.step();assert.equal(guarded.lock,null,'a raised guard prevents the clash');
+ const over=charge();over.blades[1].spin=0;over.step();assert.equal(over.state,'over');assert.equal(over.lock,null);
+}
+// Over finish: only a weak, knocked blade leaves, and only through a gate.
+{
+ const shove=(change={},options={},gate=GATES[1])=>{const m=new Match(0,1,options);m.launch();m.time=options.late?33:6;const b=m.blades[1],r=m.radius-.7;m.blades[0].x=m.blades[0].z=0;Object.assign(b,{x:Math.cos(gate)*r,z:Math.sin(gate)*r,vx:Math.cos(gate)*9,vz:Math.sin(gate)*9,spin:GATE_SPIN-2,thrown:.5,decision:99},change);m.events=[];run(m,.08);return m;};
+ for(const gate of GATES){const m=shove({},{},gate);assert.equal(m.state,'over');assert.equal(m.winner,0);assert.equal(m.finishKind,'over');assert.equal(m.reason,'Over finish');assert.deepEqual([m.events.at(-1).loser,m.events.at(-1).kind],[1,'over']);}
+ assert.equal(shove({spin:GATE_SPIN+5}).state,'playing','a healthy blade rebounds');
+ assert.equal(shove({guard:1}).state,'playing','guarding holds the edge');
+ assert.equal(shove({thrown:0}).state,'playing','steering near a gate is safe unless knocked');
+ assert.equal(shove({},{},0).state,'playing','the solid rim holds');
+ assert.equal(shove({},{practice:true}).state,'playing');assert.equal(shove({},{late:true}).state,'playing','the closing ring has no gates');
+}
+// Finish kinds explain how the round ended.
+{
+ const end=change=>{const m=fresh();change(m);m.step();return [m.finishKind,m.winner];};
+ assert.deepEqual(end(m=>{m.blades[1].spin=0;}),['spin',0]);
+ assert.deepEqual(end(m=>{m.blades[1].spin=1;m.blades[0].rush=.4;m.damage(1,20,0);}),['burst',0]);
+ assert.deepEqual(end(m=>{m.time=50;m.blades[0].spin=40;m.blades[1].spin=60;}),['time',1]);
+ const m=fresh();m.blades[0].x=-.5;m.blades[1].x=.5;m.blades[0].z=m.blades[1].z=0;m.blades[0].vx=4;m.blades[1].vx=-1;m.blades[0].vz=m.blades[1].vz=0;const spins=m.blades.map(b=>b.spin);m.events=[];m.step();
+ const clash=m.events.find(e=>e.type==='clash');assert(clash.taken.every((n,i)=>n>0&&n<=spins[i]-m.blades[i].spin+1e-9),'hit numbers report real spin lost');
+}
+console.log('Clash, gate and finish checks passed: tap race, difficulty order, guarded entry, three gates, safe rims, four finish kinds, honest hit numbers.');

@@ -31,6 +31,7 @@ def login(page,username,password=PASSWORD):
 def league_win(page):
  page.click('#play-league');page.click('[data-tier="0"]');page.click('#start-match')
  for round in range(2):
+  page.evaluate("()=>{const b=document.getElementById('skip-intro');if(b?.offsetParent)b.click();}")
   page.click('#auto-launch');page.evaluate('const m=__bey.match;m.blades[1].spin=0;m.step()');page.wait_for_function('__bey.screen==="result"')
   if round==0:page.click('#result-next')
  page.click('.result-links .back-home');page.wait_for_function('__bey.screen==="home"')
