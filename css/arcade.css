@@ -1,69 +1,239 @@
+/* Pattern Arcade front page: two games fill the first screen, THE PATTERN stars in the big one.
+   Touch first. Everything moves by itself; hover only adds to it. */
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--premium-bg); color: var(--premium-text); font-family: var(--font-ui); }
-a { color: inherit; }
-header { min-height: 86px; border-bottom: 1px solid var(--premium-line); display: flex; align-items: center; justify-content: space-between; padding: 0 6vw; }
-.brand { display: flex; align-items: center; gap: 13px; font-size: 13px; letter-spacing: .16em; font-weight: 600; text-decoration: none; }
-.brand b { display: grid; place-items: center; width: 35px; height: 40px; border: 1px solid var(--premium-gold); color: var(--premium-gold); font: 500 28px var(--font-display); }
-.brand span { font-size: 10px; color: var(--premium-muted); letter-spacing: .2em; }
-.guide { text-decoration: none; font-size: 12px; color: var(--premium-gold); padding: 13px 0 13px 20px; }
-.guide:hover { color: var(--premium-text); }
-main { max-width: 1280px; margin: auto; padding: 55px 40px 24px; }
-.eyebrow { color: var(--premium-gold); font-size: 10px; font-weight: 600; letter-spacing: .2em; }
-h1 { font: 400 clamp(42px, 5.5vw, 70px)/1.12 var(--font-display); letter-spacing: -.045em; margin: 24px 0; }
-h1 em { color: var(--premium-gold); font-style: normal; }
-.intro { position: relative; }
-.intro > p:last-child { position: absolute; right: 0; bottom: 7px; color: var(--premium-muted); font-size: 14px; }
-.games { display: grid; grid-template-columns: 1.18fr 1fr; gap: 24px; margin-top: 38px; }
-.game { border: 1px solid var(--premium-line); border-radius: 3px; overflow: hidden; text-decoration: none; position: relative; min-height: 530px; background: radial-gradient(ellipse at 68% 27%, #394248 0%, #18262c 48%, #111e23 80%); transition: border-color .2s, box-shadow .2s; display: flex; flex-direction: column; }
-.game::after { content: ''; position: absolute; inset: 7px; border: 1px solid #cbb58915; pointer-events: none; }
-.game:hover { border-color: var(--premium-gold); box-shadow: 0 14px 45px #0003; }
-.game-top { display: flex; justify-content: space-between; align-items: center; padding: 25px; position: relative; z-index: 1; font-size: 10px; color: #b5c0be; letter-spacing: .1em; }
-.tag { color: var(--premium-gold); border-bottom: 1px solid #cbb58970; padding: 5px 0 8px; font-weight: 500; letter-spacing: .14em; }
-.battle > img { position: absolute; width: 420px; max-width: 90%; height: auto; right: -15px; top: 35px; opacity: .95; }
-.game-copy { padding: 32px; position: relative; z-index: 1; margin-top: auto; background: linear-gradient(0deg, #111e23 72%, #111e2300); }
-.meta { font-size: 10px; letter-spacing: .08em; color: #b1b8b4; }
-.meta i, .bottom i { font-style: normal; color: #807e70; padding: 0 7px; }
-h2 { font: 500 38px/1.25 var(--font-display); letter-spacing: -.035em; margin: 13px 0; }
-.game-copy p { color: #b7c2c0; font-size: 13px; line-height: 1.8; margin: 10px 0 26px; }
-.play { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; border-top: 1px solid var(--premium-line); padding-top: 18px; color: var(--premium-text); }
-.play b { font-size: 22px; color: var(--premium-gold); transition: transform .2s; }
-.game:hover .play b { transform: translateX(5px); }
-.climb { background: radial-gradient(ellipse at 50% 28%, #314944, #16282b 65%); }
-.climb .game-copy { background: linear-gradient(0deg, #142428 72%, #14242800); }
-.climb .tag { color: #b6d1bd; border-color: #b6d1bd70; }
-.climb-art { height: 245px; position: relative; overflow: hidden; }
-.climb-art img { position: absolute; width: 155px; height: 155px; left: 40%; top: 5px; transform: rotate(-18deg); filter: drop-shadow(0 16px 17px #0004); }
-.platform { position: absolute; height: 10px; width: 100px; background: #647c7c; border-top: 3px solid #b9d2c7; border-radius: 2px; box-shadow: 0 6px 0 #233b3a; }
-.p1 { left: 18%; top: 170px; }.p2 { left: 58%; top: 105px; width: 90px; background: #697481; border-color: #c2cad4; }.p3 { left: 13%; top: 30px; width: 80px; }.p4 { right: -8px; top: 0; background: #938457; border-color: var(--premium-gold); }
-.star { position: absolute; color: var(--premium-gold); font-size: 26px; }.s1 { left: 25%; top: 125px; }.s2 { right: 24%; top: 60px; }.s3 { left: 19%; top: -15px; }
-.orbit { position: absolute; border: 1px solid #cbb58925; width: 370px; height: 370px; border-radius: 50%; top: -100px; left: 12%; }
-.bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 26px; color: var(--premium-muted); font-size: 12px; }.bottom span { font-size: 9px; letter-spacing: .1em; }
-:focus-visible { outline: 2px solid var(--premium-gold); outline-offset: 5px; }
-@media (max-width: 900px) { .intro > p:last-child { position: static; margin-top: 22px; }.games { gap: 18px; }.game-copy { padding: 26px; }.game { min-height: 520px; } }
-@media (max-width: 760px) {
-  header { min-height: 70px; padding: 0 22px; }.brand { font-size: 11px; letter-spacing: .1em; gap: 9px; }.brand span { display: none; }.brand b { width: 30px; height: 34px; font-size: 24px; }.guide { font-size: 11px; }
-  main { padding: 34px 22px 22px; }h1 { font-size: clamp(36px, 8.5vw, 58px); margin: 22px 0; }.eyebrow { font-size: 9px; letter-spacing: .13em; }.intro > p:last-child { font-size: 12px; }
-  .games { grid-template-columns: 1fr; margin-top: 30px; gap: 22px; }.game { min-height: 485px; }.battle > img { width: 360px; right: -25px; top: 45px; }.game-copy { padding: 26px; }h2 { font-size: 34px; }.game-copy p { font-size: 12px; }.meta { font-size: 9px; }.game-top { padding: 23px; font-size: 9px; }.climb-art { height: 230px; }.climb { min-height: 475px; }
-  .bottom { display: block; line-height: 2; }.bottom span { font-size: 8px; letter-spacing: .06em; }
-}
-@media (prefers-reduced-motion: reduce) { .game, .play b { transition: none; }.game:hover .play b { transform: none; } }
-.arcade-nav{display:flex;align-items:center;gap:24px}
-.arcade-welcome{display:grid;grid-template-columns:1.3fr 1fr;gap:70px;align-items:center;padding-bottom:30px}
-.arcade-welcome h1{font-size:clamp(42px,5.5vw,70px);margin:22px 0}
-#welcome-copy{font-size:15px;color:var(--premium-muted);line-height:1.8;max-width:470px}
-.welcome-actions{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0 0}
-.arcade-primary,.arcade-secondary{display:inline-flex;align-items:center;justify-content:center;gap:24px;min-height:50px;padding:14px 20px;border:1px solid var(--premium-gold);border-radius:3px;font:600 13px var(--font-ui);text-decoration:none;cursor:pointer}
-.arcade-primary{background:#e6dab6;color:#142126}.arcade-secondary{background:transparent;color:var(--premium-text);border-color:var(--premium-line)}
-.arcade-text{border:0;background:transparent;color:var(--premium-muted);min-height:44px;padding:8px 0;font:inherit;font-size:12px;cursor:pointer}
-.arcade-text:hover{color:var(--premium-text)}#welcome-guest{margin:10px 0 0}#welcome-trainer{margin-top:24px}#welcome-trainer .arcade-text{display:block;margin-top:8px}
-.welcome-pass{position:relative;border:1px solid var(--premium-line);background:radial-gradient(ellipse at 70% 5%,#43534d60,#142327 70%);padding:34px;min-height:320px;overflow:hidden}
-.welcome-pass>p{font-size:9px;letter-spacing:.18em;color:var(--premium-gold)}.welcome-pass h2{font-size:30px;position:relative;margin:22px 0}.welcome-pass ul{padding:0;list-style:none;color:var(--premium-muted);font-size:13px;line-height:2.2;position:relative}.welcome-pass li::before{content:'✦';margin-right:10px;color:var(--premium-gold)}
-.pass-symbol{position:absolute;right:12px;top:0;font:240px/.9 var(--font-display);color:#cbb5890c}.pass-footer{display:block;border-top:1px solid var(--premium-line);padding-top:20px;margin-top:22px;font-size:9px;letter-spacing:.13em;color:var(--premium-gold)}.pass-footer i{padding:0 12px;font-style:normal}
-.games-heading{font-size:28px;margin:22px 0 0}.games{margin-top:22px}.game-copy .game-progress{min-height:42px;color:var(--premium-gold);font-size:11px;line-height:1.7;margin:14px 0 18px}
-button:disabled{opacity:.6;cursor:wait}
-@media(max-width:900px){.arcade-welcome{gap:30px}.welcome-actions{display:grid}.welcome-pass{padding:26px}.arcade-nav{gap:14px}}
-@media(max-width:760px){.arcade-welcome{grid-template-columns:1fr;gap:26px;padding-bottom:10px}.welcome-pass{min-height:0;padding:22px}.welcome-pass h2{font-size:24px;margin:14px 0}.welcome-pass ul{margin:10px 0}.pass-footer{margin-top:14px;padding-top:14px}.welcome-actions{display:flex}#welcome-copy{font-size:13px}.arcade-primary,.arcade-secondary{font-size:12px;padding-inline:16px}.games-heading{font-size:25px}.arcade-nav .guide{display:none}.game-copy .game-progress{min-height:0}}
-@media(max-width:370px){.welcome-actions{display:grid}.arcade-welcome h1{font-size:40px}.welcome-pass h2{font-size:23px}}
+.arcade { --bar: 60px; --peek: 96px; --cut: 9vw; --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); margin: 0; background: var(--premium-bg); color: var(--premium-text); font: 16px/1.5 var(--font-ui); overflow-x: hidden; }
+.arcade h1, .arcade h2, .arcade p, .arcade ul { margin: 0; }
+.arcade a { color: inherit; text-decoration: none; }
+.arcade h2, .arcade h1 { font: italic 800 1em/.9 var(--font-display); text-transform: uppercase; letter-spacing: -.005em; }
+.arcade :focus-visible { outline: 3px solid var(--premium-gold); outline-offset: 4px; }
+.arcade main { display: block; }
 
-.guest-progress-invite{border-left:2px solid var(--premium-gold);padding:8px 16px;margin-top:16px}.guest-progress-invite p{font-size:12px;color:var(--premium-muted);margin:0}
-.trainer-active .welcome-pass{display:none}.trainer-active .arcade-welcome{grid-template-columns:1fr;gap:0;padding-bottom:0}.trainer-active .arcade-welcome h1{font-size:clamp(36px,4vw,58px);overflow-wrap:anywhere}
+/* --- top bar ------------------------------------------------------------- */
+.arcade-bar { height: calc(var(--bar) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) calc(18px + var(--safe-r)) 0 calc(18px + var(--safe-l)); display: flex; align-items: center; justify-content: space-between; gap: 14px; background: linear-gradient(90deg, #0a1228, #070b16 60%, #1a1030); position: relative; z-index: 3; }
+.brand { display: flex; align-items: center; gap: 10px; min-height: 48px; font: italic 800 28px/1 var(--font-display); white-space: nowrap; }
+.brand img { width: 42px; height: 42px; filter: drop-shadow(0 0 10px #9b7bff88); }
+.brand b { font-weight: 800; color: var(--premium-gold); }
+.arcade-nav { display: flex; align-items: center; gap: 10px; }
+.guide { display: grid; place-items: center; min-height: 48px; padding: 0 14px; font: italic 800 20px/1 var(--font-display); text-transform: uppercase; color: var(--you); }
+.guide:active { color: #fff; }
+
+/* --- the big chunky button every game shares ----------------------------- */
+.play, .arcade-primary { --face: linear-gradient(180deg, #ffe982, #ffbe2e); --edge: #a86508; --ink: #1d1402; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .3em; min-height: 56px; padding: .18em .7em .24em; font: italic 800 34px/1 var(--font-display); text-transform: uppercase; color: var(--ink); background: var(--face); border: 0; border-radius: 10px 4px; box-shadow: inset 0 2px 0 #ffffffb0, 0 5px 0 var(--edge), 0 12px 26px #0007; overflow: hidden; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.play::after { content: ''; width: .72em; height: .72em; background: currentColor; clip-path: polygon(12% 0, 100% 50%, 12% 100%); }
+.play::before { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 26%; background: linear-gradient(90deg, #fff0, #fffc, #fff0); transform: skewX(-20deg) translateX(-200%); animation: glint 4.2s 1.6s infinite; }
+.game:active .play, .howto:active .play, .arcade-primary:active { transform: translateY(4px); box-shadow: inset 0 2px 0 #ffffffb0, 0 1px 0 var(--edge), 0 4px 10px #0007; }
+@keyframes glint { 0% { transform: skewX(-20deg) translateX(-200%); } 22%, 100% { transform: skewX(-20deg) translateX(720%); } }
+
+/* --- the stage: two worlds, one slanted seam of light --------------------- */
+.stage { position: relative; isolation: isolate; overflow: hidden; }
+.games-heading { position: absolute; z-index: 4; left: calc(18px + var(--safe-l)); top: 14px; padding: 7px 18px 8px 14px; font-size: 22px !important; color: #06101f; background: var(--you); clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%); outline: 0; animation: slide-in .5s .1s both cubic-bezier(.2, 1.2, .3, 1); }
+.games-heading:focus-visible { background: #fff; }
+.games { position: relative; height: calc(100vh - var(--bar) - var(--peek)); height: calc(100svh - var(--bar) - var(--peek)); min-height: 520px; max-height: 1080px; display: grid; background: linear-gradient(115deg, #4cc4ff, #fff 45%, #ffd24a 60%, #ff7ab0); }
+.game { position: relative; display: block; overflow: hidden; min-width: 0; min-height: 0; container-type: size; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.game > .scene { position: absolute; inset: 0; pointer-events: none; }
+.scene > * { position: absolute; }
+.scene img { display: block; -webkit-user-drag: none; }
+.arena, .dawn { inset: -2%; width: 104%; height: 104%; object-fit: cover; }
+.game-copy { position: absolute; z-index: 3; inset: auto 0 0; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 16px; padding: 90px calc(20px + var(--safe-r)) 20px calc(20px + var(--safe-l)); }
+.battle .game-copy { background: linear-gradient(0deg, #050a1cf2 8%, #050a1cb0 48%, #050a1c00); }
+.climb .game-copy { padding-left: calc(20px + var(--slant, 0px) + var(--safe-l)); background: linear-gradient(0deg, #2c1259f0 6%, #3c1a70a8 48%, #3c1a7000); }
+.game h2 { grid-column: 1 / -1; font-size: clamp(56px, 13vw, 132px); font-size: clamp(50px, min(17.5cqi, 29cqb), 190px); line-height: .8; color: #fff; -webkit-text-stroke: .055em #0a1433; paint-order: stroke fill; text-shadow: 0 .045em 0 #0a1433, 0 .1em .3em #000a; transform-origin: 0 100%; animation: slam .55s .12s both cubic-bezier(.2, 1.3, .3, 1); }
+.climb h2 { -webkit-text-stroke-color: #4a1a7c; text-shadow: 0 .045em 0 #4a1a7c, 0 .1em .3em #2c0a55aa; animation-delay: .2s; }
+.tagline { font: 600 clamp(19px, 2.4cqi + 8px, 32px)/1.1 var(--font-display); letter-spacing: .01em; color: #dcebff; }
+.climb .tagline { color: #ffeef4; }
+.game-progress { grid-column: 1; }
+.game .play { grid-column: 2; grid-row: 2 / span 2; font-size: clamp(34px, min(8cqi, 13cqb), 60px); min-width: 3.5em; }
+.climb .play { --face: linear-gradient(180deg, #d4fff3, #2fe6b0); --edge: #08795e; --ink: #04281f; }
+
+/* Beybattle: stadium, spirit, and the blade itself */
+.arena { animation: push-in 1.1s both cubic-bezier(.2, .8, .3, 1); }
+.battle .scene::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 56% 42%, #050a1c00 30%, #050a1c80 78%); }
+.beam { width: 34%; height: 130%; top: -18%; left: 50%; background: linear-gradient(180deg, #bfe6ff66, #8fd0ff14 60%, #8fd0ff00); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); transform-origin: 50% 0; animation: sweep 7s infinite alternate ease-in-out; }
+.b1 { left: 2%; --a: -26deg; --b: 8deg; }.b2 { left: 66%; --a: 24deg; --b: -10deg; animation-duration: 9s; background: linear-gradient(180deg, #ffd9a066, #ffb86014 60%, #ffb86000); }.b3 { left: 34%; --a: -12deg; --b: 16deg; animation-duration: 11s; background: linear-gradient(180deg, #c9a8ff60, #a06bff12 60%, #a06bff00); }
+@keyframes sweep { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+.hero-blade { --size: 62vmin; width: var(--size); left: 63%; top: 55%; margin: calc(var(--size) * -.41) 0 0 calc(var(--size) * -.5); animation: drop .7s both cubic-bezier(.3, 1.35, .4, 1); }
+.hero-blade > img { width: 100%; height: auto; }
+.hero-blade > canvas { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; }
+.spirit { --size: 70vmin; width: var(--size); height: auto; left: 41%; top: 29%; margin: calc(var(--size) * -.5) 0 0 calc(var(--size) * -.5); opacity: .92; animation: float 6s infinite alternate ease-in-out; }
+@supports (width: 1cqb) { .hero-blade { --size: min(58cqi, 74cqb); }.spirit { --size: min(96cqi, 116cqb); } }
+.flare { width: 100%; height: 100%; left: -9%; top: -21%; background: radial-gradient(circle, #ffe9a8b0, #b07bff55 32%, #b07bff00 66%); opacity: .35; transition: opacity .5s; }
+.surge .flare { opacity: .95; transition-duration: .1s; }
+.nameplate { position: absolute; z-index: 3; right: calc(18px + var(--safe-r)); top: 14px; display: grid; justify-items: end; gap: 3px; animation: slide-out .5s .35s both cubic-bezier(.2, 1.2, .3, 1); }
+.nameplate small, .legend-name small { font: italic 800 16px/1 var(--font-display); text-transform: uppercase; padding: 5px 11px 6px; border-radius: 3px; color: #140a2e; background: #ffd24a; background: var(--tier-god); }
+.nameplate b { font: italic 800 clamp(24px, 5.4cqi, 46px)/1 var(--font-display); color: #fff; -webkit-text-stroke: 5px #0a1433; paint-order: stroke fill; }
+
+/* Skybound: the blade hops the route, catches the stars and leaps through the portal */
+.land { width: 30%; height: auto; margin: -3% 0 0 -15%; filter: drop-shadow(0 10px 10px #5a1c6a55); }
+.l1 { left: 25%; top: 62%; }.l2 { left: 57%; top: 50%; }.l3 { left: 82%; top: 35%; animation: drift 3.4s infinite alternate ease-in-out; }
+.gate { width: 34%; height: auto; left: 27%; top: 9%; }
+.star { width: 9%; height: auto; margin: -4.5% 0 0 -4.5%; animation: twinkle 1.6s infinite alternate ease-in-out; }
+.s1 { left: 41%; top: 40%; }.s2 { left: 71%; top: 24%; animation-delay: -.5s; }.s3 { left: 60%; top: 12%; animation-delay: -1s; }
+.hop, .leap { position: absolute; inset: 0; }
+.hop { animation: hop-x 5s infinite linear; }.leap { animation: hop-y 5s infinite; }
+.leap img { position: absolute; width: 17%; height: auto; left: -8.5%; top: -7%; animation: whirl .5s infinite linear; }
+.clouds { left: -8%; bottom: -5%; width: 116%; height: auto; min-height: 34%; object-fit: cover; animation: cloud-drift 14s infinite alternate ease-in-out; }
+/* Wrappers are as big as the scene, so percentages are points on the picture. */
+@keyframes hop-x { 0% { transform: translateX(25%); } 24% { transform: translateX(57%); } 46% { transform: translateX(82%); } 72%, 80% { transform: translateX(43%); } 80.01%, 100% { transform: translateX(25%); } }
+@keyframes hop-y {
+ 0% { transform: translateY(54%); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 12% { transform: translateY(33%); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 24% { transform: translateY(42%); animation-timing-function: cubic-bezier(.2, .7, .5, 1); }
+ 35% { transform: translateY(17%); animation-timing-function: cubic-bezier(.5, 0, .8, .4); } 46% { transform: translateY(27%); animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 60% { transform: translateY(6%); animation-timing-function: cubic-bezier(.5, 0, .8, .5); }
+ 72% { transform: translateY(22%); opacity: 1; } 76%, 80% { transform: translateY(24%) scale(1); opacity: 0; } 80.01% { transform: translateY(-20%); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 100% { transform: translateY(54%); }
+}
+@keyframes whirl { to { transform: rotate(360deg); } }
+@keyframes drift { from { transform: translateX(-14%); } to { transform: translateX(10%); } }
+@keyframes cloud-drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+@keyframes twinkle { from { transform: scale(.88) rotate(-8deg); } to { transform: scale(1.12) rotate(8deg); } }
+@keyframes float { from { transform: translateY(1.6%) scale(.985); } to { transform: translateY(-1.6%) scale(1.015); } }
+@keyframes push-in { from { transform: scale(1.18); } to { transform: none; } }
+@keyframes drop { from { transform: translateY(-70%) scale(1.5); } to { transform: none; } }
+@keyframes slam { from { transform: scale(1.5) translateX(-6%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slide-in { from { transform: translateX(-120%); } to { transform: none; } }
+@keyframes slide-out { from { transform: translateX(120%); } to { transform: none; } }
+
+/* Progress: one bar per tier or stage, one notch per star or medal */
+.rungs { display: flex; align-items: flex-end; gap: 4px; height: 38px; max-width: 330px; margin-top: 4px; }
+.rungs i { flex: 1; height: var(--h); display: flex; flex-direction: column-reverse; gap: 2px; transform: skewX(-8deg); }
+.rungs s { flex: 1; border-radius: 2px; background: #ffffff38; background: color-mix(in srgb, var(--c) 34%, #ffffff14); }
+.rungs s.on { background: var(--c); }
+.rungs i.next s { background: #fff; animation: blink 1s infinite alternate; }
+.rungs i.next s.on { background: var(--c); }
+.rungs i.last s:not(.on) { background: var(--tier-god); opacity: .5; }
+.rungs i.last s.on { background: var(--tier-god); }
+@keyframes blink { from { opacity: 1; } to { opacity: .35; } }
+.goal { display: block; font: 600 clamp(18px, 1.6cqi + 9px, 24px)/1.15 var(--font-display); color: #fff; }
+.goal b { color: var(--premium-gold); font-weight: 600; }.climb .goal b { color: #ffe27a; }
+
+/* --- trainer card -------------------------------------------------------- */
+.arcade-welcome { position: relative; z-index: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'badge text buttons' 'stats stats stats'; align-items: center; gap: 10px 18px; padding: 12px calc(18px + var(--safe-r)) 14px calc(18px + var(--safe-l)); background: linear-gradient(100deg, #16285a, #0e1836 60%, #291a55); }
+.trainer-badge { grid-area: badge; width: 72px; height: 72px; padding: 3px; background: var(--badge, var(--tier-god)); clip-path: polygon(50% 0, 96% 25%, 96% 75%, 50% 100%, 4% 75%, 4% 25%); }
+.trainer-badge img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 6px; background: radial-gradient(circle, #3a4fa8, #131c44 75%); clip-path: inherit; }
+.welcome-text { grid-area: text; min-width: 0; }
+#welcome-heading { font-size: clamp(28px, 4vw, 40px); overflow-wrap: anywhere; }
+#welcome-heading em { font-style: inherit; color: var(--premium-gold); text-transform: none; }
+#welcome-copy { font-size: 15px; line-height: 1.4; color: #d3e0f6; margin-top: 3px; }
+.arcade #trainer-status { font-size: 13px; margin-top: 3px; color: #ffd98a; }
+.welcome-buttons { grid-area: buttons; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.welcome-actions { display: flex; gap: 12px; }
+.arcade-primary, .arcade-secondary { white-space: nowrap; font-size: 22px; min-height: 48px; padding: 6px 20px 8px; }
+.arcade-secondary { font: italic 800 22px/1 var(--font-display); text-transform: uppercase; color: #fff; background: #ffffff1a; border: 2px solid #8fd0ff; border-radius: 10px 4px; cursor: pointer; }
+.arcade-secondary:active { background: #ffffff3a; transform: translateY(2px); }
+.arcade-text { min-height: 48px; padding: 6px 10px; border: 0; background: transparent; color: #d3e0f6; font: 600 15px var(--font-ui); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.arcade-text:active { color: #fff; }
+.arcade button:disabled { opacity: .6; cursor: wait; }
+.guest-progress-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.guest-progress-invite p { font-size: 15px; color: #d3e0f6; }
+.trainer-stats { grid-area: stats; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; list-style: none; }
+.trainer-stats li { position: relative; padding: 7px 14px 13px; background: #050a1c88; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+.trainer-stats b { font: italic 800 32px/1 var(--font-display); color: var(--c); }.trainer-stats span { font: 600 19px/1 var(--font-display); color: #dbe7fb; margin-left: 4px; }
+.trainer-stats i { position: absolute; left: 0; bottom: 0; height: 6px; width: 100%; background: var(--c); transform: scaleX(var(--k)); transform-origin: 0; }
+
+/* --- the top blades ------------------------------------------------------ */
+.legends { padding: 48px calc(18px + var(--safe-r)) 52px calc(18px + var(--safe-l)); background: radial-gradient(ellipse at 20% 0, #3a1f8a66, #3a1f8a00 60%), radial-gradient(ellipse at 90% 60%, #0f5a8a55, #0f5a8a00 60%); }
+.legends > * { max-width: 1320px; margin-inline: auto !important; }
+.legends > h2 { font-size: clamp(46px, 8vw, 84px); }
+.section-line { font: 600 22px/1.2 var(--font-display); color: #c9d8f3; margin-top: 4px !important; }
+.lineup { display: grid; grid-template-columns: 1.24fr repeat(3, minmax(0, 1.08fr)) repeat(3, minmax(0, 1fr)); gap: 12px 6px; margin-top: 22px !important; }
+.legend { position: relative; display: block; overflow: hidden; transition: transform .16s; }
+.legend:active { transform: scale(.97); }
+.legend > img { position: relative; display: block; width: 136%; max-width: none; height: auto; margin: 42px -18% 0; transition: transform .25s; }
+.legend-name { position: relative; display: grid; justify-items: start; gap: 5px; }
+.legend-name b { font: italic 800 23px/.95 var(--font-display); }
+.legend:not(.god) { --lift: 0px; min-height: 300px; padding: 0 12px 16px 16px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 62%, #0b1433), #0b1433 72%); background-color: #1c2c5c; clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.legend:not(.god)::before { content: ''; position: absolute; inset: 0 0 auto; height: 7px; background: var(--c); }
+.legend:not(.god) .legend-name { padding-left: 2px; }
+.legend:not(.god) small { font-size: 15px; padding: 3px 8px 4px; color: #0b0a22; background: var(--c); }
+.unknown { --c: var(--tier-unknown); }.transcendent { --c: var(--tier-transcendent); }.mythical { --c: var(--tier-mythical); }
+/* GOD tier gives off light: a turning halo no other tier has. */
+.god { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; height: clamp(300px, 40vw, 440px); padding: 4px; border-radius: 22px 6px; background: #ffd24a; background: var(--tier-god); }
+.god::before { content: ''; position: absolute; inset: 4px; border-radius: 18px 4px; background: radial-gradient(circle at 34% 50%, #7a55ff, #2b1a78 46%, #0b1030 82%); }
+.legend-art { position: relative; align-self: stretch; }
+.legend-art::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1100px; height: 1100px; margin: -550px 0 0 -550px; background: repeating-conic-gradient(#ffe9a81f 0 8deg, #ffe9a800 8deg 24deg); -webkit-mask: radial-gradient(circle, #000 20%, #0000 62%); mask: radial-gradient(circle, #000 20%, #0000 62%); animation: whirl 40s infinite linear; }
+.legend-art img { position: absolute; width: auto; height: 84%; left: 50%; top: 50%; transform: translate(-50%, -46%); }
+.legend-art .aura { height: 128%; opacity: .5; transform: translate(-50%, -54%); }
+.god .legend-name { gap: 8px; padding: 0 22px 0 6px; }
+.god small { font-size: 22px; }
+.god b { font-size: clamp(44px, 7.6vw, 104px); line-height: .84; color: #ffe27a; background: var(--tier-god); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; padding-right: .08em; }
+.god em { font: 600 clamp(20px, 2.6vw, 30px)/1.1 var(--font-display); color: #efe6ff; }
+
+/* --- picture guide ------------------------------------------------------- */
+.howto { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px 34px; padding: 34px calc(18px + var(--safe-r)) 38px calc(18px + var(--safe-l)); background: linear-gradient(100deg, #0b56a8, #0d2f6e 55%, #3a1f8a); }
+.howto > * { min-width: 0; }
+.reel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.reel > span { position: relative; display: block; overflow: hidden; margin-right: -2.4%; aspect-ratio: 1.18; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); background: #0b1433; }
+.reel img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.reel b { position: absolute; inset: auto 0 0; padding: 40px 10px 10px 9%; font: italic 800 clamp(20px, 3vw, 34px)/1 var(--font-display); text-transform: uppercase; background: linear-gradient(0deg, #04102cf0, #04102c00); }
+.reel i { color: var(--premium-gold); margin-right: .22em; }
+.howto-copy { display: grid; justify-items: center; gap: 14px; }
+.howto-copy > b { font: italic 800 clamp(38px, 5vw, 62px)/.9 var(--font-display); text-transform: uppercase; }
+.howto .play { font-size: 32px; --face: linear-gradient(180deg, #d9f4ff, #4cc4ff); --edge: #0a5d94; --ink: #03192b; }
+.arcade-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; padding: 22px calc(18px + var(--safe-r)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(18px + var(--safe-l)); font-size: 14px; color: var(--premium-muted); }
+
+/* --- stacked: phones and iPads held upright ------------------------------ */
+@media (max-aspect-ratio: 1/1) {
+ .games { grid-template-rows: 1.32fr 1fr; }
+ .battle { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%); }
+ .climb { margin-top: calc(6px - var(--cut)); clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%); }
+ .battle .game-copy { padding-bottom: calc(var(--cut) * .55 + 6px); }.battle .play { margin-bottom: calc(var(--cut) * .42); }.tagline { display: none; }.game .play { grid-row: 2; }
+ .land { width: 22%; margin-left: -11%; }.gate { width: 20%; left: 34%; top: 10%; }.star { width: 6.4%; margin: -3.2% 0 0 -3.2%; }.leap img { width: 13%; left: -6.5%; top: -10%; }
+}
+/* --- side by side: phones on their side, iPads and computers -------------- */
+@media (min-aspect-ratio: 1/1) {
+ .games { grid-template-columns: 1.42fr 1fr; }
+ .arcade { --cut: 8vw; }
+ .battle { clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+ .climb { margin-left: calc(7px - var(--cut)); clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); }
+ .battle .game-copy { padding-right: calc(var(--cut) + 14px); }
+ .nameplate { right: 30px; }.climb { --slant: 2.4vw; }
+}
+@media (min-width: 700px) {
+ .arcade { --bar: 68px; }
+ .brand { font-size: 34px; }.brand img { width: 50px; height: 50px; }
+ .arcade-bar, .arcade-welcome, .legends, .howto, .arcade-foot { padding-left: calc(30px + var(--safe-l)); padding-right: calc(30px + var(--safe-r)); }
+ .game-copy { padding-left: calc(30px + var(--safe-l)); padding-bottom: 28px; }.climb .game-copy { padding-left: calc(30px + var(--slant, 0px)); }.games-heading { left: calc(30px + var(--safe-l)); font-size: 28px !important; top: 20px; }.nameplate { top: 20px; }
+ .rungs { height: 54px; gap: 5px; }
+ .trainer-badge { width: 84px; height: 84px; }
+}
+/* iPads: one row per tier, wide enough for the names. */
+@media (min-width: 700px) and (max-width: 1099px) { .lineup { grid-template-columns: repeat(12, minmax(0, 1fr)); }.legend:not(.god) { grid-column: span 3; }.legend.mythical { grid-column: span 4; }.legend:not(.god) { min-height: 250px; }.legend > img { width: 116%; margin: 26px -8% 0; }.mythical > img { width: 84%; margin: 18px 8% 0; } }
+/* iPad upright: tall posters, bigger type, the trainer card stays in view. */
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) { .arcade { --peek: 122px; --cut: 11vw; }.hero-blade { left: 67%; top: 45%; }.spirit { left: 36%; } }
+@media (min-width: 1100px) { .arcade-welcome { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: 'badge text stats buttons'; column-gap: 26px; }.trainer-stats { grid-template-columns: repeat(3, 128px); }.trainer-stats span { display: block; margin: 2px 0 0; } }
+@media (min-width: 1100px) and (min-height: 760px) { .arcade { --peek: 122px; }.play::after { margin-left: .1em; }.legend-name b { font-size: 27px; }.god b { font-size: clamp(44px, 7.6vw, 104px); }.legend:not(.god) { min-height: 330px; } }
+@media (max-width: 699px) {
+ .brand { font-size: 26px; gap: 8px; }.brand b { display: none; }.brand img { width: 38px; height: 38px; }.guide { white-space: nowrap; padding: 0 8px; }
+ .arcade { --bar: 54px; --peek: 40px; }.arcade-bar { padding-left: calc(14px + var(--safe-l)); padding-right: calc(14px + var(--safe-r)); }
+ .games-heading { top: 10px; font-size: 19px !important; left: 0; padding-left: 14px; }.nameplate { top: 10px; right: 14px; }.nameplate small { font-size: 14px; padding: 3px 8px 4px; }
+ .game-copy, .climb .game-copy { padding: 50px 14px 14px; gap: 2px 12px; }.hero-blade { left: 68%; top: 41%; }.spirit { left: 36%; top: 30%; }
+ .arcade-welcome { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'badge text' 'stats stats' 'buttons buttons'; padding-block: 16px 20px; }.welcome-buttons { align-items: stretch; }.welcome-actions, .welcome-actions > *, #welcome-trainer, #welcome-trainer > *, .guest-progress-invite, .guest-progress-invite > button { flex: 1; width: 100%; }#welcome-guest { width: 100%; text-align: center; }.welcome-buttons > div { width: 100%; }
+ .trainer-stats { gap: 6px; }.trainer-stats li { padding: 6px 8px 12px 10px; }.trainer-stats b { font-size: 27px; }.trainer-stats span { font-size: 16px; display: block; margin: 2px 0 0; }
+ /* The ladder becomes a swipe row that peeks, so it is clear there is more. */
+ .lineup { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; margin-inline: calc(-14px - var(--safe-l)) calc(-14px - var(--safe-r)) !important; padding: 0 14px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }.lineup::-webkit-scrollbar { display: none; }
+ .legends { padding: 38px 14px 40px; }.legend { flex: 0 0 142px; scroll-snap-align: center; }.legend:not(.god) { min-height: 282px; }
+ .god { flex-basis: 236px; height: auto; min-height: 282px; grid-template-columns: 1fr; grid-template-rows: 1fr auto; }.legend-art img { width: 86%; height: auto; }.legend-art .aura { width: 128%; height: auto; }.god .legend-name { padding: 0 12px 12px 14px; gap: 5px; }.god b { font-size: 42px; }.god small { font-size: 17px; }.god em { font-size: 19px; }
+ .howto { grid-template-columns: 1fr; padding: 26px 14px 32px; }.reel { margin-inline: -6px; }.howto-copy { grid-template-columns: 1fr auto; align-items: center; width: 100%; justify-items: start; }.howto-copy > b { font-size: 36px; }.howto .play { font-size: 28px; }
+ .arcade-foot { padding-inline: 14px; }
+}
+@media (min-width: 480px) { .brand b { display: inline !important; } }
+@media (max-width: 379px) { .legend { flex-basis: 132px; } }
+/* Phone on its side: short and wide, so only the essentials stay on the posters. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+ .arcade { --bar: 50px; --peek: 12px; }.games { min-height: 250px; }.brand { font-size: 24px; min-height: 48px; }.brand img { width: 34px; height: 34px; }
+ .games-heading { top: 8px; font-size: 18px !important; padding: 4px 16px 5px 12px; }.nameplate { top: 8px; }.nameplate small { font-size: 14px; padding: 3px 8px 4px; }
+ .game .tagline { display: none; }.game .play { grid-row: 2; }.game-copy { padding-bottom: 14px; padding-top: 60px; }.rungs { height: 28px; max-width: 220px; }.game .play { font-size: 32px; min-width: 3em; min-height: 50px; }
+}
+@media (min-width: 1400px) { .howto, .arcade-welcome { padding-inline: max(30px, calc((100vw - 1320px) / 2)); } }
+
+/* --- hover adds, never hides --------------------------------------------- */
+@media (hover: hover) {
+ .guide:hover, .arcade-text:hover { color: #fff; }.arcade-secondary:hover { background: #ffffff30; }
+ .game:hover .play, .howto:hover .play { transform: translateY(-3px); box-shadow: inset 0 2px 0 #ffffffb0, 0 8px 0 var(--edge), 0 18px 30px #0008; }
+ .game .scene { transition: transform .5s cubic-bezier(.2, .8, .3, 1); }.game:hover .scene { transform: scale(1.035); }
+ .legend:hover { transform: translateY(-6px); }.legend:hover > img { transform: scale(1.1) rotate(8deg); }.howto:hover .reel img { transform: scale(1.06); }
+}
+
+/* --- asleep offscreen; still for reduced motion --------------------------- */
+.asleep *, .asleep *::before, .asleep *::after { animation-play-state: paused !important; }
+.still *, .still *::before, .still *::after { animation: none !important; transition: none !important; }
+.still .hop { transform: translateX(43%); }.still .leap { transform: translateY(26%); }.still .leap img { transform: rotate(20deg); }.still .beam { transform: rotate(var(--a)); }
+.still .play::before { display: none; }.still #hero-spin { display: none; }.still .flare { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .arcade *, .arcade *::before, .arcade *::after { animation: none !important; transition: none !important; } }
