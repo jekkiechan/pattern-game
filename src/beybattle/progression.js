@@ -30,4 +30,4 @@ export function awardTier(league,index,stats,won){
  next.medals[index]=Math.max(next.medals[index],stars);
  return {league:next,stars,improved,goals};
 }
-export function addStats(total,stats){for(const key of ['hits','guards','dashes','specials','damage','perfects','counters','rushHits','rails','cleanLaunches'])total[key]=(total[key]||0)+(stats[key]||0);return total;}
+export function addStats(total,stats){for(const key of ['hits','guards','dashes','specials','damage','perfects','counters','rushHits','rails','cleanLaunches','locks'])total[key]=(total[key]||0)+(stats[key]||0);return total;}

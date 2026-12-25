@@ -431,10 +431,10 @@ export const ROSTER = [
 ];
 
 export const ROLES = {
- attack:{label:'Attack', color:'#ff8c65', tip:'Close the gap. Dash into your rival when their guard is down.', stats:[5,2,3], power:1.10, resistance:1.04, decay:1.30, speed:5.5},
- defense:{label:'Defense', color:'#8bbcff', tip:'Read the orange warning. Guard the rush, then hit back.', stats:[2,5,3], power:.95, resistance:.91, decay:1.45, speed:5.5},
- stamina:{label:'Stamina', color:'#7cdec4', tip:'Keep your distance. Save your dash to escape big attacks.', stats:[2,3,5], power:.94, resistance:1.00, decay:.95, speed:5.5},
- balance:{label:'Balance', color:'#d4b0ff', tip:'Mix attacks and defense. Save your special for the right moment.', stats:[3,4,3], power:1.00, resistance:.98, decay:1.20, speed:5.5}
+ attack:{label:'Attack', color:'#ff8c65', tip:'Close the gap. Dash into your rival when their guard is down.', stats:[5,2,3], power:1.10, resistance:1.02, decay:1.26, speed:5.5, ride:3.9},
+ defense:{label:'Defense', color:'#8bbcff', tip:'Read the orange warning. Guard the rush, then hit back.', stats:[2,5,3], power:.97, resistance:.87, decay:1.36, speed:5.5, ride:3.0},
+ stamina:{label:'Stamina', color:'#7cdec4', tip:'Keep your distance. Save your dash to escape big attacks.', stats:[2,3,5], power:.93, resistance:1.03, decay:.99, speed:5.5, ride:2.8},
+ balance:{label:'Balance', color:'#d4b0ff', tip:'Mix attacks and defense. Save your special for the right moment.', stats:[3,4,3], power:1.00, resistance:.98, decay:1.20, speed:5.5, ride:3.4}
 };
 export const SPECIALS = {
  rush:{label:'Power rush',text:'A homing rush that adds 12 spin damage to your next hit. Guard can block it.',duration:1.5},
@@ -468,7 +468,7 @@ ROSTER.forEach((blade,i)=>blade.tier=originalTiers[i]);
 
 // Per-archetype ability budgets are calibrated by mirrored round-robin simulations.
 export const ABILITY_POWER = {
- attack:{drain:.92,rush:1.04,counter:.98}, defense:{guard:.90,counter:1.30}, stamina:{counter:1.20,drain:1.15}, balance:{mend:.85,chaos:.90}
+ attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85,chaos:1}
 };
 export function abilityPower(cfg){return ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
 export function abilityDescription(cfg){

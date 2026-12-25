@@ -1,122 +1,379 @@
+// WebGL display: blade showroom for the menus, and the live 3D battle.
 import * as T from 'three';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {makeBlade,floorTexture,emblem,releaseModelTexture} from './models.js';
-import {ROSTER,ARENAS} from './roster.js';
-const TAU=Math.PI*2;
+import {makeBlade, bladeParts, disposeBlade, setSpinBlur, makeLauncher, disposeLauncher, studioEnvironment, emblem, releaseModelTexture} from './models.js';
+import {createStadium} from './stadium.js';
+import {createBeast} from './beasts.js';
+import {BattleFX} from './vfx.js';
+import {Post} from './post.js';
+import {Director, INTRO} from './camera.js';
+import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
+import {ROSTER, ARENAS} from './roster.js';
+const {lerp, clamp, smoothstep, damp} = T.MathUtils;
+const UP = new T.Vector3(0, 1, 0);
+const TEAM = ['#82caff', '#ff9b75'];
+const BLADE_SCALE = .68;
+const DROP_TIME = .42, DROP_HEIGHT = 1.62;   // launcher to dish
+const BEAST_TIME = 1.9;
+const CACHE = 8;
+
+// Rough capability guess; the frame governor corrects it while playing.
+// Without a graphics chip every pixel costs CPU time: fewer pixels, no multisampling.
+function capability() {
+ const forced = new URLSearchParams(location.search).get('quality'), probe = document.createElement('canvas').getContext('webgl2');
+ const info = probe?.getExtension('WEBGL_debug_renderer_info'), name = info ? probe.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+ probe?.getExtension('WEBGL_lose_context')?.loseContext();
+ if (['0','1','2'].includes(forced)) return {tier:+forced, locked:true};
+ if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return {tier:0, software:true};
+ const touch = matchMedia('(pointer: coarse)').matches, small = Math.min(screen.width, screen.height) < 600;
+ return {tier:touch && small || (navigator.deviceMemory || 8) < 4 ? 1 : 2};
+}
+
 export class Display {
- constructor(canvas,{low=false,motion=true}={}){
-  this.canvas=canvas;this.low=low;this.motion=motion;this.mode='studio';this.models=new Map();this.spin=0;this.events=[];
-  this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance',preserveDrawingBuffer:false});
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio,low?1:1.7));this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.93;
-  this.scene=new T.Scene();const pmrem=new T.PMREMGenerator(this.renderer);const env=new RoomEnvironment();this.env=pmrem.fromScene(env,.04).texture;this.scene.environment=this.env;this.scene.environmentIntensity=.7;env.dispose();pmrem.dispose();
-  this.scene.add(new T.HemisphereLight('#dcecff','#233044',.9));
-  const light=new T.DirectionalLight('#ffffff',2.2);light.position.set(-3,7,5);this.scene.add(light);
-  const rim=new T.DirectionalLight('#80b9ff',1.1);rim.position.set(4,2,-4);this.scene.add(rim);
-  this.camera=new T.OrthographicCamera(-4,4,3,-3,.1,100);
-  this.studio=new T.Group();this.world=new T.Group();this.scene.add(this.studio,this.world);this.world.visible=false;
-  const pedestal=new T.Mesh(new T.CylinderGeometry(1.65,1.8,.2,96),new T.MeshStandardMaterial({color:'#15253b',metalness:.6,roughness:.4}));pedestal.position.y=-.6;this.studio.add(pedestal);
-  const trim=new T.Mesh(new T.TorusGeometry(1.66,.014,6,96),new T.MeshBasicMaterial({color:'#6a8eae'}));trim.rotation.x=Math.PI/2;trim.position.y=-.5;this.studio.add(trim);
-  this.shadowTexture=this.makeShadow();this.shadow=new T.Mesh(new T.PlaneGeometry(3,3),new T.MeshBasicMaterial({map:this.shadowTexture,transparent:true,depthWrite:false}));this.shadow.rotation.x=-Math.PI/2;this.shadow.position.y=-.48;this.studio.add(this.shadow);
-  this.particles=Array.from({length:128},()=>({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0}));
-  const pos=new Float32Array(128*3);const colors=new Float32Array(128*3);this.particleGeo=new T.BufferGeometry();this.particleGeo.setAttribute('position',new T.BufferAttribute(pos,3));this.particleGeo.setAttribute('color',new T.BufferAttribute(colors,3));
-  this.points=new T.Points(this.particleGeo,new T.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:.9,depthWrite:false}));this.points.frustumCulled=false;this.world.add(this.points);
-  this.effects=[];for(let i=0;i<10;i++){const m=new T.Mesh(new T.RingGeometry(.9,1,64),new T.MeshBasicMaterial({color:'#8bcaff',transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;this.world.add(m);this.effects.push({mesh:m,life:0,max:1});}
-  this.ray=new T.Raycaster();this.plane=new T.Plane(new T.Vector3(0,1,0),0);this.mouse=new T.Vector2();this.vec=new T.Vector3();
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);
-  this.select(0);this.resize();
+ constructor(canvas, {low=false, motion=true}={}) {
+  this.canvas = canvas; this.is3D = true; this.mode = 'studio';
+  const {tier, locked, software} = capability();
+  const r = this.renderer = new T.WebGLRenderer({canvas, antialias:!software, alpha:true, powerPreference:'high-performance'});
+  r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.info.autoReset = false;
+  this.best = tier; this.lockedTier = locked; this.low = low; this.tier = low ? 0 : tier; this.sharpness = 1; this.budget = software ? 4.2e5 : Infinity; this.lean = false; this.slowTime = 0;
+  this.post = new Post(r, this.tier);
+  this.camera = new T.PerspectiveCamera(38, 1, .1, 400);
+  this.director = new Director(this.camera);
+  this.models = new Map(); this.beasts = new Map();
+  this.buildStudio();
+  this.world = new T.Scene();
+  // Follows the camera for close-ups. Always present, so shaders never recompile.
+  this.fill = new T.PointLight('#fff4e4', 0, 14, 1.6); this.world.add(this.fill);
+  this.ray = new T.Raycaster(); this.mouse = new T.Vector2(); this.vec = new T.Vector3(); this.up = new T.Vector3(); this.quat = new T.Quaternion();
+  this.hero2 = [new T.Vector3(), new T.Vector3()];
+  this.width = this.height = 1;
+  this.motion = motion;
+  this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(canvas.parentElement);
+  this.select(0); this.resize();
  }
- makeShadow(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,5,64,64,62);g.addColorStop(0,'#000b');g.addColorStop(.5,'#0005');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,128,128);return new T.CanvasTexture(c);}
- model(id){if(!this.models.has(id))this.models.set(id,makeBlade(ROSTER[id]));return this.models.get(id);}
- select(id){this.mode='studio';this.studio.visible=true;this.world.visible=false;if(this.hero)this.studio.remove(this.hero);this.hero=this.model(id);this.hero.position.set(0,.08,0);this.hero.scale.setScalar(1.35);this.hero.rotation.set(.1,0,.05);this.studio.add(this.hero);this.resize();this.trimModels();}
- resize(){const rect=this.canvas.parentElement.getBoundingClientRect();if(rect.width<1||rect.height<1)return;
-  this.width=rect.width;this.height=rect.height;this.renderer.setSize(rect.width,rect.height,false);
-  const aspect=rect.width/rect.height;let span;
-  if(this.mode==='studio'){span=Math.max(4.4,4.0/aspect);this.camera.position.set(3.5,5.8,6.8);this.camera.lookAt(0,0,0);}
-  else {span=Math.max(12.9,12.9/aspect);this.camera.position.set(0,14.5,9.8);this.camera.lookAt(0,0,0);}
-  this.camera.left=-span*aspect/2;this.camera.right=span*aspect/2;this.camera.top=span/2;this.camera.bottom=-span/2;this.camera.updateProjectionMatrix();
+ get motion() { return this._motion; }
+ set motion(on) { this._motion = on; this.director.motion = on; this.fx?.setMotion(on); }
+ get timeScale() { return this.mode === 'battle' ? this.director.timeScale : 1; }
+
+ // --- quality -----------------------------------------------------------
+ quality(low) { this.low = low; this.setTier(low ? 0 : this.best); }
+ setTier(tier) {
+  if (tier === this.tier) return this.resize();
+  this.tier = tier; this.post.setTier(tier); this.fx?.setTier(tier);
+  this.renderer.shadowMap.enabled = tier > 0;
+  if (this.stadium?.keyLight) this.stadium.keyLight.castShadow = tier > 0;
+  this.resize();
  }
- quality(low){this.low=low;this.renderer.setPixelRatio(Math.min(devicePixelRatio,low?1:1.7));this.resize();}
- arena(arena){
-  if(this.stadium){this.world.remove(this.stadium);this.stadium.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.map)o.material.map.dispose();o.material.dispose();}});}
-  const stadium=new T.Group();this.stadium=stadium;this.world.add(stadium);
-  const metal=new T.MeshStandardMaterial({color:'#7a8a9e',metalness:.82,roughness:.34}),base=new T.MeshStandardMaterial({color:'#132239',metalness:.6,roughness:.4});
-  const disk=new T.Mesh(new T.CylinderGeometry(6.1,6.4,.5,96),base);disk.position.y=-.35;stadium.add(disk);
-  const floor=new T.Mesh(new T.CircleGeometry(5.7,96),new T.MeshStandardMaterial({map:floorTexture(arena),metalness:.25,roughness:.55}));floor.rotation.x=-Math.PI/2;floor.position.y=-.075;stadium.add(floor);
-  for(const [r,t,y]of [[5.9,.15,.05],[6.22,.035,-.18],[5.72,.025,.035]]){const ring=new T.Mesh(new T.TorusGeometry(r,t,10,128),metal);ring.rotation.x=Math.PI/2;ring.position.y=y;stadium.add(ring);}
-  const led=new T.MeshBasicMaterial({color:arena.color});const seg=new T.InstancedMesh(new T.BoxGeometry(.035,.045,.36),led,64),dummy=new T.Object3D();
-  for(let i=0;i<64;i++){const a=i*TAU/64;dummy.position.set(Math.cos(a)*5.93,.20,Math.sin(a)*5.93);dummy.rotation.set(0,-a,0);dummy.updateMatrix();seg.setMatrixAt(i,dummy.matrix);}stadium.add(seg);
-  // Outer stadium ribs make the bowl feel constructed rather than a floating ring.
-  const ribs=new T.InstancedMesh(new T.BoxGeometry(.22,.35,.05),metal,48);
-  for(let i=0;i<48;i++){const a=i*TAU/48;dummy.position.set(Math.cos(a)*6.25,-.37,Math.sin(a)*6.25);dummy.rotation.set(0,-a,0);dummy.updateMatrix();ribs.setMatrixAt(i,dummy.matrix);}stadium.add(ribs);
-  this.boundary=new T.Mesh(new T.TorusGeometry(1,.008,4,96),new T.MeshBasicMaterial({color:'#fa9872',transparent:true,opacity:0}));this.boundary.rotation.x=Math.PI/2;this.boundary.position.y=.02;stadium.add(this.boundary);
-  this.heat=new T.Mesh(new T.RingGeometry(4,5.68,96),new T.MeshBasicMaterial({color:'#fc7d40',transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false}));this.heat.rotation.x=-Math.PI/2;this.heat.position.y=-.06;stadium.add(this.heat);
+ pixelRatio() {
+  const ratio = Math.max(.6, Math.min(devicePixelRatio || 1, [1, 1.5, 2][this.tier])*this.sharpness);
+  return Math.max(.4, Math.min(ratio, Math.sqrt(this.budget/(this.width*this.height))));
  }
- battle(match){
-  this.mode='battle';this.studio.visible=false;this.world.visible=true;
-  if(this.fighters)this.fighters.forEach(f=>{this.world.remove(f.root);f.ring.geometry.dispose();f.ring.material.dispose();f.shadow.geometry.dispose();f.shadow.material.dispose();this.world.remove(f.trail);f.trail.geometry.dispose();f.trail.material.dispose();});
-  this.arena(ARENAS.find(a=>a.id===match.arena));this.match=match;
-  this.fighters=match.blades.map((b,i)=>{
-   const root=new T.Group(),model=this.model(b.id).clone(true);model.position.set(0,.36,0);model.scale.setScalar(.64);model.rotation.set(0,0,0);root.add(model);
-   const ring=new T.Mesh(new T.RingGeometry(.86,.88,64),new T.MeshBasicMaterial({color:i?'#ff9b75':'#82caff',transparent:true,opacity:.7,side:T.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=-.01;root.add(ring);
-   const shadow=new T.Mesh(new T.PlaneGeometry(2.1,2.1),new T.MeshBasicMaterial({map:this.shadowTexture,transparent:true,opacity:.8,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.035;root.add(shadow);this.world.add(root);
-   const trailGeo=new T.BufferGeometry(),trailPositions=new Float32Array(24*3),trailColors=new Float32Array(24*3),tint=new T.Color(i?'#ffb17e':'#98d9ff');
-   for(let j=0;j<24;j++){trailPositions[j*3]=b.x;trailPositions[j*3+1]=.2;trailPositions[j*3+2]=b.z;const fade=(1-j/24)*.8;trailColors[j*3]=tint.r*fade;trailColors[j*3+1]=tint.g*fade;trailColors[j*3+2]=tint.b*fade;}
-   trailGeo.setAttribute('position',new T.BufferAttribute(trailPositions,3));trailGeo.setAttribute('color',new T.BufferAttribute(trailColors,3));
-   const trail=new T.Line(trailGeo,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false}));trail.frustumCulled=false;this.world.add(trail);
-   return {root,model,ring,shadow,trail,trailPositions,trailLife:0};
+ // Step down one notch when frames stay slow: resolution, scenery, then effects.
+ govern(raw) {
+  if (this.lockedTier || this.low || this.mode !== 'battle' || raw > .25) return false;
+  this.slowTime = clamp(this.slowTime+(raw > .026 ? raw : -raw*.7), 0, 2);
+  if (this.slowTime < 1.5) return false;
+  this.slowTime = 0;
+  if (this.sharpness > .7) { this.sharpness -= .18; this.resize(); }
+  else if (!this.lean) { this.lean = true; this.stadium?.setLowProfile(true); }
+  else if (this.tier > 0) { this.best = this.tier-1; this.sharpness = 1; this.setTier(this.best); }
+  return true;
+ }
+ insets(top, bottom) { this.director.insets = {top, bottom}; if (this.mode === 'battle') this.resize(); }
+ // Resizing empties the canvas: `stale` asks the app for one redraw, even while paused.
+ resize() {
+  const rect = this.canvas.parentElement?.getBoundingClientRect(); if (!rect || rect.width < 1 || rect.height < 1) return;
+  this.width = rect.width; this.height = rect.height;
+  const ratio = this.pixelRatio();
+  this.renderer.setPixelRatio(ratio); this.renderer.setSize(rect.width, rect.height, false); this.post.resize(rect.width*ratio, rect.height*ratio);
+  this.camera.aspect = rect.width/rect.height; this.camera.clearViewOffset(); this.camera.updateProjectionMatrix();
+  this.director.resize(rect.width, rect.height); this.stale = true;
+ }
+
+ // --- showroom ----------------------------------------------------------
+ buildStudio() {
+  const s = this.studio = new T.Scene(), pm = new T.PMREMGenerator(this.renderer), env = studioEnvironment();
+  this.studioEnv = pm.fromScene(env, .02); s.environment = this.studioEnv.texture; pm.dispose();
+  env.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
+  const key = new T.SpotLight('#fff1dc', 90, 0, .5, .8); key.position.set(-3.6, 7.5, 4.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 5;
+  const rim = new T.DirectionalLight('#6fb4ff', 1.1); rim.position.set(4, 2.4, -5);
+  s.add(key, key.target, rim, new T.HemisphereLight('#a9c6ee', '#0b1018', .35));
+  this.pedestal = new T.Group(); s.add(this.pedestal);
+  const add = (geometry, material, y) => { const m = new T.Mesh(geometry, material); m.position.y = y; m.receiveShadow = true; this.pedestal.add(m); return m; };
+  const steel = new T.MeshStandardMaterial({color:'#0d141f', metalness:.85, roughness:.32});
+  add(new T.CylinderGeometry(1.62, 1.72, .16, 96), steel, -.08);
+  add(new T.CylinderGeometry(1.95, 2.15, .2, 96), new T.MeshStandardMaterial({color:'#080d15', metalness:.7, roughness:.45}), -.26);
+  this.halo = add(new T.TorusGeometry(1.7, .018, 8, 128).rotateX(Math.PI/2), new T.MeshBasicMaterial({color:'#ffffff'}), -.03);
+  this.halo2 = add(new T.TorusGeometry(2.1, .012, 8, 128).rotateX(Math.PI/2), this.halo.material, -.17);
+ }
+ model(id) {
+  if (!this.models.has(id)) this.models.set(id, makeBlade(ROSTER[id], {tier:Math.max(1, this.tier)}));
+  return this.models.get(id);
+ }
+ select(id) {
+  this.mode = 'studio';
+  const next = this.model(id);
+  if (this.hero !== next) { this.hero?.removeFromParent(); this.hero = next; this.enter = 0; }
+  next.position.set(0, 0, 0); next.scale.setScalar(1.18); next.rotation.set(0, next.rotation.y, 0); setSpinBlur(next, 0);
+  this.studio.add(next); this.halo.material.color.set(ROSTER[id].accent).multiplyScalar(2.6);
+  this.resize(); this.trimModels();
+ }
+ // k blends from the close product view to a lower, wider one with the spirit.
+ frameStudio(aspect, k=0) {
+  const c = this.camera, d = lerp(Math.max(7.6, 7.9/aspect), Math.max(10.5, 9.6/aspect), k); c.clearViewOffset(); c.fov = 34; c.aspect = aspect;
+  c.position.set(lerp(.28, .2, k)*d, lerp(.52, .34, k)*d, lerp(.8, .92, k)*d); c.up.set(0, 1, 0); c.lookAt(0, lerp(.16, 1.5, k), 0); c.updateProjectionMatrix();
+ }
+ // The home screen shows the chosen blade's spirit standing over it.
+ studioSpirit(dt) {
+  const id = this.hero.userData.cfg.id, on = this.spirit && this.tier > 0; let s = this.guest;
+  if (s && (!on || s.id !== id)) { s.beast.group.removeFromParent(); s = this.guest = null; }
+  if (on && !s) {
+   const beast = this.beast(id); s = this.guest = {id, beast, t:0};
+   beast.group.position.set(-.35, .1, -2.3); beast.group.rotation.set(0, .22, 0); beast.group.scale.setScalar(.74); this.studio.add(beast.group);
+  }
+  this.wide = damp(this.wide ?? +on, +on, this.motion ? 5 : 90, dt);
+  if (s) { s.t = Math.min(.715, s.t+dt*.24); s.beast.update(dt, this.motion ? s.t : .5, this.motion); }
+ }
+ renderStudio(dt) {
+  if (this.hero && this.motion) {
+   this.enter = Math.min(1, this.enter+dt*1.6); const e = 1-(1-this.enter)**4;
+   this.hero.rotation.y += dt*(.3+(1-e)*22); this.hero.position.y = (1-e)*1.2+Math.sin(performance.now()*.0012)*.02+.03;
+  } else if (this.hero) this.hero.position.y = .03;
+  this.studioSpirit(dt); this.frameStudio(this.width/this.height, this.wide);
+  this.renderer.toneMappingExposure = 1; this.post.vignette = 0; this.post.bloom = .5; this.post.zoom = this.post.aberration = this.post.flash = 0;
+  this.draw(this.studio);
+ }
+
+ // --- battle ------------------------------------------------------------
+ battle(match) {
+  this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
+  this.loadStadium(match.arena);
+  this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
+  this.fx ??= new BattleFX({tier:this.tier, motion:this.motion});
+  this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.begin(match, this.fighters);
+  this.landed = match.state !== 'ready'; this.ripTime = -1; this.finish = null; this.summon = null; this.excitement = .35;
+  // Quality may have changed since a cached spirit was built.
+  for (const [id, b] of this.beasts) if (b.tier !== this.tier) { b.dispose(); this.beasts.delete(id); }
+  const spirits = match.blades.map(b => this.beast(b.id).group);
+  this.place(1, 0); this.director.reset(); this.resize(); this.trimModels();
+  this.renderer.shadowMap.enabled = this.tier > 0;
+  spirits.forEach(g => this.world.add(g)); this.post.prepare(this.world, this.camera); spirits.forEach(g => g.removeFromParent());
+ }
+ loadStadium(id) {
+  if (this.stadium && this.arenaId === id && this.stadiumTier === this.tier) return;
+  if (this.stadium) { this.world.remove(this.stadium.group); this.stadium.dispose(); this.worldEnv?.dispose(); }
+  const arena = ARENAS.find(a => a.id === id), s = this.stadium = createStadium(arena, {tier:this.tier, motion:this.motion});
+  this.arenaId = id; this.stadiumTier = this.tier; if (this.lean) s.setLowProfile(true); this.world.add(s.group); this.world.background = s.background ?? null; this.world.fog = s.fog ?? null;
+  const pm = new T.PMREMGenerator(this.renderer); this.worldEnv = pm.fromScene(s.environment, .03); pm.dispose(); this.world.environment = this.worldEnv.texture;
+ }
+ makeFighter(blade, i) {
+  const root = new T.Group(), model = this.model(blade.id).clone(true), cfg = blade.cfg;
+  model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(BLADE_SCALE); model.visible = true; root.add(model); this.world.add(root);
+  const launcher = makeLauncher(TEAM[i], {tier:this.tier}); launcher.scale.setScalar(BLADE_SCALE); launcher.rotation.y = i ? Math.PI : 0; this.world.add(launcher);
+  const height = model.userData.height*BLADE_SCALE;
+  return {root, model, launcher, height, blade, pos:new T.Vector3(), up:new T.Vector3(0, 1, 0), vel:new T.Vector3(), lean:new T.Vector2(), last:new T.Vector2(), speed:0, spin:1, turn:0, phase:i*2, fall:0, color:cfg.color, accent:cfg.accent, team:TEAM[i]};
+ }
+ clearBattle() {
+  this.fx?.clear();
+  this.fighters?.forEach(f => { this.world.remove(f.root); disposeBlade(f.model); disposeLauncher(f.launcher); });
+  this.fighters = null;
+  if (this.summon) this.world.remove(this.summon.beast.group);
+  this.beasts.forEach(b => b.group.removeFromParent());
+  this.summon = null; this.shown = undefined;
+ }
+ beast(id) {
+  if (!this.beasts.has(id)) {
+   for (const [old, b] of this.beasts) { if (this.beasts.size < 4) break; if (old !== this.guest?.id && !this.match?.blades.some(x => x.id === old)) { b.dispose(); this.beasts.delete(old); } }
+   this.beasts.set(id, Object.assign(createBeast(ROSTER[id], {tier:this.tier}), {tier:this.tier}));
+  }
+  return this.beasts.get(id);
+ }
+
+ // Entrance and launch are driven by the app; the director owns the shots.
+ intro() { const [a, b] = this.fighters; this.fighters.forEach((f, i) => this.hero2[i].set(f.pos.x, f.pos.y+f.height*.55, f.pos.z)); this.director.cut('intro', {heroes:this.hero2, a, b}); }
+ // Close-up: the blade turns its face to the lens while its spirit rises behind.
+ heroShow(raw) {
+  const t = this.director.t-INTRO.fly, i = t < 0 ? -1 : t < INTRO.player ? 0 : t < INTRO.player+INTRO.rival ? 1 : -1, cam = this.camera.position;
+  this.fill.intensity = 0;
+  if (this.shown !== undefined && this.shown !== i) { this.world.remove(this.beast(this.fighters[this.shown].blade.id).group); this.shown = undefined; }
+  if (i < 0) return;
+  const f = this.fighters[i], beast = this.beast(f.blade.id), g = beast.group, k = i ? (t-INTRO.player)/INTRO.rival : t/INTRO.player;
+  f.launcher.visible = false; f.turn += raw*2.6;
+  this.up.subVectors(cam, f.root.position).normalize().multiplyScalar(1.15); this.up.y += .8; f.root.quaternion.setFromUnitVectors(UP, this.up.normalize());
+  this.fill.position.copy(cam); this.fill.position.y += 1.6; this.fill.intensity = 26;
+  this.vec.subVectors(f.root.position, cam).setY(0).normalize();
+  g.position.copy(f.root.position).addScaledVector(this.vec, 3.6); g.position.y = f.root.position.y-1.5; g.rotation.set(0, Math.atan2(-this.vec.x, -this.vec.z), 0); g.scale.setScalar(.8);
+  if (this.shown !== i) { this.world.add(g); this.shown = i; }
+  beast.update(raw, .08+k*.6, this.motion);
+ }
+ launchPose(blend=.9) { this.director.play('launch', null, blend); }
+ rip() { this.ripTime = 0; this.director.follow(1.1); }
+
+ // Put visual blades on the bowl surface with bowl tilt, lean and wobble.
+ place(alpha, dt) {
+  const m = this.match, airborne = m.state === 'ready' ? 1 : clamp(1-m.time/DROP_TIME, 0, 1);
+  this.fighters.forEach((f, i) => {
+   const b = f.blade, x = lerp(b.px, b.x, alpha), z = lerp(b.pz, b.z, alpha);
+   if (f.gone) return this.tumble(f, dt);
+   surfaceNormal(x, z, f.up); f.pos.set(x, surfaceY(Math.hypot(x, z)), z);
+   if (airborne > 0) { f.pos.y += DROP_HEIGHT*(1-(1-airborne)**2); f.up.lerp(UP, airborne); }
+   f.vel.set(b.vx, 0, b.vz); f.speed = Math.hypot(b.vx, b.vz); f.spin = b.spin/100;
+   // Lean into turns and hits; precess as the spin runs out.
+   if (!this.motion) f.lean.set(0, 0);
+   else if (dt > 0) {
+    const ax = (b.vx-f.last.x)/dt, az = (b.vz-f.last.y)/dt; f.last.set(b.vx, b.vz);
+    f.lean.x = damp(f.lean.x, clamp(ax*.012, -.3, .3), 9, dt); f.lean.y = damp(f.lean.y, clamp(az*.012, -.3, .3), 9, dt);
+   }
+   const lost = m.state === 'over' && this.finish?.loser === i && this.finish.kind !== 'burst';
+   f.fall = lost ? Math.min(1, f.fall+dt*.62) : 0;
+   const weak = clamp((34-b.spin)/34, 0, 1), sway = this.motion || lost ? .035+weak*.2+f.fall*.62 : 0;
+   f.phase += dt*lerp(7.5, 4.6, Math.max(weak, f.fall))*b.cfg.spin;
+   this.up.copy(f.up).lerp(UP, .35); this.up.x += f.lean.x+Math.cos(f.phase)*sway; this.up.z += f.lean.y+Math.sin(f.phase)*sway; this.up.normalize();
+   f.root.position.copy(f.pos); f.root.quaternion.setFromUnitVectors(UP, this.up); f.root.position.y += f.fall*.16+weak*.02;
+   const rate = m.state === 'ready' ? 0 : lost ? (1-f.fall)*(1-f.fall)*14 : 0;
+   f.turn += rate*dt*b.cfg.spin;
+   f.model.rotation.y = lerp(b.prevAngle, b.angle, alpha)*1.9+f.turn;
+   f.model.visible = !f.burst;
+   setSpinBlur(f.model, m.state === 'ready' || airborne > .9 ? 0 : lost ? .75*(1-f.fall)**2 : smoothstep(b.spin, 6, 60)*.8);
+   this.launcher(f, airborne, dt);
   });
-  this.finishClock=0;this.impact=0;this.particles.forEach(p=>p.life=0);this.effects.forEach(e=>e.life=0);this.resize();this.trimModels();
  }
- point(clientX,clientY){const r=this.canvas.getBoundingClientRect();this.mouse.set((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.mouse,this.camera);this.ray.ray.intersectPlane(this.plane,this.vec);return {x:this.vec.x,z:this.vec.z};}
- project(x,z,height=.9){this.vec.set(x,height,z).project(this.camera);return {x:(this.vec.x*.5+.5)*this.width,y:(-.5*this.vec.y+.5)*this.height};}
- event(e){
-  if(e.type==='launch'&&this.motion){for(const b of this.match.blades)this.ringFX(b.x,b.z,'#d5edff',.65,2.3);}
-  if(e.type==='dash'&&this.motion){const b=this.match.blades[e.i];this.ringFX(b.x,b.z,e.i?'#ffa77c':'#9ddaff',.3,1.4);}
-  if(e.type==='finish')this.finishClock=0;
-  if(e.type==='special-impact'&&this.motion)this.impact=Math.max(this.impact,e.blocked?.04:.12);
-  if(e.type==='clash'&&this.motion){this.impact=Math.max(this.impact,Math.min(.065,e.power*.003));
-   let n=this.low?10:24;const tint=new T.Color('#ffd899');for(const p of this.particles){if(p.life>0)continue;const a=Math.random()*TAU;p.life=.25+Math.random()*.35;p.x=e.x;p.y=.45;p.z=e.z;const s=1+Math.random()*4;p.vx=Math.cos(a)*s;p.vz=Math.sin(a)*s;p.vy=2+Math.random()*2;p.color=tint;if(--n<=0)break;}
-   this.ringFX(e.x,e.z,'#ffd7a0',.4,1.4);
-  }
-  if(['block','rail','perfect','counter'].includes(e.type)){const b=this.match.blades[e.i];this.ringFX(b.x,b.z,['perfect','counter'].includes(e.type)?'#f5df87':e.type==='block'?'#91d7ff':b.cfg.accent,.8,3);}
+ launcher(f, airborne, dt) {
+  const l = f.launcher, b = f.blade; l.visible = airborne > 0 || this.ripTime >= 0 && this.ripTime < .8;
+  if (!l.visible) return;
+  const lift = Math.max(0, this.ripTime-.24);
+  if (this.match.state === 'ready') l.position.set(b.x, surfaceY(Math.hypot(b.x, b.z))+DROP_HEIGHT+f.height, b.z);
+  l.position.y += this.ripTime > .24 ? dt*(3+lift*22) : 0;
+  const c = l.userData, k = clamp(this.ripTime/.24, 0, 1)**1.5; c.cord.position.x = k*c.cordTravel; if (this.ripTime >= 0) c.prongs.rotation.y += dt*30*b.cfg.spin;
  }
- ringFX(x,z,color,life,size){if(!this.motion)return;const fx=this.effects.find(e=>e.life<=0)||this.effects[0];fx.life=fx.max=life;fx.size=size;fx.mesh.position.set(x,.06,z);fx.mesh.material.color.set(color);}
- render(dt,alpha=1){
-  if(this.mode==='studio'){if(this.hero&&this.motion)this.hero.rotation.y+=dt*.16;}
-  else if(this.match){
-   this.finishClock+=this.match.state==='over'?dt:0;
-   this.impact=Math.max(0,this.impact-dt*.3);this.camera.position.x=this.motion?Math.sin(this.match.time*65)*this.impact:0;
-   this.fighters.forEach((f,i)=>{const b=this.match.blades[i];f.root.position.set(T.MathUtils.lerp(b.px,b.x,alpha),0,T.MathUtils.lerp(b.pz,b.z,alpha));f.model.rotation.y=T.MathUtils.lerp(b.prevAngle,b.angle,alpha);
-    const wobble=Math.max(0,(30-b.spin)/30);f.model.rotation.z=Math.sin(b.angle*.6)*wobble*.12;
-    f.ring.material.opacity=b.guard>0||b.counterReady>0?.95:b.warning>0?.9:.45;f.ring.material.color.set(b.counterReady>0?'#f5df87':b.guard>0?'#e1f5ff':b.warning>0?'#ff7748':i?'#ff9b75':'#82caff');f.ring.scale.setScalar(b.guard>0?1.15:b.specialTime>0&&this.motion?1.2+Math.sin(b.specialTime*12)*.12:1);
-    f.model.position.y=.36+(b.specialTime>0&&this.motion?Math.sin(b.specialTime*5)*.04:0);
-    if(this.match.state==='over'&&this.motion){if(this.match.winner===i){f.model.position.y+=Math.sin(Math.min(1,this.finishClock)*Math.PI)*.45;f.model.rotation.y+=this.finishClock*4;}else{f.model.rotation.z=Math.min(.38,this.finishClock*.5);}}
-    f.trailPositions.copyWithin(3,0,69);f.trailPositions[0]=f.root.position.x;f.trailPositions[1]=.2;f.trailPositions[2]=f.root.position.z;
-    f.trail.geometry.attributes.position.needsUpdate=true;f.trailLife=b.rush>0?.35:Math.max(0,f.trailLife-dt);f.trail.visible=this.motion&&f.trailLife>0;f.trail.material.opacity=f.trailLife/.35*(this.low?.5:.9);
-   });
-   this.boundary.scale.setScalar(this.match.radius);this.boundary.material.opacity=this.match.time>32?.5:0;
-   this.heat.material.opacity=this.match.arena==='volcano'&&this.match.time%10>7?(this.match.time%10>8?.3:.12):0;
-   const a=this.particleGeo.attributes.position,c=this.particleGeo.attributes.color;
-   this.points.visible=this.motion;
-   this.particles.forEach((p,i)=>{p.life-=dt;if(p.life>0){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vy-=9*dt;a.setXYZ(i,p.x,p.y,p.z);c.setXYZ(i,p.life*2,p.life*1.6,p.life*.9);}else a.setXYZ(i,0,-5,0);});a.needsUpdate=c.needsUpdate=true;
-   this.effects.forEach(e=>{e.life-=dt;e.mesh.visible=this.motion&&e.life>0;if(e.life>0){const t=1-e.life/e.max;e.mesh.scale.setScalar(.5+t*e.size);e.mesh.material.opacity=(1-t)*.65;}});
-  }
-  this.renderer.render(this.scene,this.camera);
+ // Over finish: the beaten blade sails through the gate and off the platform.
+ tumble(f, dt) {
+  f.vel.y -= 15*dt; f.pos.addScaledVector(f.vel, dt); f.root.position.copy(f.pos); f.root.rotateX(dt*7); f.root.rotateZ(dt*5); f.model.rotation.y += dt*12;
+  if (f.pos.y < -7) f.model.visible = false;
  }
- thumbnail(id){return emblem(ROSTER[id],128).image.toDataURL('image/webp',.8);}
- snapshot(id){
-  if(this.mode!=='studio')return this.thumbnail(id);
-  const current=this.hero.userData.cfg.id,rotation=this.hero.rotation.y;
-  this.select(id);this.renderer.setSize(192,160,false);
-  this.camera.left=-2.2;this.camera.right=2.2;this.camera.top=1.83;this.camera.bottom=-1.83;this.camera.updateProjectionMatrix();
-  this.renderer.render(this.scene,this.camera);const url=this.canvas.toDataURL('image/webp',.85);
-  this.select(current);this.hero.rotation.y=rotation;this.resize();this.renderer.render(this.scene,this.camera);this.trimModels();return url;
- }
- trimModels(){
-  const keep=new Set([this.hero?.userData.cfg.id,...(this.match?.blades.map(b=>b.id)||[])]);
-  for(const [id,model] of this.models){if(this.models.size<=8)break;if(keep.has(id))continue;
-   model.removeFromParent();model.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});releaseModelTexture(id);this.models.delete(id);
+
+ // --- simulation events -------------------------------------------------
+ event(e) {
+  const m = this.match, d = this.director, b = m.blades[e.i], fx = this.fx;
+  if (e.type === 'launch') { this.pendingLaunch = e; return; }   // plays at touchdown
+  if (e.type === 'finish' && e.kind === 'burst') setSpinBlur(this.fighters[e.loser].model, 0);   // debris copies the parts as they are
+  fx.event(e);
+  switch (e.type) {
+  case 'clash':
+   this.excitement = Math.min(1, this.excitement+e.power*.02);
+   d.shake(clamp(e.power/34, .05, .5)); this.stadium.flash('#ffd9a0', clamp(e.power/30, 0, .6));
+   if (e.power > 9) { d.hitStop(.05+Math.min(.05, e.power*.003)); this.aberration = .7; this.stadium.cheer(.4); }
+   break;
+  case 'perfect': d.shake(.25); d.hitStop(.09); this.stadium.flash('#ffe39a', .8); this.stadium.cheer(.7); break;
+  case 'counter': d.shake(.4); d.hitStop(.08); this.stadium.cheer(.7); break;
+  case 'special': this.summonBeast(e.i); break;
+  case 'special-impact': d.shake(e.blocked ? .15 : .55); if (!e.blocked) { d.hitStop(.08); this.aberration = 1; } this.stadium.flash(m.blades[e.i].cfg.accent, e.blocked ? .3 : 1); break;
+  case 'lock': d.play('lock', {x:e.x, z:e.z}, .35); this.stadium.cheer(1); this.excitement = 1; break;
+  case 'lock-tap': d.shake(.035); break;
+  case 'lock-end': d.follow(.55); d.shake(.8); d.hitStop(.1); this.aberration = 1; this.stadium.flash('#ffffff', 1); this.stadium.cheer(1); break;
+  case 'finalspin': this.excitement = 1; this.stadium.cheer(.8); break;
+  case 'finish': this.beginFinish(e); break;
   }
  }
- stats(){return {calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,textures:this.renderer.info.memory.textures,models:this.models.size};}
+ summonBeast(i) {
+  const f = this.fighters[i], foe = this.fighters[1-i], beast = this.beast(f.blade.id);
+  if (this.summon) this.world.remove(this.summon.beast.group);
+  this.summon = {i, beast, t:0}; const g = beast.group; g.position.copy(f.pos); g.rotation.set(0, Math.atan2(foe.pos.x-f.pos.x, foe.pos.z-f.pos.z), 0); g.scale.setScalar(this.director.portrait ? .74 : .82); this.world.add(g);
+  this.stadium.flash(f.accent, 1); this.stadium.cheer(1); this.excitement = 1;
+  if (this.match.lock) return;
+  this.director.play('special', {i}, .28); this.director.slowMotion(i ? .95 : 1.25, .13); this.cutIn = i ? 1.15 : 1.5;
+ }
+ beginFinish(e) {
+  const d = this.director, loser = e.loser, f = loser === null ? null : this.fighters[loser];
+  this.finish = {...e, t:0};
+  if (this.summon) this.summon.t = Math.max(this.summon.t, BEAST_TIME*.72);
+  const at = f ? f.pos : this.vec.set(0, 0, 0);
+  d.play('finish', {winner:e.winner, loser, x:at.x, z:at.z}, .4); d.shake(.9); d.hitStop(.12); d.slowMotion(.85, .2); this.aberration = 1; this.cutIn = 0;
+  this.stadium.cheer(1); this.excitement = 1;
+  if (e.kind === 'burst' && f) f.burst = true;
+  if (e.kind === 'over' && f) { const r = Math.hypot(f.pos.x, f.pos.z) || 1, k = Math.max(8, f.speed); f.gone = true; f.vel.set(f.pos.x/r*k, 5.2, f.pos.z/r*k); }
+ }
+ // The winner takes the centre of the dish behind the results card.
+ victory(winner) {
+  if (!this.fighters) return;
+  this.fx.clear(); if (this.summon) this.world.remove(this.summon.beast.group); this.summon = null;
+  this.director.insets = {top:0, bottom:this.director.portrait ? this.height*.5 : 0};
+  this.fighters.forEach((f, i) => { f.root.visible = i === (winner ?? 0); f.launcher.visible = false; });
+  const f = this.fighters[winner ?? 0]; f.model.visible = true; f.podium = true; f.pos.set(0, 0, 0); f.root.position.set(0, 0, 0); f.root.quaternion.identity();
+  this.show = f; this.director.resize(this.width, this.height); this.director.cut('victory');
+  if (winner !== null) this.fx.event({type:'finish', winner, loser:null, kind:'victory'});
+ }
+
+ render(dt, alpha=1, raw=dt) {
+  this.stale = false;
+  if (this.mode === 'studio') return this.renderStudio(dt);
+  if (!this.match || !this.fighters) return;
+  const m = this.match, d = this.director, playing = m.state === 'playing';
+  if (this.ripTime >= 0) this.ripTime += dt;
+  if (this.show) { this.show.model.rotation.y += raw*(this.motion ? 9 : 0); setSpinBlur(this.show.model, this.motion ? .45 : 0); }
+  else this.place(alpha, dt);
+  const landed = this.pendingLaunch && m.time >= DROP_TIME;
+  if (landed) { this.fx.event(this.pendingLaunch); this.pendingLaunch = null; d.shake(.35); }
+  if (this.cutIn > 0 && (this.cutIn -= raw) <= 0 && d.shot === 'special') d.follow(.5);
+  this.updateBeast(raw); this.fx.update(dt, playing);
+  this.excitement = this.motion ? damp(this.excitement, playing ? .35 : m.state === 'over' ? .8 : .3, .5, raw) : .35;
+  this.stadium.update(raw, {time:m.time, radius:m.radius, playing, motion:this.motion, excitement:this.excitement});
+  d.update(raw, this.show ? null : this.fighters);
+  if (d.shot === 'intro' || this.shown !== undefined) this.heroShow(raw);
+  const p = this.post; this.aberration = Math.max(0, (this.aberration || 0)-raw*3.2);
+  p.aberration = this.motion ? this.aberration : 0; p.vignette = .34; p.bloom = .55;
+  const rushing = playing && m.blades.some(b => b.rush > .2);
+  p.zoom = damp(p.zoom, this.motion && this.tier > 1 && (rushing || d.shot === 'special') ? .16 : 0, 8, raw);
+  this.renderer.toneMappingExposure = this.stadium.exposure ?? 1;
+  this.draw(this.world);
+  return landed ? 'landed' : '';
+ }
+ updateBeast(raw) {
+  const s = this.summon; if (!s) return;
+  s.t += raw; const t = s.t/BEAST_TIME, f = this.fighters[s.i];
+  if (t >= 1) { this.world.remove(s.beast.group); this.summon = null; return; }
+  s.beast.group.position.copy(f.pos); s.beast.update(raw, t, this.motion);
+ }
+ draw(scene) {
+  this.renderer.shadowMap.enabled = this.tier > 0;
+  this.renderer.info.reset(); this.post.render(scene, this.camera);
+ }
+ cutInOn() { return this.cutIn > 0; }
+ beastOnStage() { return !!this.summon; }
+ // Leaving the battle view: drop per-match state but keep the stadium warm.
+ leave() { this.show = null; this.pendingLaunch = null; this.fx?.clear(); }
+
+ // --- coordinates -------------------------------------------------------
+ point(clientX, clientY) {
+  const r = this.canvas.getBoundingClientRect(); this.mouse.set((clientX-r.left)/r.width*2-1, 1-(clientY-r.top)/r.height*2);
+  this.ray.setFromCamera(this.mouse, this.camera); const {origin:o, direction:v} = this.ray.ray; let y = .2, x = 0, z = 0;
+  for (let n = 0; n < 5; n++) { const k = v.y < -.02 ? (y-o.y)/v.y : 60; x = o.x+v.x*k; z = o.z+v.z*k; y = surfaceY(Math.min(LIP_R, Math.hypot(x, z))); }
+  return {x, z};
+ }
+ project(x, z, height=.9) {
+  this.vec.set(x, surfaceY(Math.hypot(x, z))+height, z).project(this.camera);
+  return this.toScreen();
+ }
+ toScreen() { return {x:(this.vec.x*.5+.5)*this.width, y:(.5-this.vec.y*.5)*this.height, visible:this.vec.z < 1}; }
+ // Screen point just above a blade, wherever it is drawn (including mid-air).
+ anchor(i) { const f = this.fighters[i]; this.vec.copy(f.root.position); this.vec.y += f.height+.35; this.vec.project(this.camera); return this.toScreen(); }
+
+ // --- portraits and cache -----------------------------------------------
+ thumbnail(id) { return emblem(ROSTER[id], 128).image.toDataURL('image/webp', .8); }
+ snapshot(id, width=192, height=160) {
+  if (this.mode !== 'studio') return this.thumbnail(id);
+  const current = this.hero.userData.cfg.id, turn = this.hero.rotation.y;
+  const guest = this.guest?.beast.group; if (guest) guest.visible = false;
+  this.select(id); this.hero.rotation.y = .35; this.hero.position.y = .02;
+  const r = this.renderer; r.setPixelRatio(1); r.setSize(width, height, false); this.post.resize(width, height); this.frameStudio(width/height); this.camera.position.set(.6, 3.95, 3.15); this.camera.lookAt(0, .42, 0);
+  this.pedestal.visible = false; r.toneMappingExposure = 1.2; this.post.vignette = 0; this.draw(this.studio); const url = this.canvas.toDataURL('image/webp', .9); this.pedestal.visible = true;
+  this.select(current); this.hero.rotation.y = turn; this.enter = 1; if (guest) guest.visible = true; this.renderStudio(0); return url;
+ }
+ trimModels() {
+  const keep = new Set([this.hero?.userData.cfg.id, ...(this.match?.blades.map(b => b.id) || [])]);
+  for (const [id, model] of this.models) {
+   if (this.models.size <= CACHE) break; if (keep.has(id)) continue;
+   model.removeFromParent(); disposeBlade(model); releaseModelTexture(id); this.models.delete(id);
+  }
+ }
+ stats() { return {calls:this.post.calls ?? this.renderer.info.render.calls, triangles:this.post.triangles ?? this.renderer.info.render.triangles, textures:this.renderer.info.memory.textures, models:this.models.size, tier:this.tier, effects:this.fx?.active() ?? 0}; }
 }

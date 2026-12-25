@@ -24,3 +24,7 @@ assert.equal(totalStars(complete),27);assert.equal(unlockedTier(complete),8);
 assert.deepEqual(readLeague(JSON.parse(JSON.stringify(complete))),complete,'completed save round trips');
 assert(ROSTER.every(c=>BLADE_TIERS[c.tier]));assert.equal(ROSTER[31].tier,'GOD');assert.equal(ROSTER[32].tier,'UNKNOWN');
 console.log('League checks passed: legacy-safe saves, nine sequential unlocks, skill goals, best stars, loss protection, 33 historical blade tiers.');
+const {validateProgress}=await import('../src/shared/save-data.js');
+const saved=validateProgress('beybattleLeague',{music:false,intro:false,motion:false}),older=validateProgress('beybattleLeague',{sound:false});
+assert.deepEqual([saved.music,saved.intro,saved.motion],[false,false,false],'music and entrance settings survive account saves');
+assert.deepEqual([older.music,older.intro,older.sound],[true,true,false],'older saves start with music and entrances on');

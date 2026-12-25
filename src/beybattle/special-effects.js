@@ -8,17 +8,19 @@ const tint = hex => '#' + hex.slice(1).match(/../g).map(channel => {
  return Math.round(n + (255-n)*.3).toString(16).padStart(2, '0');
 }).join('');
 
-// One bounded, projected effects layer serves both WebGL and Canvas battles.
-// Its clock advances with the battle frame, so pause freezes the entire move.
+// Signature-move name cards for every battle, plus the projected 2D effects used
+// by the Canvas fallback (WebGL draws its effects in vfx.js). The clock advances
+// with the battle frame, so pause freezes the entire move.
 export class SpecialEffects {
  constructor(parent, display, options) {
   this.display = display;
   this.options = options;
+  this.flat = !display.is3D;
   this.canvas = document.createElement('canvas');
   this.canvas.id = 'special-effects';
   this.canvas.setAttribute('aria-hidden', 'true');
   this.ctx = this.canvas.getContext('2d');
-  parent.append(this.canvas);
+  if (this.flat) parent.append(this.canvas);
   this.callouts = [0, 1].map(i => {
    const el = document.createElement('div');
    el.className = `special-callout ${i ? 'rival' : 'player'}`;
@@ -61,7 +63,7 @@ export class SpecialEffects {
    el.querySelector('.special-kind').textContent = SPECIALS[e.kind].label;
    el.hidden = false;
   }
-  if (e.type === 'special-impact' && this.options.motion) {
+  if (e.type === 'special-impact' && this.flat && this.options.motion) {
    this.impacts.push({...e, age:0, color:tint(this.match.blades[e.i].cfg.accent)});
    if (this.impacts.length > 12) this.impacts.shift();
   }
@@ -130,6 +132,7 @@ export class SpecialEffects {
    el.style.transform = motion ? `translateX(${(i ? 1 : -1) * 18 * (1-clamp(s.age/.16))}px)` : 'none';
    el.querySelector('i').style.transform = `scaleX(${clamp(1-s.age/1.35)})`;
    if (s.age >= s.duration) { this.active[i] = null; return; }
+   if (!this.flat) return;
    const fade = clamp((s.duration - s.age) / .25);
    if (!motion) {
     // Keep readable move identity without pulses, travel, flashes or trails.

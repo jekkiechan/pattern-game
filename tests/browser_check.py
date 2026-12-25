@@ -15,8 +15,12 @@ def screen(page,name):page.wait_for_function('(name)=>__bey.screen===name',arg=n
 def finish(page,winner):
  page.evaluate('(winner)=>{const m=__bey.match;m.blades[1-winner].spin=0;m.step();}',winner)
  screen(page,'result')
+def skip_intro(page):
+ # Every fresh rival gets an entrance scene; players can always skip it. Done in
+ # one step, because a later round's short title may end by itself.
+ page.evaluate("()=>{const b=document.getElementById('skip-intro');if(b?.offsetParent)b.click();}")
 def launch(page):
- page.click('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
+ skip_intro(page);page.click('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader'])
  page=browser.new_page(viewport={'width':1440,'height':1000});observe(page);load(page)
@@ -71,7 +75,7 @@ with sync_playwright() as p:
  page.evaluate("document.getElementById('scene').dispatchEvent(new PointerEvent('pointercancel',{pointerId:1}))");assert page.evaluate('__bey.match.blades[0].steer') is None
  finish(page,0);assert page.evaluate('__bey.session.score')==[1,0]
  page.click('#result-next');launch(page);finish(page,0);assert page.evaluate('__bey.session.score')==[2,0]
- assert page.locator('#result-title').inner_text()=='Duel won!'
+ assert page.locator('#result-title').text_content()=='Duel won!'
  page.click('#result-next');assert page.evaluate('__bey.session.score')==[0,0]
  print('Model cache',flush=True)
  # All models build, thumbnails and GPU model cache remain bounded.
@@ -81,6 +85,45 @@ with sync_playwright() as p:
  page.click('#start-match')
  separate=page.evaluate("""()=>{const match=__bey.match,id=match.blades[0].id;match.blades[1].id=id;__bey.display.battle(match);const [player,rival]=__bey.display.fighters;const ok=player.model!==rival.model&&player.model.parent===player.root&&rival.model.parent===rival.root;__bey.display.select(id);return ok;}""")
  assert separate,'Identical blades must render independently for both fighters'
+ page.evaluate("__bey.setup('duel')")
+ print('Entrance scene',flush=True)
+ # Phases run on a clock that a slow screenshot can outlast, so hold each one until it has been checked.
+ page.evaluate('()=>{const e=__bey.entrance;window.__onPhase=e.onPhase;e.onPhase=p=>{window.__onPhase(p);e.left=Infinity}}')
+ page.click('#start-match');assert page.evaluate('__bey.entrance.playing');assert page.locator('#skip-intro').is_visible()
+ assert not page.locator('#launch-panel').is_visible() and not page.locator('#dash-button').is_visible(),'the entrance owns the screen'
+ for phase in ['fly','player','rival','versus','count']:
+  page.wait_for_function('(p)=>document.getElementById("entrance").dataset.phase===p',arg=phase,timeout=20000)
+  if phase=='player':assert page.locator('.entrance-blader.player strong').inner_text().upper()==page.evaluate('__bey.match.blades[0].cfg.name')
+  if phase=='rival':assert page.locator('.entrance-blader.rival strong').inner_text().upper()==page.evaluate('__bey.match.blades[1].cfg.name')
+  page.screenshot(path=str(OUT/f'entrance-{phase}.png'))
+  if phase!='count':page.evaluate('__bey.entrance.left=0')
+ page.evaluate('()=>{__bey.entrance.onPhase=window.__onPhase;__bey.entrance.left=0}')
+ page.wait_for_function('!__bey.entrance.playing',timeout=20000)
+ assert page.locator('#launch-panel').is_visible() and page.evaluate('__bey.match.state')=='ready','nothing starts until the player launches'
+ page.screenshot(path=str(OUT/'launch-ready.png'))
+ launch(page);finish(page,1);page.click('#result-next')
+ assert page.locator('#entrance').get_attribute('data-kind')=='round','later rounds use the short title'
+ page.wait_for_function('!__bey.entrance.playing',timeout=20000)
+ print('Spin clash and flick dash',flush=True)
+ launch(page)
+ page.evaluate('''()=>{const m=__bey.match,[a,b]=m.blades;m.time=6;m.lockCD=0;b.decision=99;for(const x of [a,b])Object.assign(x,{guard:0,z:0,vz:0,specialTime:0,counterRush:0});Object.assign(a,{x:-.7,vx:7});Object.assign(b,{x:.7,vx:-7});}''')
+ page.wait_for_function('!!__bey.match.lock');assert page.locator('#clash-button').is_visible()
+ page.evaluate('__bey.match.lock.t=1000;__bey.match.lock.next[1]=1e9')
+ before=page.evaluate('__bey.match.lock.push[0]');page.click('#clash-button');page.keyboard.press('Space');page.keyboard.press('q');page.locator('#scene').click(position={'x':300,'y':300})
+ assert page.evaluate('__bey.match.lock.push[0]')==before+4,'button, keys and arena taps all count once'
+ page.screenshot(path=str(OUT/'spin-clash.png'));spin=page.evaluate('__bey.match.blades[1].spin')
+ page.evaluate('__bey.match.lock.t=.01');page.wait_for_function('!__bey.match.lock');assert page.locator('#clash-panel').is_hidden()
+ assert page.evaluate('__bey.match.blades[1].spin')<spin-5 and page.evaluate('__bey.match.blades[0].stats.locks')==1
+ page.evaluate('__bey.match.blades[0].dashCD=0');count=page.evaluate('__bey.match.blades[0].stats.dashes')
+ page.evaluate('''()=>{const s=document.getElementById('scene'),r=s.getBoundingClientRect(),at=(t,x,y)=>s.dispatchEvent(new PointerEvent(t,{pointerId:1,button:0,clientX:r.x+x,clientY:r.y+y,bubbles:true}));const c=s.setPointerCapture;s.setPointerCapture=()=>{};at('pointerdown',500,400);at('pointermove',640,400);at('pointerup',640,400);s.setPointerCapture=c;}''')
+ assert page.evaluate('__bey.match.blades[0].stats.dashes')==count+1,'a flick dashes'
+ page.evaluate('''()=>{const m=__bey.match,b=m.blades[1],r=m.radius-.7;m.time=8;Object.assign(b,{x:0,z:r,vx:0,vz:9,spin:15,thrown:.6,guard:0,decision:99});m.step();}''')
+ page.wait_for_function('__bey.match.state==="over"');assert page.evaluate('__bey.match.reason')=='Over finish';assert 'OVER FINISH' in page.locator('#battle-announcement').inner_text().upper()
+ screen(page,'result');page.screenshot(path=str(OUT/'result-winner.png'))
+ page.click('#settings-button');page.uncheck('#intro-setting');page.locator('#settings-dialog .dialog-close').click()
+ page.click('#result-next')
+ assert not page.evaluate('__bey.entrance.playing'),'entrance scenes can be turned off';assert page.locator('#launch-panel').is_visible()
+ page.click('#settings-button');page.check('#intro-setting');page.locator('#settings-dialog .dialog-close').click()
  page.evaluate("__bey.setup('duel')")
  print('Championship',flush=True)
  page.locator('#setup-screen .back-home').click();page.click('#play-championship');page.click('#start-match')
@@ -95,7 +138,7 @@ with sync_playwright() as p:
    launch(page);finish(page,0)
    if rnd==0:page.click('#result-next')
   if stage<2:page.click('#result-next');screen(page,'bracket')
- assert page.locator('#result-title').inner_text()=='Champion!'
+ assert page.locator('#result-title').text_content()=='Champion!'
  assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).trophies")==1
  print('Practice',flush=True)
  # Practice actual actions; wait for warning and guard it, without injecting block stats.
@@ -114,6 +157,7 @@ with sync_playwright() as p:
  # Phone touch and responsive layouts.
  phone=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
  mobile=phone.new_page();observe(mobile);load(mobile);mobile.screenshot(path=str(OUT/'mobile-home.png'))
+ assert 0<=mobile.evaluate('__bey.display.hero.position.y')<1.3,'a slow first frame must not run time backwards'
  for w,h in [(390,844),(320,568),(844,390)]:
   mobile.set_viewport_size({'width':w,'height':h});mobile.tap('#help-button')
   for i in range(3):
@@ -126,8 +170,10 @@ with sync_playwright() as p:
   mobile.locator('#help-practice').scroll_into_view_if_needed();assert mobile.locator('#help-practice').is_visible()
   mobile.locator('#help-dialog .dialog-close').tap()
  mobile.set_viewport_size({'width':390,'height':844})
- mobile.tap('#play-duel');mobile.screenshot(path=str(OUT/'mobile-setup.png'));mobile.tap('#start-match');mobile.tap('#auto-launch');mobile.tap('#dash-button')
+ mobile.tap('#play-duel');mobile.screenshot(path=str(OUT/'mobile-setup.png'));mobile.tap('#start-match');mobile.tap('#skip-intro');mobile.tap('#auto-launch');mobile.tap('#dash-button')
  assert mobile.evaluate('__bey.match.blades[0].stats.dashes')==1
+ # A spin clash swaps the action bar for the clash panel (tested above), so hold one off while measuring.
+ mobile.evaluate('()=>{const m=__bey.match;m.lock=null;m.lockCD=Infinity;document.body.classList.remove("clashing");document.getElementById("clash-panel").hidden=true}')
  for w,h in [(390,844),(320,568),(844,390),(768,1024)]:
   mobile.set_viewport_size({'width':w,'height':h});mobile.wait_for_timeout(100)
   assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth'),str((w,h))+' overflow'
@@ -145,7 +191,7 @@ with sync_playwright() as p:
  page.evaluate("()=>{const saved=JSON.parse(localStorage.getItem('beybattleLeague'));saved.trained=false;localStorage.setItem('beybattleLeague',JSON.stringify(saved));}")
  load(page);page.click('#play-league');assert page.locator('[data-tier]:not([disabled])').count()==1
  page.screenshot(path=str(OUT/'league-map.png'));page.click('[data-tier="0"]');page.click('#start-match')
- assert page.locator('#battle-objective').is_visible()
+ skip_intro(page);assert page.locator('#battle-objective').is_visible(),'the goal shows as soon as the entrance ends'
  page.click('#practice-tip');assert page.evaluate('__bey.session.mode')=='practice'
  launch(page);page.click('#dash-button')
  # Return flow is independent of skill scoring, covered by the real guard test above.
@@ -155,7 +201,7 @@ with sync_playwright() as p:
  for rnd in range(2):
   launch(page);finish(page,0)
   if rnd==0:page.click('#result-next')
- assert page.locator('#result-title').inner_text()=='Novice conquered!'
+ assert page.locator('#result-title').text_content()=='Novice conquered!'
  assert page.evaluate('__bey.league.medals[0]')>=1
  page.reload();page.wait_for_function('window.__bey');page.click('#play-league');assert page.locator('[data-tier]:not([disabled])').count()==2
  # Check restored blade rarity labels and filtering.
@@ -167,5 +213,5 @@ with sync_playwright() as p:
   load(mobile,path);assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth');mobile.screenshot(path=str(OUT/(path+'.png')))
  assert not errors,errors
  assert not bad,bad
- report={'renderer':render,'climber':climber,'javascriptErrors':errors,'failedResources':bad,'checks':['visual tutorial/navigation/replay','static reduced-motion/performance demos','optional blade details','mobile tutorial','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','practice real guard','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','restored rarity filter','Climber responsive navigation']}
+ report={'renderer':render,'climber':climber,'javascriptErrors':errors,'failedResources':bad,'checks':['visual tutorial/navigation/replay','entrance scene/skip/short rounds/off switch','spin clash by button, keys and arena taps','flick dash','over finish','static reduced-motion/performance demos','optional blade details','mobile tutorial','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','practice real guard','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','restored rarity filter','Climber responsive navigation']}
  (OUT/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report));browser.close()
