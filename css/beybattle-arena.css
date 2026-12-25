@@ -1,10 +1,8 @@
 /* Beybattle match look: broadcast HUD, entrance scene, clash and results over the live 3D arena. */
-@font-face { font-family:'Barlow Condensed'; src:url('../assets/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2'); font-style:italic; font-weight:800; font-display:swap; }
-@font-face { font-family:'Barlow Condensed'; src:url('../assets/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2'); font-style:normal; font-weight:600; font-display:swap; }
 :root { --match:'Barlow Condensed','Arial Narrow',sans-serif; --ink:#070b16; --you:#4cc4ff; --foe:#ff7a45; --gold:#ffd24a; --font-display:'Barlow Condensed','Arial Narrow',sans-serif; }
 body { --premium-bg:#070b16; --premium-panel:#0f1b33; --premium-raised:#1a2f55; --premium-text:#f4f8ff; --premium-muted:#a9bbd6; --premium-gold:#ffd24a; --premium-line:#5b8fce4d; --blue:#8fd6ff; --orange:#ff9d74;
  --bg:#070b16; --surface:#0f1b33; --text:#f4f8ff; --muted:#a9bbd6; --line:#5b8fce4d; background:#070b16; color:var(--text); }
-.journey-screen { --font-display:'Noto Serif',Georgia,serif; }
+.journey-screen { --font-display:var(--font-story); }
 
 /* --- headings in the match typeface -------------------------------------- */
 .game-brand, .home-copy h1, .screen-heading h2, .bracket-screen h2, .result-card h2, dialog h2, .launch-panel h3, .featured-info h2, .blade-spec h3 { font:italic 800 1em/1 var(--match); letter-spacing:0; text-transform:uppercase; }
