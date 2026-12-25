@@ -168,6 +168,8 @@ with sync_playwright() as p:
  mobile.set_viewport_size({'width':390,'height':844})
  mobile.tap('#play-duel');mobile.screenshot(path=str(OUT/'mobile-setup.png'));mobile.tap('#start-match');mobile.tap('#skip-intro');mobile.tap('#auto-launch');mobile.tap('#dash-button')
  assert mobile.evaluate('__bey.match.blades[0].stats.dashes')==1
+ # A spin clash swaps the action bar for the clash panel (tested above), so hold one off while measuring.
+ mobile.evaluate('()=>{const m=__bey.match;m.lock=null;m.lockCD=Infinity;document.body.classList.remove("clashing");document.getElementById("clash-panel").hidden=true}')
  for w,h in [(390,844),(320,568),(844,390),(768,1024)]:
   mobile.set_viewport_size({'width':w,'height':h});mobile.wait_for_timeout(100)
   assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth'),str((w,h))+' overflow'
