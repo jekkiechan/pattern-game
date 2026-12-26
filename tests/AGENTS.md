@@ -63,6 +63,9 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 - Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
   physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving
   rescues, medals/tiers, gems, old saves, touch burst and blocked storage.
+- CI draws in software at a few frames a second, and below about nine an island runs slower
+  than real time. Wait on game state or the island's own clock (`pause`, `steady` in
+  `field_check.py`), never on a fixed number of real seconds.
 - Reproduce observed bugs and add focused regressions through their real failure
   paths. Syntax and physics-only success cannot establish rendering correctness.
 
