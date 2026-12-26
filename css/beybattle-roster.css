@@ -44,8 +44,8 @@
 .tier-plate.t-novice, .tier-plate.t-apprentice, .tier-plate.t-advanced { background:none; color:var(--tc); padding-left:0; -webkit-clip-path:none; clip-path:none; }
 .role-chip { display:inline-flex; align-items:center; gap:6px; font:600 17px/1 var(--font-display); text-transform:uppercase; letter-spacing:.03em; }
 .role-mark { width:1em; height:1em; flex:none; }
-.holo-text, .screen-top h2, .bracket-screen h2, .card-words b, .card-words strong, .node-words strong, .tier-group > h3 { -webkit-text-stroke:var(--line-w,.13em) var(--outline); paint-order:stroke fill; }
-.holo-text, .bracket-screen h2 { position:relative; color:#fff; text-shadow:0 .05em 0 var(--outline),0 .1em .3em #000a; }
+.holo-text, .screen-top h2, .card-words b, .card-words strong, .node-words strong, .tier-group > h3 { -webkit-text-stroke:var(--line-w,.13em) var(--outline); paint-order:stroke fill; }
+.holo-text{ position:relative; color:#fff; text-shadow:0 .05em 0 var(--outline),0 .1em .3em #000a; }
 /* The God tier's letters are a second layer of light over the outlined ones. */
 @supports ((-webkit-background-clip:text) or (background-clip:text)) {
  .t-god .holo-text::after { content:attr(data-text); content:attr(data-text) / ''; position:absolute; inset:0; padding:inherit; -webkit-text-stroke:0; text-shadow:none; background:linear-gradient(100deg,#fffbe8,#ffe27a 24%,#ffb3e6 46%,#c3adff 64%,#a5f0ff 84%,#fff6cf); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
@@ -63,21 +63,14 @@
 
 /* --- shared pieces -------------------------------------------------------- */
 /* The arcade's crest, outlined buttons and seam of light. */
-.app-header { background:linear-gradient(90deg,#0a1228,#070b16 60%,#1a1030); }
-body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image:linear-gradient(90deg,#4cc4ff,#fff 45%,#ffd24a 60%,#ff7ab0) 1; }
 .pattern-symbol, .in-battle .pattern-symbol { width:42px; height:42px; border:0; font-size:0; background:url('../assets/arcade/crest.svg') center/contain no-repeat; }
-.arcade-link { min-height:48px; font:italic 800 24px/1 var(--font-display); letter-spacing:0; } .arcade-link small { display:none; }
-.app-header .icon-button, .app-header #trainer-button { min-width:48px; min-height:48px; border:2px solid #8fd0ff; border-radius:10px 4px; background:#ffffff1a; color:#fff; font:italic 800 18px/1 var(--font-display); } .app-header .icon-button { font-size:24px; font-style:normal; } .app-header button:active { background:#ffffff3a; }
+.arcade-link { min-height:48px; font:italic 800 24px/1 var(--font-display); letter-spacing:0; }
 .screen { max-width:none; }
-.back-button { flex:none; width:48px; height:48px; border:2px solid #8fd0ff; border-radius:10px 4px; font-size:24px; color:#fff; background:#1a2f55; }
-.back-button:active { background:#2f5a9c; }
+
 .screen-top { display:flex; align-items:center; gap:12px; padding:10px var(--edge-r) 10px var(--edge); }
-.screen-top h2, .bracket-screen h2 { font:italic 800 32px/.95 var(--font-display); text-transform:uppercase; }
+.screen-top h2{ font:italic 800 32px/.95 var(--font-display); text-transform:uppercase; }
 .mode-tag { font:600 14px/1 var(--font-display); letter-spacing:.08em; text-transform:uppercase; color:var(--gold); }
-.go-button { position:relative; display:flex; align-items:center; overflow:hidden; min-height:64px; border:0; padding:6px 24px 10px; color:#1d1402; text-align:left; background:var(--face); border-radius:10px 4px; box-shadow:var(--chunk); }
-.go-button::after { content:''; flex:none; width:26px; height:28px; background:currentColor; -webkit-clip-path:polygon(10% 0,100% 50%,10% 100%); clip-path:polygon(10% 0,100% 50%,10% 100%); }
-.go-button b { font:italic 800 34px/1 var(--font-display); text-transform:uppercase; }
-.go-button:active { transform:translateY(4px); box-shadow:var(--chunk-down); }
+
 .blade-card:active, .league-node:active { transform:scale(.97); }
 
 /* Light behind the blade: rays of the tier's colour. The rotating sheet stays small and is scaled up. */
@@ -91,7 +84,7 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
 
 /* --- blade select --------------------------------------------------------- */
 .setup-screen { --stage:204px; padding-bottom:calc(var(--foot) + 24px + var(--safe)); }
-.setup-screen .screen-top { padding-top:6px; padding-bottom:6px; } .setup-screen .screen-top h2 { white-space:nowrap; font-size:clamp(23px,7vw,32px); }
+.setup-screen .screen-top { padding-top:6px; padding-bottom:6px; } .setup-screen .screen-top h2 { white-space:nowrap; font-size:clamp(20px,6vw,28px); }
 .picker-side { display:contents; }
 .blade-stage { position:sticky; top:0; z-index:12; isolation:isolate; overflow:hidden; height:var(--stage); padding:12px var(--edge-r) 10px var(--edge); --at:76%; background:#070b16; box-shadow:0 10px 18px -8px #000c; border-bottom:2px solid var(--tc); }
 .blade-stage .studio-view { position:absolute; inset:0; }
@@ -102,7 +95,7 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
 .stage-facts { display:flex; flex-wrap:wrap; gap:4px 12px; font:600 15px/1 var(--font-display); text-transform:uppercase; color:#c9d8ee; }
 .stage-facts .role-chip { font-size:15px; }
 .t-god .stage-facts #blade-number { color:#ffe27a; }
-.blade-stage .stat-bars { width:100%; gap:5px; }
+.blade-stage .stat-bars { width:86%; gap:5px; }
 .move-card { padding:12px var(--edge-r) 4px var(--edge); display:grid; grid-template-columns:1fr; }
 .move-label { font:600 15px/1 var(--font-display); letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
 .move-card h4 { font:italic 800 25px/1 var(--font-display); text-transform:uppercase; margin-top:4px; }
@@ -155,7 +148,7 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
 .throne .card-words strong { display:block; margin:6px 0; font:italic 800 18px/1 var(--font-display); text-transform:uppercase; color:#ffe27a; }
 .t-unknown .card-tier .tier-mark, .throne .card-tier .tier-mark { width:40px; height:40px; margin:6px 0 0 6px; }
 .blade-card[aria-pressed=true] { box-shadow:0 0 0 3px #070b16,0 0 0 7px #fff; }
-.blade-card[aria-pressed=true]::after { content:'✓'; position:absolute; z-index:4; right:-6px; top:-6px; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; font:800 19px/1 var(--font-ui); color:#06101f; background:#fff; }
+.blade-card[aria-pressed=true]::after { content:''; position:absolute; z-index:4; right:-6px; top:-6px; width:32px; height:32px; border-radius:9px; transform:skewX(-10deg); background:var(--tick) center/24px no-repeat,var(--gold-body); box-shadow:0 0 0 2.5px var(--ink); }
 #empty-search { padding:40px 0; font-size:16px; color:#dfeaf9; text-align:center; }
 
 @media (max-width:699px) { .t-legendary .cards > :last-child:nth-child(odd), .t-mythical .cards > :last-child:nth-child(odd), .t-transcendent .cards > :last-child:nth-child(odd) { grid-column:1/-1; } .node-words .tier-plate i, #rival-tier i { display:none; } }
@@ -181,72 +174,39 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
 .league-context b { font:italic 800 23px/1 var(--font-display); text-transform:uppercase; } .league-context p { font-size:15px; line-height:1.4; margin:5px 0 8px; }
 #league-goals { display:flex; flex-wrap:wrap; gap:6px 16px; font:600 17px/1.1 var(--font-display); color:#ffe9a8; } #league-goals i { font-style:normal; margin-right:6px; color:var(--gold); }
 
-.setup-footer { position:fixed; z-index:25; left:0; right:0; bottom:0; display:flex; align-items:center; gap:12px; min-height:var(--foot); padding:8px var(--edge-r) calc(8px + var(--safe)) var(--edge); background:#0a1122; border-top:2px solid #2b4a7e; }
+.setup-footer { position:fixed; z-index:23; left:0; right:0; bottom:0; display:flex; align-items:center; gap:12px; min-height:var(--foot); padding:8px var(--edge-r) calc(8px + var(--safe)) var(--edge); background:#0a1122; border-top:2px solid #2b4a7e; }
 .rival-preview { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
 .rival-preview .tier-frame { --c:8px; --fw:3px; flex:none; width:58px; height:58px; } .rival-preview .tier-face .blade { width:106%; height:90%; }
 .rival-preview div { min-width:0; } .rival-preview div > * { display:block; }
 #rival-caption { font:600 13px/1 var(--font-display); letter-spacing:.05em; color:#ffb491; }
 #rival-name { font:italic 800 17px/.95 var(--font-display); text-transform:uppercase; margin:3px 0; }
 #rival-tier { display:flex; align-items:center; gap:4px; white-space:nowrap; font:600 13px/1 var(--font-display); text-transform:uppercase; color:var(--tc); } #rival-tier i { margin-left:-4px; font-style:normal; }
-#change-rival { flex:none; width:48px; height:48px; margin-left:0; border:2px solid #8fd0ff; border-radius:10px 4px; font-size:24px; color:#fff; background:#1b3462; } #change-rival:active { background:#3a6bb5; }
-.go-button { flex:none; justify-content:center; gap:8px; min-width:132px; padding-left:20px; padding-right:20px; } .go-button b { font-size:29px; }
 
 /* --- league map ----------------------------------------------------------- */
 .league-screen { padding-bottom:calc(28px + var(--safe)); }
 .league-screen #league-summary { font-size:15px; line-height:1.35; color:#c9d8ee; margin-top:4px; }
 .league-total { margin-left:auto; flex:none; display:flex; align-items:center; gap:6px; color:var(--gold); } .league-total i { font-style:normal; font-size:24px; } .league-total strong { font:italic 800 26px/1 var(--font-display); white-space:nowrap; }
-.league-map { display:grid; gap:12px; padding:6px var(--edge-r) 0 var(--edge); }
+.league-map { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:6px var(--edge-r) 0 var(--edge); }
 .league-node { position:relative; display:flex; align-items:center; gap:14px; min-height:104px; padding:0 14px 0 0; border:0; text-align:left; color:#fff; background:linear-gradient(100deg,#16294c,#0d1830); border-radius:8px; }
 .league-node .node-art { flex:none; width:112px; height:104px; }
 .node-step { position:absolute; z-index:3; left:10px; top:9px; min-width:26px; padding:3px 6px; text-align:center; font:italic 800 19px/1 var(--font-display); color:#0a1226; background:var(--tc); }
 .node-words { flex:1; min-width:0; display:grid; gap:4px; justify-items:start; } .node-words .tier-plate { font-size:17px; white-space:nowrap; }
 .node-words strong { font:italic 800 21px/.95 var(--font-display); text-transform:uppercase; } .node-words small { font:600 15px/1 var(--font-display); color:#b9cae2; }
-.node-state { flex:none; display:grid; justify-items:center; gap:7px; } .node-state b { font:italic 800 18px/1 var(--font-display); text-transform:uppercase; }
-.node-stars { font-size:19px; letter-spacing:1px; color:var(--gold); } .node-stars i { font-style:normal; color:#ffffff38; }
-.league-node .lock { width:28px; height:28px; fill:#8fa7ca; }
+.node-state { flex:none; display:grid; justify-items:center; gap:7px; } .node-state b { font:italic 800 16px/1 var(--font-display); text-transform:uppercase; }
+.node-state > .ico { width:24px; height:24px; color:#8fa7ca; } .league-node:disabled .node-state b { padding:0; font-size:15px; color:#a9bbd6; }
 .league-node:disabled { color:#a9bbd6; } .league-node:disabled .tier-face img { filter:brightness(.16) saturate(.5); } .league-node:disabled .tier-plate { opacity:.85; }
-.league-node.current { background:linear-gradient(100deg,#5b3d08,#1c2140); box-shadow:0 0 0 3px var(--gold); }
-.league-node.current .node-state b { padding:11px 14px 13px; color:#1d1402; background:var(--face); border-radius:8px 3px; box-shadow:var(--chunk); }
 .league-note { padding:16px var(--edge-r) 0 var(--edge); font-size:14px; color:#b9cae2; }
 
 /* --- championship line-up ------------------------------------------------- */
-.bracket-screen { display:grid; justify-items:center; align-content:center; gap:8px; min-height:calc(100vh - 76px); min-height:calc(100svh - 76px); padding:24px var(--edge-r) calc(24px + var(--safe)) var(--edge); text-align:center; }
-.bracket-screen h2 { font-size:clamp(44px,7vw,68px); } .bracket-screen > p { font-size:16px; color:#dfeaf9; }
-#bracket-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; width:min(860px,100%); margin:16px 0; }
-.bracket-rival { display:grid; justify-items:center; align-content:start; gap:8px; padding:12px 8px 14px; background:#111f3c; border-radius:8px; opacity:.72; }
-.bracket-rival.current { opacity:1; background:linear-gradient(180deg,#5b3d08,#1c2140); box-shadow:0 0 0 3px var(--gold); }
-.bracket-rival .tier-frame { width:100%; height:clamp(130px,24vw,220px); }
-.bracket-rival small, .bracket-rival > span:last-child { font:600 15px/1 var(--font-display); text-transform:uppercase; color:#ffe9a8; }
-.bracket-rival > b { font:italic 800 clamp(17px,2.6vw,27px)/.95 var(--font-display); text-transform:uppercase; }
-.bracket-rival .tier-plate { font-size:clamp(13px,2vw,17px); padding:5px 9px 5px 7px; gap:4px; }
-.bracket-screen .button.primary { min-height:60px; padding:0 34px; font:italic 800 26px/1 var(--font-display); }
 
 /* --- results -------------------------------------------------------------- */
-.result-emblem { width:120px; height:120px; } .result-emblem .tier-frame { width:100%; height:100%; } .result-emblem .tier-face img { border-radius:0; box-shadow:none; }
-@media (max-height:760px) { .result-emblem { width:72px; height:72px; margin-block:4px; } } /* Canvas only: keep Next on a short phone's screen */
-.result-card > p, .result-tip, .result-reward span { font-size:15px; line-height:1.4; } .result-card > p:not(.eyebrow) { font-size:15px; color:#d5e3f7; }
-.result-card .eyebrow, .result-stats span, .result-score span { font:600 16px/1 var(--font-display); letter-spacing:.04em; text-transform:uppercase; } .result-reward small { font-size:14px; }
-.result-score { margin:12px 0; font-size:50px; line-height:1; } .result-score > div:first-child { color:var(--you); } .result-score > div:last-child { color:var(--foe); } .result-score span { color:#d5e3f7; }
-.result-stats { padding:12px 0; } .result-tip { margin-top:12px; padding:10px 14px; } .result-card .button.primary { min-height:60px; margin-top:14px; }
-.result-links { margin-top:4px; } .result-links .text-button { font-size:16px; min-height:48px; color:#d5e3f7; }
-@media (max-width:680px) and (orientation:portrait) { .result-view:has(#scene) ~ .result-card { margin-top:min(13vh,110px); padding:14px 16px 6px; } .result-card h2 { margin:8px 0; } .result-reward { margin-top:12px; } }
-/* Sideways phones: the score on the left, what to do next on the right. */
-@media (orientation:landscape) and (max-height:540px) {
- .result-screen { min-height:100vh; min-height:100svh; } .result-screen .result-card { display:grid; grid-template-columns:1fr 1.15fr; align-content:center; column-gap:24px; max-width:640px; padding:12px 20px 4px; margin:0; } .result-view:has(#scene) ~ .result-card { max-width:600px; margin:0; }
- .result-card > * { grid-column:2; } .result-card .eyebrow, .result-card h2, .result-card > #result-description, .result-card .result-score { grid-column:1; } .result-card .result-emblem { display:none; }
- .result-card .eyebrow { grid-row:1; } .result-card h2 { grid-row:2; font-size:34px; margin:6px 0; } #result-description { grid-row:3/5; } .result-card .result-score { grid-row:5; margin:0; font-size:42px; } .result-reward:not([hidden]) ~ .result-tip { display:none; } .result-stats { grid-row:1/3; border-top:0; padding:0 0 8px; } .result-reward { grid-row:3; margin-top:8px; padding:10px 12px; } .result-tip { grid-row:4; margin-top:8px; } .result-card #result-next { grid-row:5; min-height:54px; margin-top:10px; align-self:center; } .result-links { grid-row:6; }
-}
 
-/* --- battle scoreboard ---------------------------------------------------- */
-.fighter-portrait { --c:9px; border:0; border-radius:0; padding:3px; transform:none; background:var(--tf); -webkit-clip-path:var(--cut2); clip-path:var(--cut2); }
-.fighter-portrait.t-god { background:var(--tier-god); }
-.fighter-portrait img { width:100%; height:100%; object-fit:cover; transform:none; background:var(--tb); -webkit-clip-path:var(--cut2); clip-path:var(--cut2); }
-#pause-button { display:inline-flex; align-items:center; gap:8px; min-width:64px; min-height:48px; padding:0 16px; font:italic 800 19px/1 var(--match); text-transform:uppercase; color:#fff; background:#0a1429d9; border-radius:4px; } #pause-button::before { content:''; width:12px; height:14px; border:solid currentColor; border-width:0 4px; } #pause-button:active { background:#2f5a9c; }
-.fighter-tier { display:inline-flex; flex:none; color:var(--tc); } .fighter-tier .tier-mark { width:20px; height:20px; filter:drop-shadow(0 1px 2px #000); }
+ /* Canvas only: keep Next on a short phone's screen */
+
 
 /* --- entrance cards ------------------------------------------------------- */
 .entrance-tier { display:block; margin:0 0 10px; } .entrance .entrance-tier .tier-plate { font-size:clamp(22px,3.4vw,40px); padding:8px 22px 8px 14px; gap:10px; }
-.entrance .tier-plate { display:inline-flex; margin:0; flex-direction:row; text-shadow:none; } .entrance .tier-plate b { display:inline; padding:0; max-width:none; font-size:inherit; line-height:1; text-shadow:none; } .entrance .tier-plate i { padding:0; color:inherit; background:none; }
+.entrance .tier-plate { -webkit-text-stroke:0; display:inline-flex; margin:0; flex-direction:row; text-shadow:none; } .entrance .tier-plate b { -webkit-text-stroke:0; display:inline; padding:0; max-width:none; font-size:inherit; line-height:1; text-shadow:none; } .entrance .tier-plate i { padding:0; color:inherit; background:none; }
 .entrance .t-novice.tier-plate, .entrance .t-apprentice.tier-plate, .entrance .t-advanced.tier-plate { text-shadow:0 2px 6px #000; }
 .entrance-blader.t-god strong, .entrance-blader.t-unknown strong { color:var(--tc); }
 .entrance-blader.t-god strong { border-image:linear-gradient(90deg,#ffd24a,#ff9be0,#a98bff,#7fe9ff) 1; }
@@ -256,45 +216,13 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
 /* --- touch: nothing on the play surface scrolls, zooms or selects --------- */
 .battle-screen, .battle-screen * { touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .in-battle { overscroll-behavior:none; }
-.go-button, .blade-card, .tier-jump button, .filters button, .league-node, .back-button { touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+ .blade-card, .tier-jump button, .filters button, .league-node{ touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .app-header { padding-left:max(4vw,env(safe-area-inset-left,0px)); padding-right:max(4vw,env(safe-area-inset-right,0px)); }
-@supports not (height:100dvh) { .battle-screen { height:calc(100vh - 55px); } .result-screen { min-height:calc(100vh - 76px); } }
-
 @media (hover:none), (pointer:coarse) {
- .keys-only, .action kbd, .launch-panel kbd { display:none; }
- .action { min-height:104px; flex-direction:column; justify-content:center; text-align:center; gap:4px; padding:10px 6px 12px; border-radius:14px; }
- .action b { font-size:27px; } .action small { font-size:14px; margin-top:3px; } .action-symbol { font-size:32px; line-height:1; }
- .steer-hint { font-size:13px; }
+ .keys-only{ display:none; }
 
 }
 
-/* An iPad held upright: controls in both bottom corners, under the thumbs. */
-@media (orientation:portrait) and (min-width:700px) and (pointer:coarse) {
- .battle-bottom { max-width:none; }
- .action-bar { justify-content:space-between; gap:14px; }
- .action { flex:0 0 min(168px,20vw); min-height:140px; } .action.guard { order:-1; margin-right:auto; }
- .action b { font-size:33px; } .action small { font-size:16px; } .action-symbol { font-size:42px; }
-}
-/* Any touch screen held sideways, and every short window: corners again, with the arena free between them. */
-@media (orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px) {
- .battle-screen > .battle-bottom { position:absolute; left:0; right:0; bottom:0; width:auto; max-width:none; padding:0 max(18px,env(safe-area-inset-right,0px)) calc(16px + var(--safe)) max(18px,env(safe-area-inset-left,0px)); pointer-events:none; }
- .action-bar { justify-content:space-between; align-items:flex-end; gap:12px; pointer-events:none; }
- .action { flex:0 0 156px; max-width:none; min-height:140px; flex-direction:column; justify-content:center; text-align:center; pointer-events:auto; } .action.guard { order:-1; margin-right:auto; }
- .action b { font-size:32px; } .action small { font-size:15px; } .action-symbol { font-size:40px; }
- .battle-bottom > p:first-child, .steer-hint { position:absolute; left:50%; width:40vw; transform:translateX(-50%); bottom:calc(32px + var(--safe)); margin:0; } .steer-hint { bottom:calc(8px + var(--safe)); }
- .scoreboard { gap:9vw; max-width:none; }
-}
-@media (orientation:landscape) and (max-height:540px) {
- /* The match needs the whole short screen, so the header shrinks to Settings, beside Pause. */
- .in-battle .app-header { position:absolute; z-index:6; top:max(4px,env(safe-area-inset-top,0px)); left:50%; width:48px; height:48px; min-height:0; margin-left:3px; padding:0; border:0; background:none; } .in-battle .app-header > :not(nav), .in-battle #help-button, .in-battle #trainer-button { display:none; } .cinema .app-header { visibility:hidden; }
- .battle-screen { height:100vh; height:100dvh; }
- .battle-screen > .match-topline { position:absolute; z-index:5; top:max(4px,env(safe-area-inset-top,0px)); left:50%; min-height:0; height:auto; transform:translateX(calc(-100% - 3px)); flex-direction:column; gap:0; }
- .match-topline #match-label { display:none; } #pause-button { width:48px; min-width:0; background:#0a1429d9; border:2px solid #8fd0ff; border-radius:10px 4px; min-height:48px; padding:0; gap:0; justify-content:center; font-size:0; }
- .battle-screen > .scoreboard { top:max(8px,env(safe-area-inset-top,0px)); left:max(14px,env(safe-area-inset-left,0px)); right:max(14px,env(safe-area-inset-right,0px)); gap:max(3vw,24px); } .scoreboard .versus { padding-top:40px; min-width:80px; } .versus > span { display:none; } .versus time { font-size:20px; }
- .battle-screen > .battle-objective { top:auto; bottom:calc(10px + var(--safe)); font-size:13px; max-width:34%; }
- .battle-bottom > p:first-child, .steer-hint { display:none; }
- .action { flex-basis:104px; min-height:96px; padding:8px 4px 11px; border-radius:14px; } .action b { font-size:23px; } .action small { font-size:13px; white-space:normal; line-height:1.05; } .action-symbol { font-size:28px; }
-}
 
 /* --- wider menus ---------------------------------------------------------- */
 @media (min-width:700px) {
@@ -303,14 +231,14 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
  .screen-top h2, .setup-screen .screen-top h2 { font-size:44px; } .league-screen #league-summary { font-size:17px; }
 
  .setup-screen { --stage:300px; }
- .blade-stage { --at:73%; padding-top:20px; } .blade-stage .stage-copy { gap:10px; width:50%; max-width:380px; } .blade-stage h3 { font-size:60px; } .blade-stage h3[data-long=true] { font-size:44px; } .blade-stage .stat-bars { gap:8px; } .stage-facts, .stage-facts .role-chip { font-size:18px; }
+ .blade-stage { --at:73%; padding-top:20px; } .blade-stage .stage-copy { gap:10px; width:50%; max-width:380px; } .blade-stage h3 { font-size:60px; } .blade-stage h3[data-long=true] { font-size:44px; } .blade-stage .stat-bars { width:100%; gap:8px; } .stage-facts, .stage-facts .role-chip { font-size:18px; }
  .cards { --min:138px; --tall:166px; gap:14px; } .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:210px; --tall:250px; } .t-god .cards { --tall:300px; } .t-unknown .cards { --tall:220px; }
  .card-words b { font-size:20px; } .card-words span { font-size:15px; } .throne .card-words b { font-size:84px; } .throne .card-words strong { font-size:24px; } .t-unknown .card-words b { font-size:56px; }
  .throne .card-words, .t-unknown .card-words { left:30px; bottom:28px; } .throne .card-tier .tier-mark { width:58px; height:58px; margin:14px; }
  .filters button { padding:0 12px; } .search-field { flex:1 0 130px; } .search-field input { width:100%; }
  .move-card { grid-template-columns:auto 1fr; column-gap:28px; } .move-card > p { grid-area:1/2/3/3; align-self:center; font-size:18px; } .blade-details { grid-column:1/-1; }
  #settings-summary b { font-size:19px; } .match-settings { position:relative; } .match-settings-body { left:auto; right:0; width:460px; }
- .rival-preview .tier-frame { width:66px; height:66px; } #rival-name { font-size:23px; } #rival-tier, #rival-caption { font-size:15px; } #change-rival { margin-left:8px; } .go-button { min-width:240px; } .go-button b { font-size:36px; }
+ .rival-preview .tier-frame { width:66px; height:66px; } #rival-name { font-size:23px; } #rival-tier, #rival-caption { font-size:15px; }
  .league-map { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; gap:14px; min-height:calc(100vh - 250px); min-height:calc(100svh - 250px); } .league-node:last-child { grid-column:1/-1; min-height:150px; } .league-node:last-child .node-art { width:300px; } .league-node:last-child .node-words strong { font-size:36px; }
  .league-node { min-height:124px; align-items:stretch; } .league-node .node-art { width:38%; height:auto; min-height:124px; } .node-words, .node-state { align-content:center; } .node-words strong { font-size:24px; }
 }
@@ -332,12 +260,10 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
  .collection { padding-left:24px; padding-bottom:24px; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; }
  .tier-jump { margin-left:0; padding-left:0; background:#070b16; }
 }
-@media (min-width:900px) and (orientation:landscape) and (min-height:541px) and (max-height:790px) { .hero-copy { gap:7px; } .hero-spec { gap:8px; margin:0; } .hero-spec .role-chip { display:none; } .play-now { min-height:66px; } .play-now b { font-size:38px; } .rail-tile, .rail-all { height:132px; } .tier-plate.big { font-size:22px; padding:7px 17px 7px 11px; } }
-@media (min-width:1300px) and (orientation:landscape) and (min-height:541px) {
-}
+
 /* A phone held sideways: blade on the left, choices on the right. */
 @media (orientation:landscape) and (max-height:540px) {
- body:not(.in-battle) .app-header { height:52px; } body[data-screen=setup] .app-header, body[data-screen=league] .app-header, body[data-screen=result] .app-header { display:none; }
+ body:not(.in-battle,[data-screen=result]) .app-header { height:52px; } body[data-screen=setup] .app-header, body[data-screen=league] .app-header { display:none; }
  .screen-top { padding-top:4px; padding-bottom:4px; } .screen-top h2, .setup-screen .screen-top h2 { font-size:30px; } .screen-top > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; } .league-screen #league-summary { margin:0; font-size:14px; }
  .tier-plate.big { font-size:19px; padding:6px 14px 6px 10px; }
  .setup-screen { --stage:0px; --foot:68px; }
@@ -347,25 +273,20 @@ body:not(.in-battle) .app-header { border-bottom:3px solid #8fd0ff; border-image
  .tier-jump { margin-left:-16px; padding-left:16px; }
  .cards { --min:104px; --tall:132px; } .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:140px; --tall:180px; } .t-god .cards { --tall:190px; } .t-unknown .cards { --tall:160px; }
  .throne .card-words b { font-size:52px; } .throne .card-words strong { font-size:17px; } .t-unknown .card-words b { font-size:36px; } .throne .card-words, .t-unknown .card-words { left:20px; bottom:18px; } .throne .card-tier .tier-mark { width:38px; height:38px; margin:6px; }
- .setup-footer { padding-top:4px; padding-bottom:calc(4px + var(--safe)); } .rival-preview .tier-frame { width:54px; height:54px; } #rival-name { font-size:19px; } .go-button { min-height:56px; } .match-settings-body { max-height:calc(100vh - 130px); overflow:auto; }
- .bracket-screen { align-content:start; padding-top:10px; } .bracket-screen h2 { font-size:34px; } .bracket-rival .tier-frame { height:100px; } #bracket-list { margin:4px 0; }
+ .setup-footer { padding-top:4px; padding-bottom:calc(4px + var(--safe)); } .rival-preview .tier-frame { width:54px; height:54px; } #rival-name { font-size:19px; }  .match-settings-body { max-height:calc(100vh - 130px); overflow:auto; }
+
 }
 
-@media (max-width:680px) and (orientation:portrait) {
- /* Full names, on their own line. */
- .fighter-heading { flex-wrap:wrap; row-gap:3px; } .fighter-heading h2 { order:5; flex:1 0 100%; font-size:18px; } .rival .fighter-heading h2 { text-align:right; }
-}
 /* Room for the longest tier name between the rival and the shuffle button. */
-@media (max-width:429px) { .rival-preview { gap:8px; } .rival-preview .tier-frame { width:46px; height:46px; } .setup-footer { gap:10px; } .go-button { min-width:132px; padding-inline:16px; } .go-button b { font-size:28px; } }
+@media (max-width:429px) { .rival-preview { gap:8px; } .rival-preview .tier-frame { width:46px; height:46px; } .setup-footer { gap:10px; }   }
 @media (max-width:384px) { .rival-preview .tier-frame { width:34px; height:34px; } #rival-tier { gap:3px; } }
 @media (max-width:340px) { #rival-tier .tier-mark { display:none; } .app-header #trainer-button { padding:2px; font-size:16px; } }
 /* The smallest phones, like sideways ones, read spin from the bar alone, and their results keep Next on screen. */
-@media (max-height:600px) and (orientation:portrait) { .scoreboard .meter-meta, .scoreboard .versus span { display:none; } .scoreboard .spin-track { margin-bottom:0; }
- .result-card .result-emblem, .result-card .result-tip { display:none; } .result-view:has(#scene) ~ .result-card, .result-card { margin-top:0; } .result-screen { padding-block:12px; } .result-score { margin:6px 0; font-size:42px; } }
+
 @media (max-width:360px) {
- .league-node { gap:10px; padding-right:10px; } .league-node .node-art { width:88px; } .node-words strong { font-size:18px; } .node-words .tier-plate { font-size:15px; } .league-node.current .node-state b { padding:10px 9px; }
+ .league-node { gap:10px; padding-right:10px; } .league-node .node-art { width:88px; } .node-words strong { font-size:18px; } .node-words .tier-plate { font-size:15px; }
  .rival-preview .tier-frame { display:none; } .segmented button { font-size:15px; }
- .blade-stage .stat-bar { grid-template-columns:58px 1fr 18px; gap:6px; } .go-button { min-width:124px; padding:8px 18px 10px; } .go-button b { font-size:26px; }
+ .blade-stage .stat-bar { grid-template-columns:58px 1fr 18px; gap:6px; }
 }
 
 /* --- movement: only what is chosen, touched or the best --------------------- */
@@ -379,11 +300,11 @@ body:not(.reduced-motion):not(.performance-mode) .throne .tier-frame::before { a
 body:not(.reduced-motion):not(.performance-mode) [aria-pressed=true] > .tier-frame::after { animation:sweep 3.4s ease-in-out infinite; }
 body:not(.reduced-motion):not(.performance-mode) .t-unknown[aria-pressed=true] .spirit { animation:glitch 3s linear infinite; }
 body:not(.reduced-motion):not(.performance-mode) .hero-light i { animation:rays 70s linear infinite; }
-body:not(.reduced-motion) .go-button, body:not(.reduced-motion) .blade-card, body:not(.reduced-motion) .league-node { transition:transform .12s; }
+ body:not(.reduced-motion) .blade-card, body:not(.reduced-motion) .league-node { transition:transform .12s; }
 .offstage *, .offstage *::before, .offstage *::after { animation-play-state:paused !important; }
 @media (hover:hover) {
  .blade-card:hover, .league-node:not(:disabled):hover { transform:translateY(-3px); }
  body:not(.reduced-motion):not(.performance-mode) .blade-card:hover > .tier-frame::after { animation:sweep 1.4s ease-out; }
- .go-button:hover { background:linear-gradient(180deg,#fff2b0,#ffca45); } .tier-jump button:hover:not(:disabled) { background:#2a3d69; color:#fff; } .tier-jump .t-god:hover { color:#0a1226; background:#fff6cf; }
+  .tier-jump button:hover:not(:disabled) { background:#2a3d69; color:#fff; } .tier-jump .t-god:hover { color:#0a1226; background:#fff6cf; }
 }
 @media (prefers-reduced-motion:reduce) { .hero-light i, .tier-frame::before, .tier-frame::after, .play-now::before, .tier-face .spirit { animation:none !important; } }

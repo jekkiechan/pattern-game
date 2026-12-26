@@ -11,22 +11,22 @@
 <link rel="apple-touch-icon" href="assets/arcade/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preload" href="assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/sky/beys.webp?v=1" as="image"><link rel="preload" href="assets/sky/things.webp?v=1" as="image">
-<link rel="stylesheet" href="css/premium.css?v=2"><link rel="stylesheet" href="css/accounts.css?v=4"><link rel="stylesheet" href="css/game-ui.css?v=1"><link rel="stylesheet" href="css/climber.css?v=9"></head>
+<link rel="preload" href="assets/fonts/pattern-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/sky/beys.webp?v=1" as="image"><link rel="preload" href="assets/sky/things.webp?v=1" as="image">
+<link rel="stylesheet" href="css/premium.css?v=3"><link rel="stylesheet" href="css/accounts.css?v=5"><link rel="stylesheet" href="css/game-ui.css?v=2"><link rel="stylesheet" href="css/climber.css?v=10"></head>
 <body data-tab="climb">
 <canvas id="game" tabindex="-1" aria-label="The sky climb. Arrow keys steer, Space bursts, down arrow drops, P pauses."></canvas>
 <div id="menu">
 <div class="veil" aria-hidden="true"></div>
 <header class="sky-head">
- <a class="g-square" href="index.html" aria-label="Pattern Arcade home"><img src="assets/ui/home.webp" alt=""></a>
- <img class="head-logo" src="assets/ui/logo-skybound.webp" width="882" height="219" alt="">
+ <a class="g-square" href="index.html" aria-label="Pattern Arcade home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#home"/></svg></a>
+ <img class="head-logo" src="assets/ui/logo-skybound.webp" width="905" height="223" alt="">
  <div class="counters"><span class="counter"><img src="assets/ui/gem.webp" alt="Gems"><b id="gem-total">0</b></span><span class="counter"><img src="assets/ui/medal.webp" alt="Medals"><b id="medal-total">0</b><small>/30</small></span></div>
  <button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button>
- <button class="g-square" id="settings-button" aria-label="Settings"><img src="assets/ui/gear.webp" alt=""></button>
+ <button class="g-square" id="settings-button" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#gear"/></svg></button>
 </header>
 <main id="home-screen">
 <section id="climb-view" class="tab-view">
- <h1><span class="sr-only">Skybound</span><img src="assets/ui/logo-skybound.webp" width="882" height="219" alt=""></h1>
+ <h1><span class="sr-only">Skybound</span><img src="assets/ui/logo-skybound.webp" width="905" height="223" alt=""></h1>
  <div class="up-next"><span class="stage-chip"><b id="next-number">Stage 1</b><span id="next-name">Launchpad</span></span><span id="next-medals" class="medal-row"></span>
   <button class="g-btn green shine" id="continue-button" disabled><b>Climb!</b></button></div>
  <button class="g-card storm-card" id="storm-card"><span class="pop" aria-hidden="true"><img id="storm-friend" src="assets/trainers/sora.webp" alt=""></span><span class="card-words"><strong class="inked">Storm Run</strong><span id="storm-line">Beat Sora · 50 m</span></span></button>
@@ -57,7 +57,7 @@
 </nav>
 </div>
 <section id="play-screen" hidden aria-label="Sky climb">
- <div class="hud"><button class="g-square" id="climber-pause" aria-label="Pause"><i class="pause-mark" aria-hidden="true"></i></button>
+ <div class="hud"><button class="g-square" id="climber-pause" aria-label="Pause"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#pause"/></svg></button>
   <div class="hud-mid"><b class="inked" id="stage-title">Launchpad</b><span class="height-track" aria-hidden="true"><i id="altitude-fill"></i><img src="assets/ui/sky.webp" alt=""></span><span class="metres" id="metres"><b>0</b> m</span></div>
   <div class="hud-counts"><span class="counter" id="star-box"><img src="assets/ui/star.webp" alt="Stars"><b id="star-counter">0 / 5</b></span><span class="counter"><img src="assets/ui/gem.webp" alt="Gems"><b id="gem-counter">0</b></span></div></div>
  <div id="coach" role="status" hidden></div><div id="toast" class="inked" hidden></div>
@@ -67,11 +67,13 @@
   <button id="burst-button"><i id="burst-fill"></i><img src="assets/ui/rocket.webp" alt=""><b>Burst</b><small id="burst-label">Ready!</small></button>
  </div>
 </section>
-<dialog id="pause-dialog" class="sheet" aria-labelledby="pause-title"><h2 class="inked" id="pause-title">Paused</h2><button class="g-btn green" id="climber-paused">Keep climbing</button><button class="g-btn blue" id="restart-button">Start again</button><button class="g-btn navy" id="pause-map">Back to the map</button><div class="switches"><button class="switch" data-switch="sound">Sound</button><button class="switch" data-switch="motion">Motion</button></div></dialog>
-<dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title"><h2 class="inked" id="settings-title">Settings</h2><div class="switches"><button class="switch" id="sound-button" data-switch="sound">Sound</button><button class="switch" id="motion-button" data-switch="motion">Motion</button></div><button class="g-btn blue" id="settings-done">Done</button></dialog>
-<dialog id="result-dialog" class="sheet result" aria-labelledby="result-title"><p id="result-tier">Stage 1</p><h2 class="inked" id="result-title">Sky high!</h2><div id="result-medals" class="result-medals"></div><p id="result-copy"></p>
+<dialog id="pause-dialog" class="slab-dialog" aria-label="Paused"><div class="slab"><h2>Paused</h2><p class="slab-note" id="pause-note"></p>
+ <button class="g-btn green slab-go" id="climber-paused"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#play"/></svg><b>Keep climbing</b></button>
+ <div class="tiles four"><button class="tile-btn" id="restart-button"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg><span>Restart</span></button><button class="tile-btn" id="pause-map"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#map"/></svg><span>Map</span></button><button class="tile-btn" data-switch="sound"></button><button class="tile-btn" data-switch="motion"></button></div></div></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title"><h2 id="settings-title">Settings</h2><div class="tiles two"><button class="tile-btn" id="sound-button" data-switch="sound"></button><button class="tile-btn" id="motion-button" data-switch="motion"></button></div><button class="g-btn" id="settings-done">Done</button></dialog>
+<dialog id="result-dialog" class="slab-dialog result" aria-labelledby="result-title"><div class="slab"><h2 id="result-title">Sky high!</h2><p class="slab-note" id="result-tier">Stage 1</p><div id="result-medals" class="result-medals"></div><p id="result-copy"></p>
  <div class="gem-gain"><img src="assets/ui/gem.webp" alt=""><b id="result-gems">+0</b><span class="gem-bar"><i id="gem-fill"></i></span><small id="gem-next"></small></div><p id="result-promotion"></p>
- <button class="g-btn green shine" id="next-button">Next stage</button><div class="result-row"><button class="g-btn blue" id="replay-button">Again</button><button class="g-btn navy" id="result-map">Map</button></div></dialog>
+ <button class="g-btn green slab-go" id="next-button">Next stage</button><div class="result-row"><button class="text-button" id="replay-button"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg>Again</button><button class="text-button" id="result-map"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#map"/></svg>Map</button></div></div></dialog>
 <p class="sr-only" id="game-status" aria-live="polite"></p><noscript>Turn on JavaScript to climb. <a href="index.html">Back to Pattern Arcade</a>.</noscript>
 <dialog id="trainer-dialog" aria-label="Pattern Arcade trainer"></dialog>
-<script src="assets/accounts.js?v=8"></script><script src="js/climber/boot.js?v=3"></script></body></html>
+<script src="assets/accounts.js?v=9"></script><script src="js/climber/boot.js?v=4"></script></body></html>

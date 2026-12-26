@@ -40,11 +40,16 @@ current player experience, controls and detailed validation results.
 - Make skill understandable: show what an action does, when it is ready, what
   hit or blocked, and why a round ended. Keep tutorials, descriptions, keyboard
   hints and touch controls aligned with the mechanics.
-- One look everywhere: deep navy, cyan and gold, bold italic Barlow Condensed
-  headings and Noto Sans text. Colours, fonts and tier colours are tokens in
-  `css/premium.css`; buttons, cards, counters and the bottom dock are `css/game-ui.css`,
-  used by every page. Noto Serif is only for the Wind Road's narrator and journal. Give blades, rivals, worlds
-  and specials distinct identities within that direction.
+- One look everywhere: deep navy, cyan and gold, one ten-degree lean. Colours, fonts and tier
+  colours are tokens in `css/premium.css`; buttons, tiles, dialogs, counters, the pause and result
+  slab and the bottom dock are `css/game-ui.css`, used by every page. Give blades, rivals, worlds and
+  specials distinct identities within that direction.
+- Type: Pattern Display for headings and buttons, Pattern Wide for the one word a screen may shout
+  (never two), Pattern Label for small labels, Rubik for sentences. Noto Serif is only for the Wind
+  Road's narrator and journal. Letters get a dark edge only on top of artwork.
+- Gold (green in Skybound) goes on, navy is a choice, red leaves. One gold button per screen.
+- Controls and marks use `assets/ui/icons.svg` (`icon()` in `src/shared/icons.js`), never emoji or
+  arrow, star and tick characters: fonts draw those differently on every device.
 - THE PATTERN (blade 31) is the game's namesake and its strongest blade. Keep him first
   on every screen that shows blades, and first in every balance run.
 - Menus feel like a game, not a web page: each home is one full screen with a live scene,

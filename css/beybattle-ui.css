@@ -1,6 +1,0 @@
-/* Quieter surfaces. Scoped to Beybattle; menus are in beybattle-roster.css, lessons and practice in lessons.css. */
-.dialog-close { min-width: 44px; min-height: 44px; }
-.in-practice #battle-hint, .in-practice .steer-hint { display: none; }
-.fighter-card { background: transparent; border: 0; padding-left: 0; padding-right: 0; }
-@media (max-width: 680px) {
-}

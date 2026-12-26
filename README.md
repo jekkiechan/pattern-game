@@ -46,7 +46,7 @@ The eight blades of Mythical tier and above have a special move nobody else has:
 
 ## Look and home screen icon
 
-Every page shares one look: deep navy with cyan and gold, chunky buttons, cards and counters from one kit (`css/game-ui.css`), a dock at the bottom, self-hosted Barlow Condensed headings and Noto Sans text (Noto Serif for the story's narrator and journal). Logos, icons, islands, cards and platforms are 3D models rendered in code by the scripts in `scripts/`. Font licenses are in `assets/fonts/`. On an iPad or phone, use **Share → Add to Home Screen** (Safari) or **Install app** (Chrome) to open the arcade full screen from its own icon. It still needs an internet connection.
+Every page shares one look: deep navy with cyan and gold, leaning buttons, tiles, slabs and counters from one kit (`css/game-ui.css`), one icon set (`assets/ui/icons.svg`), a dock at the bottom, and self-hosted type: the game's own cuts of Anybody for headings, buttons and labels, Rubik for sentences (Noto Serif for the story's narrator and journal). `scripts/build-fonts.py` cuts the display fonts. Logos, icons, islands, cards and platforms are 3D models rendered in code by the scripts in `scripts/`. Font licenses are in `assets/fonts/`. On an iPad or phone, use **Share → Add to Home Screen** (Safari) or **Install app** (Chrome) to open the arcade full screen from its own icon. It still needs an internet connection.
 
 ## Trainer accounts on Vercel
 

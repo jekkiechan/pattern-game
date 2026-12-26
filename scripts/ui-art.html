@@ -80,10 +80,11 @@ window.renderLogo=(parts,name)=>{
    x+=adv+14;
   }
  });
- all.scale.setScalar(K);const box=new T.Box3().setFromObject(all),mid=box.getCenter(new T.Vector3());all.position.sub(mid);
+ all.scale.set(K,K*1.32,K);const box=new T.Box3().setFromObject(all),mid=box.getCenter(new T.Vector3());all.position.sub(mid);
+ // The letters stand a third taller than in text, so a wide name still fills its place.
  // A gentle swell: letters lean toward the middle, like a title card.
- const pivot=new T.Group();pivot.add(all);scene.add(pivot);pivot.rotation.set(-.2,-.12,0);
- const size=box.getSize(new T.Vector3()),W=1500,H=Math.round(W*(size.y+3.6)/(size.x*1.12+3)),cam=new T.PerspectiveCamera(20,W/H,.1,900),dist=(size.x*1.12+3)/2/Math.tan(T.MathUtils.degToRad(10))/(W/H);
+ const pivot=new T.Group();pivot.add(all);scene.add(pivot);pivot.rotation.set(-.2,-.1,0);
+ const size=box.getSize(new T.Vector3()),W=1500,H=Math.round(W*(size.y*1.16+size.x*.05+3)/(size.x*1.12+3)),cam=new T.PerspectiveCamera(20,W/H,.1,900),dist=(size.x*1.12+3)/2/Math.tan(T.MathUtils.degToRad(10))/(W/H);
  cam.position.set(0,0,dist);cam.lookAt(0,0,0);r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0,0);r.render(scene,cam);
  const c=Object.assign(document.createElement('canvas'),{width:W,height:H}),g=c.getContext('2d');g.drawImage(r.domElement,0,0);
  const done=sticker(c,W,H,13,{ink:'#0a1140',shadow:.5,glow:name==='skybound'?'#ffffff':'#4cc4ff'});

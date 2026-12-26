@@ -1,28 +1,29 @@
 // What each lesson says, and the clip player the game and the picture guide share.
 // scripts/capture-lessons.py records <id>.mp4, <id>.webm, <id>.webp (poster) and
 // <id>-steps.webp (three key moments, shown whenever a clip should not or cannot move).
-const VERSION=2,FOLDER='assets/lessons/';
+const VERSION=3,FOLDER='assets/lessons/';
 const file=name=>`${FOLDER}${name}?v=${VERSION}`;
 export const HAND=file('hand.svg');
 
+const icon=name=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="assets/ui/icons.svg#${name}"/></svg>`;
 const shape=d=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>`;
 export const ICONS={
- goal:shape('<path d="M6 2h12v2h4v3c0 3-2 5-4.500 5.300A6 6 0 0 1 13.500 15v3H17l1 4H6l1-4h3.500v-3a6 6 0 0 1-4-2.700C4 12 2 10 2 7V4h4zM4.500 6.500V7c0 1.300.6 2.200 1.500 2.700V6.500zm15 0H18v3.200c.9-.5 1.500-1.400 1.500-2.700z"/>'),
+ goal:icon('trophy'),
  launch:shape('<path d="M10.500 1h3v5h-3zM3 8h18l1 3-7 4.500L12.700 23h-1.400L9 15.500 2 11zm4 2-1 .6 4.200 2.500h3.600L18 10.600 17 10z"/>'),
- dash:shape('<path d="M8 4l14 8-14 8 3.500-8zM2 6.500l7 0-1.200 2.500H2zM1 11h7l-.4 2H1zM2 15h5.800L9 17.500H2z"/>'),
- guard:shape('<path d="M12 1.500 21 5v6.500c0 5.200-3.700 9-9 11-5.300-2-9-5.800-9-11V5zm0 3.300L6 7.100v4.400c0 3.500 2.300 6.100 6 7.700z"/>'),
- counter:shape('<path d="M10 2 1.500 9.500 10 17v-4.500h5a3.200 3.200 0 0 1 0 6.500H8v3.500h7a6.700 6.700 0 0 0 0-13.500h-5z"/>'),
- special:shape('<path d="M12 0c1 7.500 4 10.700 12 12-8 1.300-11 4.500-12 12C11 16.500 8 13.300 0 12c8-1.300 11-4.500 12-12z"/>'),
+ dash:icon('dash'),
+ guard:icon('guard'),
+ counter:icon('counter'),
+ special:icon('special'),
  clash:shape('<path d="M1 5l8.500 7L1 19l2.800-7zm22 0-8.500 7L23 19l-2.800-7zM10.900 1h2.200l-.3 5h-1.600zm0 22h2.200l-.3-5h-1.600z"/>'),
  gate:shape('<path d="M12.500 3V6.200A6.300 6.300 0 1 0 17.800 11.500H21A9.500 9.500 0 1 1 12.500 3zM15 1h8v8l-2.700-2.700-6.600 6.600-2.600-2.600 6.600-6.600z"/>'),
  steer:shape('<path d="M12 0l4.500 5.500h-3v5h5v-3L24 12l-5.500 4.500v-3h-5v5h3L12 24l-4.500-5.500h3v-5h-5v3L0 12l5.500-4.500v3h5v-5h-3z"/>'),
  bounce:shape('<path d="M17 2l5.500 7h-3.700c-.6 5-2.800 8.500-6.800 10.500C10.500 15 8 12.700 4.500 13H2v-3h2.500c3.300-.2 5.900 1.400 7.700 4.200 1.700-1.400 2.700-3 3-5.200h-3.700zM2 20h20v2.500H2z"/>'),
- star:shape('<path d="M12 1l3.300 7.300 7.900.9-5.900 5.300 1.700 7.900L12 18.400l-7 4 1.700-7.900L.8 9.200l7.900-.9z"/>'),
+ star:icon('star'),
  steps:shape('<path d="M1 17h8v4H1zm7-7h8v4H8zm7-7h8v4h-8z"/>'),
  portal:shape('<path d="M12 1c5.500 0 9 5 9 11s-3.500 11-9 11-9-5-9-11S6.500 1 12 1zm0 4c-3 0-5 3-5 7s2 7 5 7 5-3 5-7-2-7-5-7zm0 3.500L13.300 11l2.700 1-2.700 1-1.300 2.500L10.700 13 8 12l2.700-1z"/>'),
- play:shape('<path d="M6 3l15 9-15 9z"/>'),
- pause:shape('<path d="M5 3h5v18H5zm9 0h5v18h-5z"/>'),
- replay:shape('<path d="M12 4a8 8 0 1 1-7.700 5.800l2.900.8A5 5 0 1 0 12 7v3.500L6 5.500 12 .5z"/>'),
+ play:icon('play'),
+ pause:icon('pause'),
+ replay:icon('retry'),
 };
 
 // drill: the practice step TRY IT opens. steps: words for the three still pictures.

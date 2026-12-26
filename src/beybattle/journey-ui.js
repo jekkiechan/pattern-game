@@ -3,6 +3,7 @@ import {ROSTER,ROLES} from './roster.js';
 import {JOURNEY_KEY,COMPANIONS,CHARACTERS,CHAPTERS,CHATTER,BREEZES,freshJourney,readJourney,beginJourney,travelTo,leaveIsland,markQuest,catchBreeze,breezeCount,visitChapter,chooseDialogue,advanceDialogue,finishJourneyDuel,storyText} from './journey.js';
 import {FieldScreen,island} from './field-screen.js';
 import {RIBBONS} from './field-view.js';
+import {icon} from '../shared/icons.js';
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const title=value=>value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 // Where each island floats on the map: held sideways, then upright (percent of the map, middle of the island).
@@ -70,7 +71,7 @@ export class TrainerJourney {
   const html=`<div class="talk ${scene?.part||'chat'} ${narrator?'told':''}" style="--region:${c.color}">
    ${narrator?'':this.portrait(speaker,'scene-avatar '+(speaker==='trainer'?'mine':''))}
    ${scene?.part==='after'?`<div class="scene-seal"><img src="assets/ui/seal.webp" alt=""><b class="inked">${c.seal} seal!</b></div>`:''}
-   ${this.field?'':'<button class="g-square leave-talk" data-journey="leave-field" aria-label="Back to the map"><img src="assets/ui/map.webp" alt=""></button>'}<button class="skip g-btn navy" data-journey="skip">Skip</button>
+   ${this.field?'':`<button class="g-square leave-talk" data-journey="leave-field" aria-label="Back to the map">${icon('map')}</button>`}<button class="skip g-btn navy" data-journey="skip">Skip</button>
    <div class="dialogue-panel" style="--speaker:${who.color}"><div class="name-plate"><b>${this.text(who.name)}</b>${who.role?`<span>${who.role}</span>`:''}</div>
     ${choice?`<p class="chosen-line">You: ${escape(choice.label)}</p>`:''}<p class="dialogue-text ${choice?'dialogue-reply':''}" data-story-focus tabindex="-1" aria-label="${this.text(said)}">${words}</p>
     ${picks?`<div class="dialogue-choices" role="group" aria-label="Your reply">${picks.join('')}</div>`:action?`<button class="g-btn ${scene.part==='before'?'red':''} dialogue-next big" data-journey="next">${action}</button>`:'<button class="dialogue-next" data-journey="next" aria-label="Next"><i></i></button>'}</div></div>`;
@@ -97,7 +98,7 @@ export class TrainerJourney {
  hush(){const {then}=this.chat;this.chat=null;this.page.querySelector('.talk')?.remove();if(then)return then();this.scene('field');this.field.hush();this.field.talking=false;this.field.view.low=0;}
  // --- pages ------------------------------------------------------------------
  starters(){return `<form id="trainer-form" class="road-start"><div class="start-art" aria-hidden="true"><img class="start-island" src="${island(0)}" alt=""><img class="start-hero" src="assets/trainers/trainer.webp" alt=""></div>
-  <div class="start-words"><img class="road-logo" src="assets/ui/logo-windroad.webp" width="876" height="217" alt="The Wind Road"><h2 data-story-focus tabindex="-1">The wind has stopped. Only your Bey still spins.</h2></div>
+  <div class="start-words"><img class="road-logo" src="assets/ui/logo-windroad.webp" width="908" height="221" alt="The Wind Road"><h2 data-story-focus tabindex="-1">The wind has stopped. Only your Bey still spins.</h2></div>
   <div class="start-panel"><label for="trainer-name"><b>Your name</b><input id="trainer-name" name="trainer-name" maxlength="20" placeholder="Type your name" autocomplete="off" autocapitalize="words" enterkeyhint="done" required value=""></label>
   <div class="starter-grid" role="group" aria-label="Choose your partner">${COMPANIONS.map(c=>`<button type="button" class="starter-card g-card" data-starter="${c.id}" aria-pressed="${this.starter===c.id}" style="--a:${ROSTER[c.id].accent};--b:${ROSTER[c.id].color}"><img src="assets/blades/${c.id}.webp" alt=""><b class="inked">${title(ROSTER[c.id].name)}</b><span>${c.style}</span><small>${c.tip}</small></button>`).join('')}</div>
   <button class="g-btn start-go shine" type="submit">Let’s go!</button>${this.status()}</div></form>`;}
@@ -109,13 +110,13 @@ export class TrainerJourney {
   ${CHAPTERS.map((c,i)=>{const locked=i>s.completed,won=i<s.completed,n=breezeCount(s,i),[x,y,px,py]=SPOTS[i];return `<button class="region-card ${locked?'locked':won?'won':'current'} ${i===this.fresh&&i<6?'fresh':''}" data-chapter="${i}" ${locked?'disabled':''} style="--x:${x}%;--y:${y}%;--px:${px}%;--py:${py}%;--region:${c.color};--d:${i*.4}s" aria-label="${c.place}. ${locked?'Locked':won?c.seal+' seal earned. '+n+' of '+BREEZES+' Breezes. Visit again':'Go here'}">
    <img class="isle" src="${island(i)}" alt="" draggable="false">${locked?'<img class="lock" src="assets/ui/lock.webp" alt="">':''}${i===now&&!finished?`<span class="here">${this.portrait('trainer')}</span>`:''}
    <span class="isle-name"><b>${c.place}</b>${won?`<i class="got"><img src="assets/ui/seal.webp" alt=""><img src="assets/ui/breeze.webp" alt=""><u>${n}/${BREEZES}</u></i>`:locked?'':'<i>Chapter '+(i+1)+'</i>'}</span></button>`;}).join('')}</div>
-  <div class="road-bar"><img class="road-logo" src="assets/ui/logo-windroad.webp" width="876" height="217" alt="The Wind Road">${this.tabs()}</div>
+  <div class="road-bar"><img class="road-logo" src="assets/ui/logo-windroad.webp" width="908" height="221" alt="The Wind Road">${this.tabs()}</div>
   <div class="road-foot">${finished?`<button class="g-btn" data-journey="${this.finale?'ending':'journal'}">${found===30?'Wind Road legend!':`Breezes ${found}/30`}</button>`:`<button class="g-btn road-go shine" data-chapter="${now}"><b>Go!</b><small>${CHAPTERS[now].place}</small></button>`}${this.status()}</div>${this.finale?this.ending(found):''}`;
  }
  ending(found){return `<div class="finale" role="dialog" aria-label="The end"><div class="finale-cast" aria-hidden="true">${['aki','mio','yuki','trainer','echo','ren','kaede','sora'].map(id=>`<img src="assets/trainers/${id}.webp" alt="">`).join('')}</div><div class="finale-card"><strong class="inked">The wind is home!</strong><p>Six seals. One rematch. Everybody made it home for supper.</p><div class="finale-count"><span><img src="assets/ui/seal.webp" alt=""><b>6/6</b></span><span><img src="assets/ui/breeze.webp" alt=""><b>${found}/30</b></span></div><p class="finale-tip">${found<30?'Fly back to find every Breeze. Each island has a ribbon for your Bey!':'You found every Breeze. Your Bey leaves a rainbow!'}</p><button class="g-btn shine" data-journey="end-finale">Keep exploring</button></div></div>`;}
  journal(){
   const s=this.state,found=s.breezes.reduce((n,_,i)=>n+breezeCount(s,i),0);
-  return `<div class="road-bar"><img class="road-logo" src="assets/ui/logo-windroad.webp" width="876" height="217" alt="The Wind Road">${this.tabs()}</div>
+  return `<div class="road-bar"><img class="road-logo" src="assets/ui/logo-windroad.webp" width="908" height="221" alt="The Wind Road">${this.tabs()}</div>
   <div class="travel-journal"><div class="journal-top">${this.portrait('trainer','traveler-avatar')}<div><h2 data-story-focus tabindex="-1">${escape(s.name)}</h2><p>Partner: ${title(ROSTER[s.starter].name)} · ${ROLES[ROSTER[s.starter].role].label}</p></div><span class="counter"><img src="assets/ui/seal.webp" alt="Seals"><b>${s.completed}</b><small>/6</small></span><span class="counter"><img src="assets/ui/breeze.webp" alt="Breezes"><b>${found}</b><small>/30</small></span></div>
   <div class="journal-list">${CHAPTERS.map((c,i)=>{const choice=c.before.find(l=>l.choices)?.choices.find(v=>v.id===s.choices[i]),won=i<s.completed,n=breezeCount(s,i);return `<article class="journal-entry ${won?'':'unwritten'}" style="--region:${c.color};--ribbon:${RIBBONS[i]}"><img class="isle" src="${island(i)}" alt=""><div><h3>${c.place}</h3><p>${won?c.recap:i===s.completed?'You are here. What happens next?':'Not yet!'}</p>${won&&choice?`<blockquote>“${escape(choice.label)}”</blockquote>`:''}</div>${i<=s.completed?`<span class="ribbon ${n===BREEZES?'full':''}" aria-label="${n} of ${BREEZES} Breezes${n===BREEZES?', ribbon earned':''}">${Array.from({length:BREEZES},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`:''}</article>`;}).join('')}</div>
   <p class="journal-tip">Find all 5 Breezes on an island and your Bey’s trail gets a new ribbon.</p>
