@@ -77,6 +77,19 @@ console.log('Engine checks passed: cooldowns, 33 specials, 6 arenas, determinist
  assert.equal(chaos.events.find(e=>e.type==='special').kind,chaos.blades[0].specialType);
  assert.notEqual(chaos.blades[0].specialType,'chaos','effects use the resolved wild-card move');
 }
+// What the player is told a special did: healing (capped), damage a shield stopped, a rush that missed.
+{
+ const cast=(id,spin)=>{const m=new Match(id,1);m.launch();const b=m.blades[0];b.spin=spin;b.energy=100;m.events=[];m.special(0);return [m,b,m.events.find(e=>e.type==='heal')];};
+ const mender=ROSTER.find(c=>c.special==='mend').id;
+ let [m,b,heal]=cast(mender,50);assert(Math.abs(heal.amount-(b.spin-50))<1e-9&&heal.amount>0);
+ [m,b,heal]=cast(mender,95);assert.equal(heal.amount,5,'healing stops at full spin');
+ [m,b,heal]=cast(mender,100);assert.equal(heal.amount,0,'a wasted heal is still reported');
+ [m,b]=cast(ROSTER.find(c=>c.special==='guard').id,60);m.events=[];
+ const before=b.spin,dealt=m.damage(0,10,1),saved=m.events.find(e=>e.type==='absorb');
+ assert(Math.abs(dealt-(before-b.spin))<1e-9);assert(Math.abs(saved.amount+dealt-10*b.role.resistance)<1e-9);assert.equal(saved.source,1);
+ [m,b]=cast(ROSTER.find(c=>c.special==='rush').id,80);m.blades[1].x=99;m.events=[];
+ m.collide=()=>{};m.wall=()=>{};run(m,2);assert.equal(m.events.filter(e=>e.type==='rush-miss').length,1);
+}
 console.log('Special effect cues passed: actual rush hits, blocked wave/drain, reflected counters and resolved chaos.');
 
 // Spin clash: a head-on charge locks both blades; pressing faster wins it.

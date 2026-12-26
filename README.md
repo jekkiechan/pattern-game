@@ -181,7 +181,7 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 ## Controls and mobile
 
 - Launch: press Launch in the blue zone / Space for 14 starting energy, or skip timing for a standard launch.
-- Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. Special: one tap / Space when energy is full.
+- Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off.
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
 - Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.

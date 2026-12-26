@@ -23,6 +23,8 @@
 .spin-track { position:relative; height:16px; margin:6px 0 5px; transform:skewX(var(--slant)); border-radius:5px; overflow:hidden; background:#071130d9; box-shadow:0 0 0 2.5px #071130,0 0 0 4px #ffffff40; }
 .spin-track > * { position:absolute; inset:0; transform-origin:left; } .rival .spin-track > * { transform-origin:right; }
 .spin-track > div { background:linear-gradient(180deg,#8fdcff,#2f9dff 55%,#1a7ae0); transition:transform .08s linear; } .rival .spin-track > div { background:linear-gradient(180deg,#ffc09b,#ff7a45 55%,#e35420); }
+.spin-track > u { background:#7dffb0; animation:spin-gain 1.1s ease-in forwards; } @keyframes spin-gain { 0%,55% { opacity:1; } to { opacity:0; } }
+.tutorial-paused .spin-track > u { animation-play-state:paused; }
 .spin-track > i { background:#fff; transition:transform .55s cubic-bezier(.5,0,.7,1) .22s; } .fighter-card.danger .spin-track > div { background:linear-gradient(180deg,#ff9b9b,#ff3b3b 55%,#c51717); }
 .meter-meta { display:flex; align-items:center; justify-content:space-between; font:600 12px/1 var(--font-display); color:#cfe0f8; text-shadow:0 1px 3px #000; } .meter-meta b { font:italic 800 14px/1 var(--font-display); color:#fff; } .fighter-card.danger .meter-meta b { color:#ff9b9b; }
 .versus { flex:none; min-width:54px; display:grid; justify-items:center; padding-top:20px; } .versus > span { display:none; } .versus time { font:italic 800 21px/1 var(--font-display); color:#fff; text-shadow:0 2px 5px #000; }

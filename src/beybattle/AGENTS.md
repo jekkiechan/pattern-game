@@ -52,7 +52,9 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   League Run progresses through rivals, stadiums and tactics, with optional skill
   stars. Practice, first-to-two Duel and three-duel Championship remain available.
 - Keep special descriptions in sync with normalized strengths and actual input.
-  Specials should have distinct utility and readable counterplay.
+  Specials should have distinct utility and readable counterplay. What a move says it is doing is
+  `SPECIAL_NOW` in `roster.js`; its numbers come from engine events (`heal`, `absorb`,
+  `rush-miss`) and wait for a signature's strike or wild-card reveal.
 - Difficulty changes AI choices/reaction time. Collection rarity is independent
   of combat power; do not add hidden health, damage or tier multipliers. Only THE
   PATTERN carries his own numbers (`profile` in `roster.js`): the balance gate requires
