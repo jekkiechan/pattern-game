@@ -73,38 +73,38 @@ with sync_playwright() as p:
  assert page.locator('#league-preview-stars').inner_text()=='0 / 27 ★'
  assert '2 trophies' not in page.locator('#record-line').inner_text(),'No implicit guest inheritance'
  league_win(page);synced(page);nephew_stars=page.locator('#league-preview-stars').inner_text();assert nephew_stars!='0 / 27 ★'
- page.click('#play-journey');page.fill('#trainer-name','Kid');page.click('#trainer-form button[type=submit]');page.click('[data-journey=home]');synced(page)
+ page.click('#play-journey');page.fill('#trainer-name','Kid');page.click('#trainer-form button[type=submit]');page.click('[data-journey=leave-field]');page.click('.dock-tab[data-place=home]');synced(page)
  page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#trainer-button').inner_text()==NEPHEW
- assert page.locator('#medal-total').inner_text()=='0 / 30 ✦'
- page.click('[data-blade=nimbus]');page.click('#sound-button')
+ assert page.locator('#medal-total').inner_text()=='0'
+ page.click('.dock-tab[data-tab=blades]');page.click('[data-blade=nimbus]');page.click('#settings-button');page.click('#sound-button');page.click('#settings-done')
  # Real steering and unchanged rendering/physics for the first sky stage.
- sky_result=page.evaluate('''()=>{startStage(0);let target=0;for(let frame=0;frame<12000&&state==='playing';frame++){const p=platforms[target],dx=p.x+p.w/2-player.x-player.vx*5;keys.ArrowRight=dx>3;keys.ArrowLeft=dx< -3;const before=run.landings;update();drawBg();drawWorld();if(run.landings>before){const landed=platforms.find(p=>Math.abs(player.y+player.radius-p.y)<.1);if(landed)target=Math.min(landed.i+1,platforms.length-1);}}return {state,medals:progress.medals[0],rescues:run.rescues}}''')
+ sky_result=page.evaluate('''()=>{window.requestAnimationFrame=()=>0;startStage(0);for(let frame=0;frame<12000&&state==='playing';frame++){player.prevFocus=focus;autopilot();update();for(const e of events.splice(0)){show(e);happen(e);}if(frame%5===0){look(1);drawBg();drawWorld(1);}}return {state,medals:progress.medals[0],rescues:run.rescues}}''')
  assert sky_result=={'state':'clear','medals':7,'rescues':0},sky_result
  page.click('#result-map');synced(page)
  print('Switch accounts and isolate both games',flush=True)
  signout(page);create(page,UNCLE,'Uncle');synced(page)
- assert page.locator('#medal-total').inner_text()=='0 / 30 ✦'
- assert page.locator('[data-blade=comet]').get_attribute('aria-pressed')=='true'
+ assert page.locator('#medal-total').inner_text()=='0'
+ assert page.locator('[data-blade=pattern]').get_attribute('aria-pressed')=='true'
  page.goto(BASE+'/beybattle.html');ready(page)
  assert page.locator('#league-preview-stars').inner_text()=='0 / 27 ★'
- page.click('#play-journey');assert page.locator('#trainer-form').count()==1;page.click('[data-journey=home]')
+ page.click('#play-journey');assert page.locator('#trainer-form').count()==1;page.click('.dock-tab[data-place=home]')
  open_account(page);page.set_input_files('#import-file',str(progress_file))
  with page.expect_navigation():page.click('#import-confirm')
  ready(page);synced(page)
  assert '2 trophies' in page.locator('#record-line').inner_text()
- page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#medal-total').inner_text()=='2 / 30 ✦'
+ page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#medal-total').inner_text()=='2'
  assert page.locator('[data-blade=volt]').get_attribute('aria-pressed')=='true'
  page.goto(BASE+'/beybattle.html');ready(page)
  signout(page);login(page,NEPHEW);assert page.locator('#league-preview-stars').inner_text()==nephew_stars
- page.click('#play-journey');assert page.evaluate('__bey.journey.name')=='Kid';page.click('[data-journey=home]')
+ page.click('#play-journey');assert page.evaluate('__bey.journey.name')=='Kid';page.click('.dock-tab[data-place=home]')
  # A separate browser gets the same cloud progress, with no shared localStorage.
  print('Cross-device restoration and offline conflict',flush=True)
  remote_context=browser.new_context();remote=remote_context.new_page();remote.goto(BASE+'/beybattle.html');ready(remote);login(remote,NEPHEW)
  assert remote.locator('#league-preview-stars').inner_text()==nephew_stars
  remote.goto(BASE+'/beyblade-climber.html');ready(remote)
- assert remote.locator('#medal-total').inner_text()=='3 / 30 ✦'
+ assert remote.locator('#medal-total').inner_text()=='3'
  assert remote.locator('[data-blade=nimbus]').get_attribute('aria-pressed')=='true'
- assert remote.locator('#sound-button').inner_text()=='Sound on'
+ assert remote.locator('#sound-button').text_content()=='Sound Off'
  remote.goto(BASE+'/beybattle.html');ready(remote)
  # Offline changes persist locally, then encounter a newer cloud revision.
  context.set_offline(True);page.click('#settings-button');page.locator('#music-setting').uncheck();page.locator('#settings-dialog .dialog-close').click()
@@ -126,6 +126,12 @@ with sync_playwright() as p:
  for width,height in [(320,568),(390,844),(844,390),(1280,900)]:
   page.set_viewport_size({'width':width,'height':height});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'Header overflow at {width}';page.screenshot(path=str(OUT/f'arcade-{width}.png'),full_page=True);open_account(page);page.click('#account-recovery');page.screenshot(path=str(OUT/f'account-{width}.png'))
   assert page.locator('#trainer-dialog').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1');close_account(page)
+ # A long trainer name never pushes a page sideways or covers the next button, on the smallest phones either.
+ for path in ['','beybattle.html','beyblade-climber.html','how-to-play.html']:
+  page.goto(BASE+'/'+path);ready(page) if path!='how-to-play.html' else page.wait_for_function('window.patternAccounts')
+  for width in (320,390):
+   page.set_viewport_size({'width':width,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(path,width,'too wide')
+   assert page.evaluate("""()=>{const b=[...document.querySelectorAll('header button,header a')].filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.game-brand')).map(e=>e.getBoundingClientRect());return b.every((r,i)=>r.left>=-1&&r.right<=innerWidth+1&&b.every((q,j)=>j<=i||r.right<=q.left+1||q.right<=r.left+1||r.bottom<=q.top+1||q.bottom<=r.top+1))}"""),(path,width,'header buttons overlap')
  assert not errors,errors
  browser.close()
  print('Account browser checks passed: separate accounts and journeys, cross-device restore, offline conflict, recovery, responsive dialogs.')

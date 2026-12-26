@@ -1,15 +1,24 @@
-"""UI regression for the devices Beybattle is mostly played on, and for the tier ladder; serve repository on port 8000."""
-import json
+"""UI regression for the devices Beybattle is mostly played on, and for the tier ladder; serve repository on port 8000.
+Pass "play" (tiers, two thumbs), "phones" or "tablets" (every layout) to run one part; without any, all three run side by side.
+"""
+import json, subprocess, sys
 from browser_common import *
+PART=sys.argv[1] if len(sys.argv)>1 else ''
+if not PART:
+ runs=[subprocess.Popen([sys.executable,__file__,part]) for part in ('play','phones','tablets')];sys.exit(max(run.wait() for run in runs))
 def touch_layouts(browser):
  # One context per device: a resized page keeps the old layout width in mobile emulation. One size of each
  # shape runs in 3D; the rest use the quicker Canvas renderer, whose result card is the taller one (it has an emblem).
- for w,h in TOUCH:
+ for w,h in [size for size in TOUCH if (min(size)>=600)==(PART=='tablets')]:
   context=browser.new_context(viewport={'width':w,'height':h},is_mobile=True,has_touch=True);page=context.new_page();observe(page)
   if (w,h) not in [(390,844),(844,390),(820,1180)]:page.add_init_script("const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t.startsWith('webgl')?null:get.call(this,t,...a)}")
   page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');at=f'{w}x{h}'
+  assert page.evaluate('innerWidth')==w,('something sliding in must not zoom the page out',at,page.evaluate('innerWidth'))
+  page.evaluate("document.getAnimations().forEach(a=>a.effect.getComputedTiming().endTime===Infinity||a.finish())")   # measured where it lands, not on the way in
   fits(page,at+' home');inside(page,['#play-now'],48,at+' home');page.screenshot(path=str(OUT/f'touch-home-{at}.png'))
-  small=page.evaluate("()=>[...document.querySelectorAll('.home-screen button')].map(b=>[b.id||b.className,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<48||b[2]<48)");assert not small,(at,small)
+  small=page.evaluate("()=>[...document.querySelectorAll('.home-screen button,.home-screen a,.dock button,.dock a,.app-header button,.app-header a')].filter(b=>b.offsetParent).map(b=>[b.id||b.className,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<48||b[2]<48)");assert not small,(at,small)
+  # Every way to play is on the first screen at every size: the lobby never scrolls and hides nothing but its extras.
+  inside(page,['#play-now','#play-league','#play-journey','#play-championship','#play-practice','#play-duel','#help-button'],44,at+' home')
   page.tap('#play-league');fits(page,at+' league');assert page.locator('.league-node').first.bounding_box()['height']>=48
   page.screenshot(path=str(OUT/f'touch-league-{at}.png'));page.locator('#league-screen .back-home').tap()
   page.tap('#play-duel');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
@@ -22,7 +31,7 @@ def touch_layouts(browser):
   page.locator('#tier-jump [data-jump="LEGENDARY"]').tap()
   # The scroll is animated, so wait for the heading to come to rest just under the chips.
   under="()=>document.querySelector('#tier-legendary h3').getBoundingClientRect().top-document.getElementById('tier-jump').getBoundingClientRect().bottom"
-  try:page.wait_for_function(f"()=>{{const d=({under})();return d>=-1&&d<60}}",timeout=8000)
+  try:page.wait_for_function(f"()=>{{const d=({under})();return d>=-1&&d<60}}")
   except Exception:raise AssertionError((at,'jump lands under the chips',page.evaluate(under)))
   small=page.evaluate("()=>[...document.querySelectorAll('.setup-screen button,.setup-screen summary')].filter(b=>b.offsetParent&&(b.offsetWidth<48||b.offsetHeight<48)&&!b.closest('.match-settings-body')).map(b=>b.id||b.className||b.textContent)");assert not small,(at,small)
   page.screenshot(path=str(OUT/f'touch-setup-{at}.png'))
@@ -114,8 +123,10 @@ def two_thumbs(browser):
   before=page.evaluate('__bey.match.blades[0].stats.dashes');press();page.evaluate('()=>{__bey.match.blades[0].dashCD=0}');page.wait_for_timeout(200);assert page.evaluate('__bey.match.blades[0].stats.dashes')==before+1
  context.close()
 def body(browser):
- print('Prestige',flush=True);prestige(browser)
- print('Two thumbs',flush=True);two_thumbs(browser)
- print('Touch layouts',flush=True);touch_layouts(browser)
- return ['THE PATTERN first for new players','old saves keep their blade','arcade blade links','tier order, jump and labels','still prestige frames','thirteen touch layouts','steer with one thumb, press with the other','first battle offer on every size'],{}
-run('tests/touch_check.py',body)
+ if PART=='play':
+  print('Prestige',flush=True);prestige(browser)
+  print('Two thumbs',flush=True);two_thumbs(browser)
+  return ['THE PATTERN first for new players','old saves keep their blade','arcade blade links','tier order, jump and labels','still prestige frames','steer with one thumb, press with the other'],{}
+ print('Touch layouts: '+PART,flush=True);touch_layouts(browser)
+ return [f'touch layouts: {PART}','first battle offer on every size'],{}
+run('tests/touch_check.py '+PART,body)

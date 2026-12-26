@@ -235,31 +235,26 @@ def steer(b,base,q):
 
 # --- Skybound ------------------------------------------------------------------
 def sky(browser,base,stage):
- """The climb, framed like the battle clips: the sky on top, the real buttons below."""
- t=Take(browser,base,save="localStorage.setItem('climberSkybound',JSON.stringify({version:1,medals:[7,7,7,7,7,7,7,7,7,7],blade:'comet',sound:false,reduced:false}));")
+ """The climb on a small upright phone: the real page, drawn a little closer. `stage` None is a Storm Run."""
+ t=Take(browser,base,save="localStorage.setItem('climberSkybound',JSON.stringify({version:1,medals:[7,7,7,7,7,7,7,7,7,7],blade:'pattern',best:0,gems:0,trail:'spark',sound:false,reduced:false}));")
  t.page.goto(f'{base}/beyblade-climber.html');t.page.wait_for_function('window.patternClimberReady',polling=50)
- # Draw the sky larger than the page does and follow the blade, so it reads on a phone.
- t.js("()=>{window.resize=()=>{H=430;scale=.96;canvas.width=800;canvas.height=860;ctx.setTransform(2,0,0,2,0,0);};}")
+ t.js("()=>{const size=resize;resize=()=>{size();Object.assign(view,{scale:.96,H:innerHeight/.96,W2:400,left:0,pad:118/.96});view.anchor=(view.H-view.pad)*.6;ctx.setTransform(canvas.width/view.W2,0,0,canvas.height/view.H,0,0);if(player)look(1);};}")
  t.js(RECORDER)
- t.js("""()=>{const s=document.createElement('style');s.textContent=`html,body{padding:0!important;margin:0!important;background:#0b1a24!important}#result-dialog{display:none!important}
-  #play-screen{position:fixed!important;inset:0!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;max-width:none!important;display:block!important;overflow:hidden!important}
-  .game-layout,.canvas-wrap{position:absolute!important;left:0!important;top:0!important;width:384px!important;height:413px!important;max-width:none!important;padding:0!important;margin:0!important;display:block!important;overflow:hidden!important;border-radius:0!important}
-  canvas#game{width:384px!important;height:413px!important;border:0!important;border-radius:0!important;outline:0!important;transform:scale(1.4)}
-  .altitude-track,.game-layout>:not(.canvas-wrap){display:none!important}
-  .controls{position:fixed!important;left:6px!important;right:6px!important;top:414px!important;bottom:auto!important;width:auto!important;height:62px!important;padding:0!important;margin:0!important;background:none!important}.controls button{height:62px!important;min-height:0!important}`;document.head.append(s);
-  let x=50,y=50;const draw=drawWorld;drawWorld=a=>{draw(a);x+=(player.x/W*100-x)*.09;y+=(Math.max(0,Math.min(100,(player.y-camera)/H*100+4))-y)*.12;canvas.style.transformOrigin=x+'% '+y+'%';};rec.size(.8);}""")
- t.js('i=>startStage(i)',stage)
- # Pilot: hold the button that carries the blade over its next landing, then let go.
- t.js("""()=>{window.pilot={to:null};const step=update;
-  update=()=>{let side=0;if(pilot.to){const p=pilot.to,d=p.x+p.w/2-(player.x+player.vx*6.5);side=player.vy<5&&Math.abs(d)>9?Math.sign(d):0;}held.right=side>0;held.left=side<0;step();};
-  // Drop the blade onto platform i, a moment before it lands.
-  window.put=(i,over=70)=>{const p=platforms[i];player.x=player.prevX=p.x+p.w/2;player.y=player.prevY=p.y-player.radius-over;player.vx=player.vy=0;run.highY=player.y;run.combo=0;pilot.to=null;camera=previousCamera=Math.min(GROUND-H+50,player.y-H*.55);trailParticles.length=0;};
-  window.finger=()=>{const now=held.left?'left':held.right?'right':'';for(const k of ['left','right']){rec.held('#'+k+'-button',k===now);document.getElementById(k+'-button').classList.toggle('held',k===now);}
+ t.js("""()=>{const s=document.createElement('style');s.textContent='.hud,#result-dialog{display:none!important}#burst-button{margin-left:0}';document.head.append(s);rec.size(.8);}""")
+ t.js('i=>i===null?startStorm(77):startStage(i)',stage)
+ # Pilot: hold the button that carries the Bey over its next landing, then let go.
+ t.js("""()=>{window.pilot={to:null,auto:false};const read=readInput;
+  readInput=()=>{let side=0;const p=pilot.to;if(pilot.auto){autopilot();side=input.right?1:input.left?-1:0;}else if(p){const d=p.x+(p.w||0)/2-(player.x+player.vx*6.5);side=player.vy<5&&Math.abs(d)>9?Math.sign(d):0;}held.right=side>0;held.left=side<0;const b=input.burst;read();input.burst=b;};
+  window.step=i=>platforms.find(p=>p.i===i&&!p.side);
+  // Drop the Bey onto platform i, a moment before it lands.
+  window.put=(i,over=70)=>{const p=step(i);player.x=player.prevX=p.x+p.w/2;player.y=player.prevY=p.y-player.radius-over;player.vx=player.vy=0;run.highY=player.y;run.landed=i-1;run.combo=0;pilot.to=null;focus=player.prevFocus=Math.min(focus,player.y);clearBits();};
+  window.finger=()=>{const now=held.left?'left':held.right?'right':'';for(const k of ['left','right'])document.getElementById(k+'-button').classList.toggle('held',k===now);
    if(now&&now!==finger.last)rec.point('#'+now+'-button');if(!!now!==!!finger.was)rec.press(!!now);finger.was=now;finger.last=now||finger.last;};}""")
+ t.page.wait_for_timeout(1);t.js("async()=>{await Promise.all([worldSheet(run.world),things(),beys(),...FRIENDS.map(f=>face(f.id))].map(p=>p.decode()));}")
  return t
 def climb(t,i,seconds=2,speed=1,finger=True,until=None):
  """Fly to platform i and stop on touchdown."""
- t.js('i=>{pilot.to=platforms[i];}',i);before=t.js('run.landings')
+ t.js('i=>{pilot.to=step(i);}',i);before=t.js('run.landings')
  for _ in range(round(seconds*FPS)):
   t.run(1/FPS,speed)
   if finger:t.js('()=>finger()')
@@ -268,18 +263,44 @@ def climb(t,i,seconds=2,speed=1,finger=True,until=None):
 
 def sky_steer(b,base,q):
  t=sky(b,base,0);t.js('()=>put(3)');t.point('#right-button');climb(t,3,finger=False)
- climb(t,4,until='player.vy>-5');t.mark(1);climb(t,4,until='player.vy>2');t.mark(2);climb(t,4);t.mark(3);t.mark('poster');climb(t,5);climb(t,6);t.leave();t.run(.45)
+ climb(t,4,until='player.vy>-5');t.mark(1);climb(t,4,until='player.vy>2');t.mark(2);climb(t,4);t.run(.08);t.mark(3);t.mark('poster');climb(t,5);climb(t,6);t.leave();t.run(.45)
  return t
 
 def sky_burst(b,base,q):
- t=sky(b,base,0);t.js('()=>{put(2);collectStars.forEach(s=>s.collected=s.platform.i<3);}');climb(t,2,finger=False)
- t.js('()=>{player.energy=30;syncHUD();}');climb(t,3,until='collectStars.some(s=>s.platform.i===3&&s.collected)');t.mark(1);t.js('()=>{player.energy=100;syncHUD();}');t.leave();climb(t,3,finger=False)
- t.point('#burst-button');climb(t,4,finger=False,until='player.vy>-1.5');t.spot('#burst-button');t.run(.4,0);t.mark(2)
- t.tap('#burst-button');t.run(.12,.2);t.spot();t.lift('#burst-button');t.leave();t.run(.42,.8);t.mark(3);t.mark('poster');climb(t,7,finger=False,seconds=3);t.run(.2)
+ t=sky(b,base,0);t.js('()=>{put(2);player.energy=20;syncHUD();}');climb(t,2,finger=False);climb(t,3,until='collectStars[1].collected');t.mark(1);climb(t,3)
+ t.js('()=>{player.energy=100;syncHUD();}');t.leave();t.point('#burst-button');climb(t,4,finger=False,until='player.vy>-1.5');t.spot('#burst-button');t.run(.4,0);t.mark(2)
+ t.tap('#burst-button','pointerdown');t.run(.12,.2);t.spot();t.lift('#burst-button');t.leave();t.run(.42,.8);t.mark(3);t.mark('poster');climb(t,7,finger=False,seconds=3);t.run(.2)
  return t
 
 def sky_platforms(b,base,q):
- t=sky(b,base,9);t.js('()=>put(1)');climb(t,1,finger=False);climb(t,2);t.mark(1);climb(t,3);t.run(.1);t.mark(2);climb(t,4);t.run(.15,.6);t.mark(3);t.mark('poster');t.leave();t.js('()=>{pilot.to=platforms[6];}');t.run(1.2)
+ t=sky(b,base,9);t.js('()=>put(1)');climb(t,1,finger=False);climb(t,2);t.mark(1);climb(t,3);t.run(.12);t.mark(2);climb(t,4);t.run(.15,.6);t.mark(3);t.mark('poster');t.leave();climb(t,6,finger=False,seconds=2.5);t.run(.3)
+ return t
+
+def sky_bop(b,base,q):
+ """Down onto a Hushling's head, then up off it."""
+ t=sky(b,base,2);t.js('()=>put(3)');climb(t,3,finger=False);climb(t,4)
+ t.js('()=>{const f=foes[1];pilot.to={get x(){return f.x;}};}');done='player.vy>.5'
+ for goal,name in ((done,1),('player.vy>4.5||run.bops>0',2),('run.bops>0',3)):
+  for _ in range(60):
+   t.run(1/FPS,1 if name<3 else .5);t.js('()=>finger()')
+   if t.js(goal):break
+  else:raise RuntimeError('missed the Hushling')
+  if name==3:t.run(.2,.4)
+  t.mark(name)
+ t.mark('poster');climb(t,7,finger=False,seconds=3);t.leave();t.run(.4)
+ return t
+
+def sky_storm(b,base,q):
+ """The storm close behind, and the first friend's flag."""
+ t=sky(b,base,None);t.js("()=>{for(let i=0;i<4000&&height()<24;i++){autopilot();update();}events.length=0;clearBits();pilot.auto=true;run.storm=run.highY+165;}")
+ t.run(.05);t.run(.5);t.mark(1);chase="()=>{run.storm=Math.min(run.storm,run.highY+165);finger();}"
+ for i in range(110):
+  t.run(1/FPS);t.js(chase)
+  if i==34:t.mark(2)
+  if t.js('run.passed>0'):break
+ else:raise RuntimeError('never passed the flag')
+ t.run(.16);t.mark(3);t.mark('poster');t.word('YOU PASSED!',.8)
+ for _ in range(30):t.run(1/FPS);t.js(chase)
  return t
 
 def sky_portal(b,base,q):
@@ -288,7 +309,7 @@ def sky_portal(b,base,q):
  return t
 
 CLIPS={'goal':goal,'launch':launch,'dash':dash,'guard':guard,'counter':counter,'special':special,'clash':clash,'gate':gate,'steer':steer,
- 'sky-steer':sky_steer,'sky-burst':sky_burst,'sky-platforms':sky_platforms,'sky-portal':sky_portal}
+ 'sky-steer':sky_steer,'sky-burst':sky_burst,'sky-platforms':sky_platforms,'sky-bop':sky_bop,'sky-storm':sky_storm,'sky-portal':sky_portal}
 
 # --- still pictures -----------------------------------------------------------
 BARE="()=>{const s=document.createElement('style');s.textContent='.battle-screen>*:not(.arena-view),.arena-view>*:not(canvas),.toast{visibility:hidden!important}';document.head.append(s);}"

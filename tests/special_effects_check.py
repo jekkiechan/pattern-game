@@ -128,7 +128,8 @@ def check_special_effects(browser, base, out, backends=(False, True)):
     page.screenshot(path=str(out/f'signature-figure-{width}x{height}.png'))
   page.set_viewport_size({'width':1280,'height':900})
 
-  begin(6);page.keyboard.press('Space')
+  # A chosen rival: the top tiers' spirits leave sooner, and one may go between the two still pictures below.
+  begin(6,2);page.keyboard.press('Space')
   page.evaluate('__bey.match.blades[1].energy=100;__bey.match.special(1)');advance(100)
   assert page.locator('.special-callout:not([hidden])').count()==2
   for width,height in [(390,844),(320,568),(844,390)]:

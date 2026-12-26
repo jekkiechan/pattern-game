@@ -1,0 +1,84 @@
+/* The game kit: chunky buttons, cards, counters, the bottom dock, the stadium backdrop and the
+   loading screen. The arcade, Beybattle and Skybound all use it, so every page feels like one game.
+   One recipe everywhere: thick ink outline, bright top edge, coloured body, dark lip to press down. */
+:root { --ink:#050a1e; --safe-b:env(safe-area-inset-bottom,0px); --dock-h:78px;
+ --gold-body:linear-gradient(180deg,#ffef8f,#ffc933 48%,#ffa914 52%,#ffbe2b); --blue-body:linear-gradient(180deg,#8fdcff,#3f9dff 48%,#2380f2 52%,#3692ff); --green-body:linear-gradient(180deg,#b6ffa6,#45d96a 48%,#22bb55 52%,#3bd06a); --violet-body:linear-gradient(180deg,#dcbcff,#9a6bff 48%,#7c47ee 52%,#9160ff); --red-body:linear-gradient(180deg,#ffb7a0,#ff6a4d 48%,#ee4630 52%,#ff6148); --navy-body:linear-gradient(180deg,#4a78c4,#274c91 48%,#1d3d7b 52%,#26498c); }
+
+/* Outlined words: white letters with a thick dark edge and a drop. */
+.inked { color:#fff; font:italic 800 24px/1 var(--font-display); text-transform:uppercase; -webkit-text-stroke:var(--edge-w,.16em) var(--edge-ink,var(--ink)); paint-order:stroke fill; text-shadow:0 .07em 0 var(--edge-ink,var(--ink)); }
+
+.g-btn { --body:var(--gold-body); --lip:#a85200; --edge-ink:#5b2700; position:relative; isolation:isolate; display:inline-flex; align-items:center; justify-content:center; gap:12px; min-height:60px; padding:6px 26px 14px; border:0; border-radius:18px; color:#fff; text-align:center; text-decoration:none; cursor:pointer; background:var(--body); box-shadow:0 0 0 3px var(--ink),inset 0 3px 0 #ffffffc0,inset 0 -8px 0 var(--lip),0 6px 0 3px var(--ink),0 16px 26px #0009; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.g-btn::before { content:''; position:absolute; z-index:-1; left:7px; right:7px; top:6px; height:36%; border-radius:13px 13px 40% 40%/13px 13px 12px 12px; background:linear-gradient(180deg,#ffffffa6,#ffffff1f); pointer-events:none; }
+.g-btn b, .g-btn { font:italic 800 32px/1 var(--font-display); text-transform:uppercase; }
+.g-btn b, .g-btn > span, .g-btn small { -webkit-text-stroke:.17em var(--edge-ink); paint-order:stroke fill; text-shadow:0 .08em 0 var(--edge-ink); }
+.g-btn small { font:600 17px/1 var(--font-display); text-transform:uppercase; }
+.g-btn:active { transform:translateY(6px); box-shadow:0 0 0 3px var(--ink),inset 0 3px 0 #ffffffc0,inset 0 -3px 0 var(--lip),0 1px 0 3px var(--ink),0 6px 14px #0009; }
+.g-btn:disabled { filter:grayscale(1) brightness(.7); }
+.g-btn.blue { --body:var(--blue-body); --lip:#0f4fae; --edge-ink:#0a2b66; } .g-btn.green { --body:var(--green-body); --lip:#0f7a3c; --edge-ink:#0a4423; } .g-btn.violet { --body:var(--violet-body); --lip:#4a1fb0; --edge-ink:#2c0f70; } .g-btn.red { --body:var(--red-body); --lip:#a3230f; --edge-ink:#5d1006; } .g-btn.navy { --body:var(--navy-body); --lip:#122a5c; --edge-ink:#071534; }
+
+/* Square buttons in the top corners. */
+.g-square { position:relative; flex:none; display:grid; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:14px; background:var(--navy-body); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #ffffff80,inset 0 -5px 0 #122a5c,0 4px 0 2px var(--ink); cursor:pointer; touch-action:manipulation; }
+.g-square img { width:34px; height:34px; margin-top:-3px; pointer-events:none; } .g-square:active { transform:translateY(3px); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #ffffff80,inset 0 -2px 0 #122a5c,0 1px 0 2px var(--ink); }
+
+/* Counters: a dark pill with a 3D icon breaking out of its left end. */
+.counter { position:relative; flex:none; display:inline-flex; align-items:center; justify-content:flex-end; min-width:74px; height:32px; margin-left:16px; padding:0 12px 1px 26px; border-radius:10px; color:#fff; background:linear-gradient(180deg,#04081acc,#0c1a3dcc); box-shadow:0 0 0 2px var(--ink),inset 0 2px 3px #000,0 0 0 3.5px #ffffff26; font:italic 800 20px/1 var(--font-display); white-space:nowrap; }
+.counter img { position:absolute; left:-17px; top:50%; width:42px; height:42px; transform:translateY(-52%); }
+.counter small { font:600 15px/1 var(--font-display); color:#a9c4ec; margin-left:2px; }
+
+/* Cards that open a mode. Art may stand taller than the card. */
+.g-card { --a:#ffb52e; --b:#c25a00; position:relative; isolation:isolate; display:block; min-width:0; padding:0; border:0; border-radius:18px; color:#fff; text-align:left; text-decoration:none; background:linear-gradient(180deg,var(--a),var(--b)); box-shadow:0 0 0 3px var(--ink),inset 0 3px 0 #ffffffa0,inset 0 0 0 2px #ffffff30,inset 0 -7px 0 #0000004d,0 6px 0 3px var(--ink),0 16px 26px #0008; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.g-card::before { content:''; position:absolute; z-index:-2; inset:3px; border-radius:15px; background:repeating-conic-gradient(from 8deg at 72% 60%,#ffffff24 0 8deg,transparent 8deg 22deg); -webkit-mask-image:linear-gradient(90deg,transparent 10%,#000 60%); mask-image:linear-gradient(90deg,transparent 10%,#000 60%); }
+.g-card:active { transform:translateY(4px) scale(.985); }
+.g-card .pop { position:absolute; z-index:-1; left:0; right:0; bottom:0; top:-44px; overflow:hidden; border-radius:0 0 18px 18px; pointer-events:none; } .g-card .pop img { position:absolute; display:block; -webkit-user-drag:none; }
+
+/* Round-cornered event buttons that float beside the stage. */
+.side-btn { position:relative; display:grid; justify-items:center; align-content:end; width:76px; min-height:76px; padding:0; border:0; background:none; color:#fff; cursor:pointer; touch-action:manipulation; }
+.side-btn img { width:62px; height:62px; margin-bottom:-9px; filter:drop-shadow(0 5px 5px #0009); pointer-events:none; } .side-btn span { font:italic 800 17px/1 var(--font-display); text-transform:uppercase; white-space:nowrap; -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; text-shadow:0 2px 0 var(--ink); }
+.side-btn:active img { transform:scale(.9); }
+
+/* The dock: every place in the game, one tap away, always in the same spot. */
+.dock { position:fixed; z-index:24; left:0; right:0; bottom:0; display:flex; justify-content:center; height:calc(var(--dock-h) + var(--safe-b)); padding:0 env(safe-area-inset-right,0px) var(--safe-b) env(safe-area-inset-left,0px); background:linear-gradient(180deg,#2d5299,#16295a 60%,#0f1f48); box-shadow:0 -3px 0 var(--ink),inset 0 3px 0 #7fb2ff,0 -14px 26px #0006; }
+.dock-tab { position:relative; flex:1 1 0; min-width:0; max-width:230px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:0 2px 9px; border:0; border-left:2px solid #0b1838; box-shadow:inset 2px 0 0 #4a7ccd66; background:none; color:#c3d8fb; text-decoration:none; cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.dock-tab:last-child { border-right:2px solid #0b1838; } .dock-tab img { width:54px; height:54px; margin-bottom:-4px; transform-origin:50% 90%; pointer-events:none; -webkit-user-drag:none; }
+.dock-tab span { max-width:100%; overflow:hidden; text-overflow:ellipsis; font:italic 800 17px/1.05 var(--font-display); text-transform:uppercase; white-space:nowrap; -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; }
+.dock-tab[aria-current] { flex-grow:1.35; max-width:290px; color:#fff; background:linear-gradient(180deg,#7fc0ff,#3a7df0 40%,#2459c9); box-shadow:inset 0 3px 0 #d5ecff,inset 2px 0 0 #a9d2ff80,inset -2px 0 0 #a9d2ff80; }
+.dock-tab[aria-current] img { transform:translateY(-15px) scale(1.4); filter:drop-shadow(0 6px 5px #0007); } .dock-tab[aria-current] span { font-size:20px; } .dock-tab:active img { transform:scale(.92); }
+.dock-tab i { position:absolute; top:7px; left:calc(50% + 14px); min-width:24px; height:24px; padding:3px 6px 0; border-radius:12px; font:italic 800 17px/1 var(--font-display); text-align:center; color:#fff; background:linear-gradient(180deg,#ff8b73,#e8331b); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #ffffff80; }
+
+/* The stadium behind the menus. --px/--py put its dish under the podium. */
+.backdrop { position:fixed; z-index:-2; inset:0; overflow:hidden; background:#060d2b; }
+.backdrop img { position:absolute; left:var(--bx,50%); top:var(--by,0); width:var(--bw,max(100%,140vh)); height:auto; max-width:none; transform-origin:50% 84%; }
+.backdrop::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 90% 60% at 50% 60%,#2558c4,transparent 72%),linear-gradient(180deg,#123083,#0b1d55 80%,#081440); }
+/* The picture melts into the floor below it: --bf is where it ends. */
+.backdrop::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,#050a2466,transparent 120px),linear-gradient(180deg,transparent calc(var(--bf,100%) - 190px),#143a97 calc(var(--bf,100%) - 14px),#0f2c7a00 calc(var(--bf,100%) - 14px)),linear-gradient(180deg,transparent calc(var(--bf,100%) - 15px),#143a97 calc(var(--bf,100%) - 14px),#0a1b52); }
+
+/* Loading: the logo, a filling bar, a tip. */
+.splash { position:fixed; z-index:60; inset:0; display:grid; place-content:center; justify-items:center; gap:22px; padding:24px; color:#fff; background:radial-gradient(ellipse 70% 52% at 50% 44%,#2a6fd6,#12307f 46%,#070d26); transition:opacity .35s,transform .35s; }
+.splash.gone { opacity:0; transform:scale(1.06); pointer-events:none; }
+.splash::before { content:''; position:absolute; left:50%; top:44%; width:420px; height:420px; margin:-210px; border-radius:50%; background:repeating-conic-gradient(#ffffff12 0 9deg,transparent 9deg 24deg); transform:scale(3); }
+.splash img { position:relative; width:min(76vw,480px); height:auto; } .splash p { position:relative; margin:0; font:600 20px/1.2 var(--font-display); text-align:center; color:#d5e7ff; }
+.splash-bar { position:relative; width:min(66vw,340px); height:24px; border-radius:12px; background:#050a1ee0; box-shadow:0 0 0 3px var(--ink),0 0 0 5px #7fb2ff66,inset 0 3px 4px #000; overflow:hidden; }
+.splash-bar i { position:absolute; inset:4px auto 4px 4px; width:calc(100% - 8px); border-radius:8px; background:var(--gold-body); box-shadow:inset 0 2px 0 #fff9; transform-origin:0 50%; transform:scaleX(.35); }
+
+@keyframes splash-fill { from { transform:scaleX(.04); } to { transform:scaleX(.96); } }
+/* Things slide and slam in from outside the screen: a phone would zoom the whole page out to fit them. */
+main { overflow-x:clip; }
+@keyframes g-shine { 0%,68% { transform:translateX(-180%) skewX(-18deg); } 100% { transform:translateX(620%) skewX(-18deg); } }
+@keyframes g-pulse { 0%,100% { transform:scale(1); } 50% { transform:scale(1.035); } }
+@keyframes g-drift { from { transform:scale(1) translateX(-.7%); } to { transform:scale(1.045) translateX(.7%); } }
+@keyframes g-bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+@keyframes drop-in { from { opacity:0; transform:translateY(-60px); } }
+@keyframes rise-in { from { opacity:0; transform:translateY(60px); } 70% { transform:translateY(-6px); } }
+@keyframes left-in { from { opacity:0; transform:translateX(-90px); } 70% { transform:translateX(6px); } }
+@keyframes right-in { from { opacity:0; transform:translateX(90px); } 70% { transform:translateX(-6px); } }
+.shine { overflow:hidden; } .shine::after { content:''; position:absolute; z-index:0; top:-10%; bottom:-10%; left:0; width:16%; min-width:44px; transform:translateX(-180%) skewX(-18deg); background:linear-gradient(90deg,transparent,#ffffffb8,transparent); pointer-events:none; }
+@media (prefers-reduced-motion:no-preference) {
+ .splash-bar i { animation:splash-fill 2.4s cubic-bezier(.2,.7,.3,1) both; }
+ body:not(.reduced-motion):not(.performance-mode) .shine::after { animation:g-shine 4.6s ease-in infinite; }
+ body:not(.reduced-motion):not(.performance-mode) .backdrop img { animation:g-drift 16s ease-in-out infinite alternate; }
+ body:not(.reduced-motion) :is(.g-btn,.g-card,.g-square,.side-btn img,.dock-tab img) { transition:transform .1s; }
+}
+@media (hover:hover) { .g-btn:hover { filter:brightness(1.06); } .g-card:hover { filter:brightness(1.05); } .dock-tab:not([aria-current]):hover img { transform:translateY(-5px) scale(1.06); } .side-btn:hover img { transform:translateY(-3px); } }
+@media (max-width:480px) { :root { --dock-h:70px; } .dock-tab img { width:46px; height:46px; } .dock-tab span { font-size:15px; } .dock-tab[aria-current] span { font-size:17px; } .side-btn { width:68px; } .side-btn img { width:54px; height:54px; } .side-btn span { font-size:16px; } }
+@media (max-width:480px) and (max-height:620px) { :root { --dock-h:60px; } .dock-tab img { width:38px; height:38px; } .dock-tab { padding-bottom:6px; } }
+@media (max-height:540px) and (orientation:landscape) { :root { --dock-h:52px; } .dock-tab { flex-direction:row; align-items:center; justify-content:center; gap:4px; padding:0 6px; } .dock-tab img { width:38px; height:38px; margin:0; } .dock-tab[aria-current] img { transform:translateY(-4px) scale(1.2); } .dock-tab i { top:2px; } .side-btn { min-height:66px; } .side-btn img { width:50px; height:50px; } }

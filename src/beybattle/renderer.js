@@ -3,7 +3,9 @@ import * as T from 'three';
 import {makeBlade, bladeParts, disposeBlade, setSpinBlur, makeLauncher, disposeLauncher, studioEnvironment, emblem, releaseModelTexture} from './models.js';
 import {createStadium} from './stadium.js';
 import {createBeast} from './beasts.js';
+import {createPodium} from './podium.js';
 import {BattleFX} from './vfx.js';
+import {FieldView} from './field-view.js';
 import {Post} from './post.js';
 import {Director, INTRO} from './camera.js';
 import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
@@ -62,6 +64,7 @@ export class Display {
   this.tier = tier; this.post.setTier(tier); this.fx?.setTier(tier);
   this.renderer.shadowMap.enabled = tier > 0;
   if (this.stadium?.keyLight) this.stadium.keyLight.castShadow = tier > 0;
+  if (this.field) this.field.sun.castShadow = tier > 0;
   this.resize();
  }
  pixelRatio() {
@@ -70,7 +73,7 @@ export class Display {
  }
  // Step down one notch when frames stay slow: resolution, scenery, then effects.
  govern(raw) {
-  if (this.lockedTier || this.low || this.mode !== 'battle' || raw > .25) return false;
+  if (this.lockedTier || this.low || !['battle', 'field'].includes(this.mode) || raw > .25) return false;
   this.slowTime = clamp(this.slowTime+(raw > .026 ? raw : -raw*.7), 0, 2);
   if (this.slowTime < 1.5) return false;
   this.slowTime = 0;
@@ -90,6 +93,16 @@ export class Display {
   this.director.resize(rect.width, rect.height); this.stale = true;
  }
 
+ // --- the Wind Road ------------------------------------------------------
+ openField(sim, starter, ribbon) {
+  this.closeField(); const blade = this.model(starter).clone(true); blade.visible = true; blade.position.set(0, 0, 0); blade.rotation.set(0, 0, 0);
+  this.mode = 'field'; this.field = new FieldView(sim, {renderer:this.renderer, tier:this.tier, motion:this.motion, blade, ribbon}); this.resize(); return this.field;
+ }
+ closeField() { this.field?.dispose(); this.field = null; if (this.mode === 'field') this.mode = 'rest'; }
+ renderField(dt, k) {
+  const f = this.field, p = this.post; if (!f) return; f.motion = this.motion; f.air.sway.value = +this.motion; f.aspect = this.width/this.height; f.update(Math.min(dt, .1), k);
+  p.bloom = .4; p.vignette = .16; p.saturation = 1.1; p.aberration = 0; p.zoom = 0; this.renderer.toneMappingExposure = 1.04; this.draw(f.scene, f.camera); p.saturation = 1.14;
+ }
  // --- showroom ----------------------------------------------------------
  buildStudio() {
   const s = this.studio = new T.Scene(); this.bakeStudio();
@@ -97,13 +110,7 @@ export class Display {
   const rim = new T.DirectionalLight('#6fb4ff', 1.1); rim.position.set(4, 2.4, -5);
   s.add(key, key.target, rim, new T.HemisphereLight('#a9c6ee', '#0b1018', .35));
   this.pedestal = new T.Group(); s.add(this.pedestal);
-  const add = (geometry, material, y) => { const m = new T.Mesh(geometry, material); m.position.y = y; m.receiveShadow = true; this.pedestal.add(m); return m; };
-  const steel = new T.MeshStandardMaterial({color:'#0d141f', metalness:.85, roughness:.32});
-  add(new T.CylinderGeometry(1.62, 1.72, .16, 96), steel, -.08);
-  add(new T.CylinderGeometry(1.95, 2.15, .2, 96), new T.MeshStandardMaterial({color:'#080d15', metalness:.7, roughness:.45}), -.26);
-  const ring = (r, tube) => { const g = new T.TorusGeometry(r, tube, 8, 128).rotateX(Math.PI/2); g.setAttribute('color', new T.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1), 3)); return g; };
-  this.halo = add(ring(1.7, .022), new T.MeshBasicMaterial({color:'#ffffff', vertexColors:true}), -.03);
-  this.halo2 = add(ring(2.1, .014), this.halo.material, -.17);
+  this.podium = createPodium(this.pedestal); this.halo = this.podium.halo; this.halo2 = this.podium.halo2;
  }
  bakeStudio() {
   const pm = new T.PMREMGenerator(this.renderer), env = studioEnvironment(); this.studioEnv?.dispose();
@@ -122,7 +129,7 @@ export class Display {
   return this.models.get(id);
  }
  select(id) {
-  this.mode = 'studio';
+  this.closeField(); this.mode = 'studio';
   const next = this.model(id);
   if (this.hero !== next) { this.hero?.removeFromParent(); this.hero = next; this.enter = 0; }
   next.position.set(0, 0, 0); next.scale.setScalar(1.18); next.rotation.set(0, next.rotation.y, 0); setSpinBlur(next, 0);
@@ -131,7 +138,7 @@ export class Display {
  }
  // The blade's colour, or the full holographic sweep that only the God tier gets.
  lightRings(cfg) {
-  const god = cfg.tier === 'GOD', tint = new T.Color(); this.halo.material.color.set(god ? '#ffffff' : cfg.accent).multiplyScalar(god ? 2.1 : 2.6);
+  const god = cfg.tier === 'GOD', tint = new T.Color(); this.halo.material.color.set(god ? '#ffffff' : cfg.accent).multiplyScalar(god ? 2.1 : 2.6); this.podium.tint(god ? '#ffd76a' : cfg.accent);
   for (const {geometry} of [this.halo, this.halo2]) {
    const p = geometry.attributes.position, c = geometry.attributes.color;
    for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i))/Math.PI/2+.5; if (god) tint.setHSL((a*2+.1)%1, .95, .62); else tint.set('#ffffff'); c.setXYZ(i, tint.r, tint.g, tint.b); }
@@ -147,6 +154,11 @@ export class Display {
   const d = zoom*lerp(Math.max(7.6, 7.9/aspect), Math.max(10.5, 9.6/aspect), k); c.clearViewOffset(); c.fov = 34; c.aspect = covered ? this.width/this.height : aspect;
   c.position.set(lerp(.28, .2, k)*d, lerp(.52, .34, k)*d, lerp(.8, .92, k)*d); c.up.set(0, 1, 0); c.lookAt(0, lerp(.16, 1.5, k), 0); c.updateProjectionMatrix();
   if (covered) c.setViewOffset(this.width, this.height, (covered.right-covered.left)/2, (covered.bottom-covered.top)/2, this.width, this.height);
+ }
+ // Where the podium meets the floor on screen, so a page can line up what lies behind it.
+ footing() {
+  this.frameStudio(this.width/this.height, +this.spiritOn, this.covered); this.camera.updateMatrixWorld();
+  const p = this.vec.set(0, -.5, 0).project(this.camera); return {x:(p.x+1)/2*this.width, y:(1-p.y)/2*this.height};
  }
  // The chosen blade's spirit stands over it. A small stage (a phone's blade picker) shows a still instead.
  get spiritOn() { return !!this.spirit && this.tier > 0 && this.height > 280; }
@@ -165,14 +177,14 @@ export class Display {
    this.enter = Math.min(1, this.enter+dt*1.6); const e = 1-(1-this.enter)**4;
    this.hero.rotation.y += dt*(.3+(1-e)*22); this.hero.position.y = (1-e)*1.2+Math.sin(performance.now()*.0012)*.02+.03;
   } else if (this.hero) this.hero.position.y = .03;
-  this.studioSpirit(dt); this.frameStudio(this.width/this.height, this.wide, this.covered);
+  this.studioSpirit(dt); this.podium.update(this.motion ? dt : 0, this.tier); this.frameStudio(this.width/this.height, this.wide, this.covered);
   this.renderer.toneMappingExposure = 1; this.post.vignette = 0; this.post.bloom = .5; this.post.zoom = this.post.aberration = this.post.flash = 0;
   this.draw(this.studio);
  }
 
  // --- battle ------------------------------------------------------------
  battle(match) {
-  this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
+  this.closeField(); this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
   this.loadStadium(match.arena);
   this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
   this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n), land:e => this.bang(e)});
@@ -338,7 +350,8 @@ export class Display {
  render(dt, alpha=1, raw=dt) {
   this.stale = false;
   if (this.mode === 'studio') return this.renderStudio(dt);
-  if (!this.match || !this.fighters) return;
+  if (this.mode === 'field') return this.renderField(dt, alpha);
+  if (this.mode === 'rest' || !this.match || !this.fighters) return;
   const m = this.match, d = this.director, playing = m.state === 'playing';
   if (this.ripTime >= 0) this.ripTime += dt;
   if (this.show) { this.show.model.rotation.y += raw*(this.motion ? 9 : 0); setSpinBlur(this.show.model, this.motion ? .45 : 0); }
@@ -368,9 +381,9 @@ export class Display {
   if (s.spec?.face) s.beast.group.rotation.y = Math.atan2(this.camera.position.x-f.pos.x, this.camera.position.z-f.pos.z);
   s.beast.update(raw, t, this.motion, s.spec?.face ? 0 : 1);
  }
- draw(scene) {
+ draw(scene, camera=this.camera) {
   this.renderer.shadowMap.enabled = this.tier > 0;
-  this.renderer.info.reset(); this.post.render(scene, this.camera);
+  this.renderer.info.reset(); this.post.render(scene, camera);
  }
  cutInOn() { return this.cutIn > 0; }
  beastOnStage() { return !!this.summon; }

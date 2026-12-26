@@ -2,36 +2,76 @@
 <html lang="en">
 <head><meta name="trainer-service" content="disabled">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Leap up ten sky stages, burst through the clouds, grab every star and rise to God tier. A free touch and keyboard adventure from Pattern Arcade.">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<meta name="description" content="Bounce your Beyblade up ten sky stages, bop Hushlings, fly through wind rings and outrun the storm. A free touch and keyboard game from Pattern Arcade.">
 <title>Skybound · Pattern Arcade</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#070b16">
+<meta name="theme-color" content="#0b1d55">
 <link rel="icon" type="image/svg+xml" href="assets/arcade/crest.svg">
 <link rel="apple-touch-icon" href="assets/arcade/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preload" href="assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/noto-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/premium.css?v=2"><link rel="stylesheet" href="css/climber.css?v=8"><link rel="stylesheet" href="css/accounts.css?v=3"></head>
-<body>
-<header class="topbar"><a class="brand" href="index.html" aria-label="Pattern Arcade home"><img src="assets/arcade/crest.svg" width="48" height="48" alt=""><span>PATTERN <b>ARCADE</b></span></a><a class="sibling" href="beybattle.html">Beybattle</a><nav aria-label="Game settings"><button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button><button id="sound-button" class="tool" aria-pressed="false" aria-label="Enable sound">Sound off</button><button id="motion-button" class="tool" aria-pressed="false" aria-label="Reduce motion">Motion on</button><button id="climber-pause" class="tool" hidden>Pause</button></nav></header>
-<main><section id="home-screen" aria-labelledby="home-title">
-<div class="home-hero">
-<div class="hero-art" aria-hidden="true"><img class="dawn" src="assets/arcade/sky-dawn.webp" width="1240" height="1000" alt="" fetchpriority="high"><img class="gate" src="assets/arcade/portal.webp" width="432" height="450" alt=""><img class="land l1" src="assets/arcade/platform-normal.webp" width="384" height="168" alt=""><img class="land l2" src="assets/arcade/platform-boost.webp" width="384" height="168" alt=""><img class="land l3" src="assets/arcade/platform-moving.webp" width="384" height="168" alt=""><img class="star s1" src="assets/arcade/star.webp" width="140" height="140" alt=""><img class="star s2" src="assets/arcade/star.webp" width="140" height="140" alt=""><img class="star s3" src="assets/arcade/star.webp" width="140" height="140" alt=""><span class="hop"><span class="leap"><i class="my-blade"></i></span></span><img class="clouds" src="assets/arcade/sky-clouds.webp" width="1240" height="330" alt=""></div>
-<div class="hero-copy"><h1 id="home-title">Skybound</h1><p class="subtitle">Bounce. Burst. Fly.</p><button class="primary" id="continue-button" disabled>Let’s climb <span>→</span></button><p class="save-note" id="save-note">Fall? No problem. You keep your stars.</p><div class="trainer-status-strip"><span id="trainer-status" role="status" aria-live="polite">Loading your trainer…</span></div></div>
+<link rel="preload" href="assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/sky/beys.webp?v=1" as="image"><link rel="preload" href="assets/sky/things.webp?v=1" as="image">
+<link rel="stylesheet" href="css/premium.css?v=2"><link rel="stylesheet" href="css/accounts.css?v=4"><link rel="stylesheet" href="css/game-ui.css?v=1"><link rel="stylesheet" href="css/climber.css?v=9"></head>
+<body data-tab="climb">
+<canvas id="game" tabindex="-1" aria-label="The sky climb. Arrow keys steer, Space bursts, down arrow drops, P pauses."></canvas>
+<div id="menu">
+<div class="veil" aria-hidden="true"></div>
+<header class="sky-head">
+ <a class="g-square" href="index.html" aria-label="Pattern Arcade home"><img src="assets/ui/home.webp" alt=""></a>
+ <img class="head-logo" src="assets/ui/logo-skybound.webp" width="882" height="219" alt="">
+ <div class="counters"><span class="counter"><img src="assets/ui/gem.webp" alt="Gems"><b id="gem-total">0</b></span><span class="counter"><img src="assets/ui/medal.webp" alt="Medals"><b id="medal-total">0</b><small>/30</small></span></div>
+ <button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button>
+ <button class="g-square" id="settings-button" aria-label="Settings"><img src="assets/ui/gear.webp" alt=""></button>
+</header>
+<main id="home-screen">
+<section id="climb-view" class="tab-view">
+ <h1><span class="sr-only">Skybound</span><img src="assets/ui/logo-skybound.webp" width="882" height="219" alt=""></h1>
+ <div class="up-next"><span class="stage-chip"><b id="next-number">Stage 1</b><span id="next-name">Launchpad</span></span><span id="next-medals" class="medal-row"></span>
+  <button class="g-btn green shine" id="continue-button" disabled><b>Climb!</b></button></div>
+ <button class="g-card storm-card" id="storm-card"><span class="pop" aria-hidden="true"><img id="storm-friend" src="assets/trainers/sora.webp" alt=""></span><span class="card-words"><strong class="inked">Storm Run</strong><span id="storm-line">Beat Sora · 50 m</span></span></button>
+ <a class="side-btn learn" href="how-to-play.html#climber"><img src="assets/ui/learn.webp" alt=""><span>How to play</span></a>
+</section>
+<section id="map-view" class="tab-view" hidden aria-labelledby="map-title">
+ <div class="map-head"><h2 class="inked" id="map-title">Climb the sky</h2><span class="rank-badge"><small>Tier</small><b id="rank-name">Novice</b></span></div>
+ <div id="stage-map" role="group" aria-label="Choose a stage"></div>
+</section>
+<section id="storm-view" class="tab-view" hidden aria-labelledby="storm-title"><div class="sheet storm-sheet">
+ <h2 class="inked" id="storm-title">Storm Run</h2><p>A storm is climbing after you. How high can you go?</p>
+ <div class="storm-best"><img src="assets/ui/crown.webp" alt=""><b id="storm-best">0 m</b><small>Your best</small></div>
+ <div id="friend-ladder" class="friend-ladder" role="list" aria-label="Friends to beat"></div>
+ <button class="g-btn violet shine" id="storm-start"><b>Run!</b></button></div>
+</section>
+<section id="blades-view" class="tab-view" hidden aria-labelledby="blades-title"><div class="sheet blades-sheet">
+ <h2 class="inked" id="blades-title">Pick your Bey</h2><div id="blade-choices" class="blade-choices"></div>
+ <h2 class="inked small">Trails</h2><p id="trail-line"></p><div id="trail-choices" class="trail-choices"></div></div>
+</section>
+<p class="save-note" id="save-note">Your climb saves on this device.</p><p class="trainer-status-strip"><span id="trainer-status" role="status" aria-live="polite">Loading your trainer…</span></p>
+</main>
+<nav class="dock" aria-label="Skybound">
+ <a class="dock-tab" href="beybattle.html"><img src="assets/ui/battle.webp" alt=""><span>Battle</span></a>
+ <button class="dock-tab" data-tab="map"><img src="assets/ui/map.webp" alt=""><span>Map</span></button>
+ <button class="dock-tab" data-tab="climb" aria-current="page"><img src="assets/ui/sky.webp" alt=""><span>Climb</span></button>
+ <button class="dock-tab" data-tab="storm"><img src="assets/ui/crown.webp" alt=""><span>Storm</span></button>
+ <button class="dock-tab" data-tab="blades"><img src="assets/ui/blades.webp" alt=""><span>Beys</span></button>
+</nav>
 </div>
-<section class="journey" aria-labelledby="journey-title">
-<div class="journey-heading"><h2 id="journey-title">Climb the sky</h2><div class="rank-badge"><small>Your tier</small><b id="rank-name">Novice</b><span id="medal-total">0 / 30 ✦</span></div></div>
-<div class="tier-track" id="tier-track" role="group" aria-label="Tier progress"></div><div id="stage-map" class="stage-map" role="group" aria-label="Choose a stage"></div></section>
-<section class="loadout" aria-labelledby="loadout-title"><h2 id="loadout-title">Pick your blade</h2><p>All three are yours. Swap any time.</p><div id="blade-choices" class="blade-choices"></div></section>
-<section class="how-strip" aria-labelledby="how-title"><h2 id="how-title">How to climb</h2>
-<ol><li><span class="demo steer" aria-hidden="true"><i class="my-blade"></i><u></u><u></u></span><b>Hold to steer</b></li><li><span class="demo middle" aria-hidden="true"><i class="my-blade"></i><img src="assets/arcade/platform-normal.webp" width="384" height="168" alt="" loading="lazy"><s></s></span><b>Hit the middle for power</b></li><li><span class="demo boost" aria-hidden="true"><img src="assets/arcade/star.webp" width="140" height="140" alt="" loading="lazy"><i class="my-blade"></i><u></u></span><b>Tap Burst to jump again</b></li></ol>
-<a class="guide-link" href="how-to-play.html#climber">Show me more</a></section></section>
-<section id="play-screen" hidden aria-label="Sky climb"><div class="play-top"><button id="map-button" class="quiet">Map</button><div class="stage-name"><small id="world-label">NOVICE / FIRST FLIGHT</small><h2 id="stage-title">01 · Launchpad</h2></div><div class="live-stars"><b id="star-counter">0 / 5</b><span class="sr-only">stars</span></div></div>
-<div class="game-layout"><aside class="mission-panel"><h3>Reach the portal!</h3><p id="mission-copy">Steer left and right. Your blade does the bouncing.</p><div class="mission-medals"><span><i class="m1"></i>Reach the portal</span><span><i class="m2"></i>Grab every star</span><span><i class="m3"></i>Never fall</span></div><p class="checkpoint-info" id="checkpoint-info">A checkpoint waits halfway up.</p><div class="key-guide"><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>Space</kbd> burst</span><span><kbd>↓</kbd> drop down</span></div></aside><div class="canvas-wrap"><canvas id="game" tabindex="0" aria-label="Climber arena. Arrow keys to steer, Space to burst, down arrow to drop, P to pause."></canvas><div class="altitude-track" aria-hidden="true"><i id="altitude-fill"></i></div><div id="coach" role="status">Hold left or right. You bounce automatically.</div><div id="toast" role="status" hidden></div></div><aside class="flight-panel"><i class="my-blade" aria-hidden="true"></i><h3 id="flight-name">Comet</h3><p id="flight-detail">Quick turns. Precise landings.</p><div class="platform-guide"><span><i></i>Safe</span><span><i class="moving"></i>Moves</span><span><i class="fragile"></i>Crumbles</span><span><i class="boost"></i>Super jump</span><span><i class="checkpoint"></i>Checkpoint</span></div></aside></div>
-<div class="controls"><button id="left-button" aria-label="Steer left"><span>←</span></button><button id="right-button" aria-label="Steer right"><span>→</span></button><button id="drop-button" aria-label="Hold to drop through a platform"><span>↓</span><small>Drop</small></button><button id="burst-button"><i id="burst-fill"></i><span></span><div><b>Burst</b><small id="burst-label">Ready!</small></div></button></div></section></main>
-<dialog id="pause-dialog" aria-labelledby="pause-title"><i class="my-blade" aria-hidden="true"></i><h2 id="pause-title">Paused</h2><p>Your climb is safe.</p><button class="primary" id="climber-paused">Keep climbing <span>→</span></button><button class="secondary" id="restart-button">Start this stage again</button><button class="quiet" id="pause-map">Back to the map</button></dialog>
-<dialog id="result-dialog" aria-labelledby="result-title"><p class="eyebrow" id="result-tier">STAGE COMPLETE</p><div class="result-mark" aria-hidden="true">✦</div><h2 id="result-title">Sky high!</h2><p id="result-copy"></p><div id="result-medals" class="result-medals"></div><p id="result-promotion"></p><button class="primary" id="next-button">Next adventure →</button><button class="secondary" id="replay-button">Chase all three medals</button><button class="quiet" id="result-map">Back to the map</button></dialog>
-<p class="sr-only" id="game-status" aria-live="polite"></p><noscript>Enable JavaScript to climb. <a href="index.html">Back to Pattern Arcade</a>.</noscript>
+<section id="play-screen" hidden aria-label="Sky climb">
+ <div class="hud"><button class="g-square" id="climber-pause" aria-label="Pause"><i class="pause-mark" aria-hidden="true"></i></button>
+  <div class="hud-mid"><b class="inked" id="stage-title">Launchpad</b><span class="height-track" aria-hidden="true"><i id="altitude-fill"></i><img src="assets/ui/sky.webp" alt=""></span><span class="metres" id="metres"><b>0</b> m</span></div>
+  <div class="hud-counts"><span class="counter" id="star-box"><img src="assets/ui/star.webp" alt="Stars"><b id="star-counter">0 / 5</b></span><span class="counter"><img src="assets/ui/gem.webp" alt="Gems"><b id="gem-counter">0</b></span></div></div>
+ <div id="coach" role="status" hidden></div><div id="toast" class="inked" hidden></div>
+ <div class="controls">
+  <div class="steer" id="steer"><button id="left-button" aria-label="Steer left"><i></i></button><button id="right-button" aria-label="Steer right"><i></i></button></div>
+  <button id="drop-button" aria-label="Hold to drop faster"><i></i><span>Drop</span></button>
+  <button id="burst-button"><i id="burst-fill"></i><img src="assets/ui/rocket.webp" alt=""><b>Burst</b><small id="burst-label">Ready!</small></button>
+ </div>
+</section>
+<dialog id="pause-dialog" class="sheet" aria-labelledby="pause-title"><h2 class="inked" id="pause-title">Paused</h2><button class="g-btn green" id="climber-paused">Keep climbing</button><button class="g-btn blue" id="restart-button">Start again</button><button class="g-btn navy" id="pause-map">Back to the map</button><div class="switches"><button class="switch" data-switch="sound">Sound</button><button class="switch" data-switch="motion">Motion</button></div></dialog>
+<dialog id="settings-dialog" class="sheet" aria-labelledby="settings-title"><h2 class="inked" id="settings-title">Settings</h2><div class="switches"><button class="switch" id="sound-button" data-switch="sound">Sound</button><button class="switch" id="motion-button" data-switch="motion">Motion</button></div><button class="g-btn blue" id="settings-done">Done</button></dialog>
+<dialog id="result-dialog" class="sheet result" aria-labelledby="result-title"><p id="result-tier">Stage 1</p><h2 class="inked" id="result-title">Sky high!</h2><div id="result-medals" class="result-medals"></div><p id="result-copy"></p>
+ <div class="gem-gain"><img src="assets/ui/gem.webp" alt=""><b id="result-gems">+0</b><span class="gem-bar"><i id="gem-fill"></i></span><small id="gem-next"></small></div><p id="result-promotion"></p>
+ <button class="g-btn green shine" id="next-button">Next stage</button><div class="result-row"><button class="g-btn blue" id="replay-button">Again</button><button class="g-btn navy" id="result-map">Map</button></div></dialog>
+<p class="sr-only" id="game-status" aria-live="polite"></p><noscript>Turn on JavaScript to climb. <a href="index.html">Back to Pattern Arcade</a>.</noscript>
 <dialog id="trainer-dialog" aria-label="Pattern Arcade trainer"></dialog>
-<script src="assets/accounts.js?v=6"></script><script src="js/climber/boot.js?v=2"></script></body></html>
+<script src="assets/accounts.js?v=7"></script><script src="js/climber/boot.js?v=3"></script></body></html>

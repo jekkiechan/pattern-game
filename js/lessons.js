@@ -1,7 +1,7 @@
 // What each lesson says, and the clip player the game and the picture guide share.
 // scripts/capture-lessons.py records <id>.mp4, <id>.webm, <id>.webp (poster) and
 // <id>-steps.webp (three key moments, shown whenever a clip should not or cannot move).
-const VERSION=1,FOLDER='assets/lessons/';
+const VERSION=2,FOLDER='assets/lessons/';
 const file=name=>`${FOLDER}${name}?v=${VERSION}`;
 export const HAND=file('hand.svg');
 
@@ -47,14 +47,18 @@ export const LESSONS=[
   alt:'A finger holds a spot in the arena and your blade curves toward it. Then the finger flicks across the arena and your blade dashes that way.'},
 ];
 export const SKY_LESSONS=[
- {id:'sky-steer',icon:'bounce',name:'Bounce',line:'Hold a side to move.',keys:['←','→'],steps:['Hold right','Fly over','Land!'],
-  alt:'A blade bounces by itself. A finger holds the right button and the blade floats over to the next platform and lands on it.'},
- {id:'sky-burst',icon:'star',name:'Air burst',line:'Grab stars. Jump in the air!',keys:['Space'],steps:['Grab a star','Bar is full','Burst!'],
-  alt:'The blade catches a gold star and the burst bar fills up. A finger taps the gold Burst button and the blade jumps again in mid-air.'},
+ {id:'sky-steer',icon:'bounce',name:'Bounce',line:'Hold a side. Land in the middle!',keys:['←','→'],steps:['Hold right','Fly over','Perfect!'],
+  alt:'A Bey bounces by itself. A finger holds the right button and the Bey floats over to the next island. It lands in the middle for a Perfect.'},
+ {id:'sky-burst',icon:'star',name:'Air burst',line:'Fill the bar. Jump in the air!',keys:['Space'],steps:['Grab a star','Bar is full','Burst!'],
+  alt:'The Bey catches a gold star and the burst bar fills up. A finger taps the gold Burst button and the Bey jumps again in mid-air.'},
  {id:'sky-platforms',icon:'steps',name:'Platforms',line:'Pink breaks. Gold throws you up!',steps:['Blue moves','Pink breaks','Gold = spring'],
-  alt:'The blade lands on a blue platform that slides sideways, then a pink platform that crumbles after one bounce, then a gold spring that throws it high up.'},
+  alt:'The Bey lands on a blue airship that slides sideways, then on pink blocks that crumble after one bounce, then on a gold spring that throws it high up.'},
+ {id:'sky-bop',icon:'counter',name:'Bop',line:'Land on a Hushling’s head!',steps:['Get above it','Drop down','Bop!'],
+  alt:'A small purple Hushling floats beside the islands. The Bey flies over it, lands on its head and bounces up. Gems pop out.'},
+ {id:'sky-storm',icon:'special',name:'Storm run',line:'Climb! Do not let it catch you.',steps:['Here it comes','Keep going','Pass a friend!'],
+  alt:'A purple storm with angry eyes climbs after the Bey. The Bey hops from island to island and passes the flag of a friend called Sora, 50 meters up.'},
  {id:'sky-portal',icon:'portal',name:'Portal',line:'Flags save you. Reach the portal!',steps:['Touch the flag','Keep climbing','Portal!'],
-  alt:'The blade lands on a platform with a green flag, which saves its place. It climbs on and lands on the glowing portal at the top. Stage clear.'},
+  alt:'The Bey lands on an island with a green flag, which saves its place. It climbs on and lands in the glowing portal at the top. Stage clear.'},
 ];
 export const lesson=id=>LESSONS.find(l=>l.id===id)||SKY_LESSONS.find(l=>l.id===id);
 

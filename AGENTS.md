@@ -42,10 +42,13 @@ current player experience, controls and detailed validation results.
   hints and touch controls aligned with the mechanics.
 - One look everywhere: deep navy, cyan and gold, bold italic Barlow Condensed
   headings and Noto Sans text. Colours, fonts and tier colours are tokens in
-  `css/premium.css`. The Wind Road story keeps Noto Serif. Give blades, rivals, worlds
+  `css/premium.css`; buttons, cards, counters and the bottom dock are `css/game-ui.css`,
+  used by every page. Noto Serif is only for the Wind Road's narrator and journal. Give blades, rivals, worlds
   and specials distinct identities within that direction.
 - THE PATTERN (blade 31) is the game's namesake and its strongest blade. Keep him first
   on every screen that shows blades, and first in every balance run.
+- Menus feel like a game, not a web page: each home is one full screen with a live scene,
+  one big Play button and the dock. Show numbers and pictures before sentences.
 - Complete the player flow: entry, selection, learning, play, results, retry/replay
   and saved progress. Story work needs meaningful callbacks and a complete ending.
 - Reward timing, positioning and tactical choices. Rarity and names must not
@@ -59,6 +62,8 @@ current player experience, controls and detailed validation results.
 - Support phones and iPads held either way, then desktop. Keep touch controls in
   thumb reach (48 px or more), clear of safe areas, with the arena, dialogue and
   warnings unobscured. Never rely on hover, and hide keyboard hints on touch.
+- Anything that slides in from the side must be clipped (`main` does it): a phone zooms the
+  whole page out to fit it. Check headers signed in with a long trainer name at 320 px.
 - An iPad calls itself a Mac: detect touch with `pointer:coarse`, not the user agent.
   Safari needs `-webkit-` prefixes, `playsinline muted` H.264 video and no
   `ctx.filter` or WebP encoding. Two-thumb controls act on `pointerdown`, because a
@@ -89,8 +94,8 @@ current player experience, controls and detailed validation results.
 - Use the change-specific checks in [tests/AGENTS.md](tests/AGENTS.md). Gameplay
   and rendering need browser verification as well as simulation checks.
 - Update player-facing explanations and documentation when behavior changes. Lesson
-  clips, arcade art and spirit stills are recorded from the game; rerun their scripts
-  (`scripts/`) when what they show changes.
+  clips, arcade cards, islands, icons and spirit stills are rendered from the game's own
+  code; rerun their scripts (`scripts/`) when what they show changes.
   Treat code on `main` as shipped; an open PR is not evidence of a released feature.
 - Use the existing CI-gated PR workflow for code changes. Preserve merge-policy,
   current-head checks, branch rules and the explicit Pages rebuild after merging.

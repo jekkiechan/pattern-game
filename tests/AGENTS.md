@@ -17,13 +17,17 @@ follow the current workflow for additional suites as the project evolves.
 | Combat tactics | Above, plus `node tests/tactics.mjs` |
 | Balance/roster/arena rules | Above, plus holdout and affected-arena balance gates |
 | Trainer Journey | `node tests/journey.mjs`, `python tests/journey_check.py`; rebuild if source changed |
-| Skybound | `python tests/climber_check.py` |
+| Wind Road islands (`field-*.js`) | `node tests/field.mjs`, `python tests/field_check.py`, plus Trainer Journey checks |
+| Skybound | `node tests/climb.mjs`, `python tests/climber_check.py` |
 | Shared HTML/CSS/assets | Browser suites for every affected game/mode; review screenshots |
 | CI or merge policy | `node tests/auto-merge.mjs` and affected workflow checks |
 | Accounts/persistence | `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/accounts_check.py`; also Beybattle, journey and Skybound suites |
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
-`npm test` runs engine, journey, auto-merge policy and the default balance gate.
+`npm test` runs engine, journey, islands, Skybound climb, auto-merge policy and the default
+balance gate. `journey_check`, `field_check`, `climber_check`, `touch_check` and
+`lessons_check` run their parts side by side;
+name a part to run it alone.
 Suites are split so each stays well under its 15-minute CI job; shared helpers are in
 `tests/browser_common.py`. Install dependencies with `npm ci`. CI checks that rebuilding leaves
 `assets/beybattle.js` and `assets/accounts.js` unchanged relative to the committed bundles.
@@ -54,9 +58,17 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 - Journey coverage includes all six chapters and the ending, portraits/speakers,
   choices, losses/retries, locked routes, journal, reload and confirmed reset.
   Forced battle outcomes test story progression; they do not validate combat.
-- Skybound coverage must render all 30 stage/style routes with actual steering,
-  unchanged physics and finite geometry. Include 30/60/120 Hz display timing,
-  star-preserving rescues, medals/tiers, touch burst and blocked storage.
+- `tests/field.mjs` plays all six islands to the end with thumb inputs. The browser check
+  covers two real touches, keys, focus loss, saved steps and performance mode.
+- Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
+  physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving
+  rescues, medals/tiers, gems, old saves, touch burst and blocked storage.
+- CI draws in software at a few frames a second, and below about nine an island runs slower
+  than real time. Wait on game state or the island's own clock (`pause`, `steady` in
+  `field_check.py`), never on a fixed number of real seconds. Leave single waits without a
+  `timeout`: `observe` in `browser_common.py` sets one long limit, only to catch a hang.
+- Rivals are drawn at random. Choose one (`begin(6,2)`) before comparing pictures: how long a
+  spirit stays depends on whose it is.
 - Reproduce observed bugs and add focused regressions through their real failure
   paths. Syntax and physics-only success cannot establish rendering correctness.
 

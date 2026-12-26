@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="trainer-service" content="disabled">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070b16">
@@ -13,41 +13,48 @@
 <title>Beybattle · Pattern Spin League</title>
 <link rel="stylesheet" href="css/premium.css?v=2">
 <link rel="stylesheet" href="css/league.css?v=10">
-<link rel="stylesheet" href="css/journey.css?v=2">
+<link rel="stylesheet" href="css/journey.css?v=3">
 <link rel="stylesheet" href="css/beybattle-ui.css?v=2">
-<link rel="stylesheet" href="css/beybattle-arena.css?v=2">
-<link rel="stylesheet" href="css/beybattle-roster.css?v=1">
-<link rel="stylesheet" href="css/lessons.css?v=1">
+<link rel="stylesheet" href="css/beybattle-arena.css?v=3">
+<link rel="stylesheet" href="css/game-ui.css?v=1">
+<link rel="stylesheet" href="css/beybattle-roster.css?v=2">
+<link rel="stylesheet" href="css/lobby.css?v=1">
+<link rel="stylesheet" href="css/lessons.css?v=2">
 <link rel="stylesheet" href="css/beybattle-specials.css?v=1">
-<link rel="stylesheet" href="css/accounts.css?v=3">
+<link rel="stylesheet" href="css/accounts.css?v=4">
 </head>
 <body>
-<header class="app-header"><a href="index.html" class="arcade-link" aria-label="Pattern Arcade home"><span class="pattern-symbol">P</span><span>PATTERN <small>SPIN LEAGUE</small></span></a><button class="game-brand" id="home-link">Bey<span>battle</span></button><nav aria-label="Game options"><button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button><button class="icon-button" id="help-button" aria-label="How to play">?</button><button class="icon-button" id="settings-button" aria-label="Settings">⚙</button></nav></header>
+<div class="splash" id="loading-note"><img src="assets/ui/logo-beybattle.webp" width="889" height="205" alt="Beybattle"><div class="splash-bar" aria-hidden="true"><i></i></div><p id="loading-text" role="status">Warming up the stadium…</p></div>
+<div class="backdrop" id="backdrop" aria-hidden="true"><img src="assets/ui/lobby.webp" width="1800" height="1421" alt="" fetchpriority="high"></div>
+<header class="app-header">
+ <a href="index.html" class="arcade-link" aria-label="Pattern Arcade home"><span class="pattern-symbol">P</span></a>
+ <div class="player-plate"><span id="plate-blade" class="plate-blade" aria-hidden="true"></span><span class="plate-words"><b id="plate-name">Trainer</b><span id="plate-rank" class="plate-rank"></span><span class="plate-bar" aria-hidden="true"><i id="plate-fill"></i></span></span></div>
+ <button class="game-brand" id="home-link" aria-label="Beybattle home"><img src="assets/ui/logo-beybattle.webp" width="889" height="205" alt="Beybattle"></button>
+ <div class="counters" aria-hidden="true"><span class="counter count-stars"><img src="assets/ui/star.webp" alt=""><b id="count-stars">0</b><small>/27</small></span><span class="counter count-cups"><img src="assets/ui/trophy.webp" alt=""><b id="count-cups">0</b></span><span class="counter count-seals"><img src="assets/ui/seal.webp" alt=""><b id="count-seals">0</b><small>/6</small></span></div>
+ <nav aria-label="Game options"><button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button><button class="icon-button g-square" id="help-button" aria-label="How to play"><img src="assets/ui/learn.webp" alt=""></button><button class="icon-button g-square" id="settings-button" aria-label="Settings"><img src="assets/ui/gear.webp" alt=""></button></nav>
+</header>
 <main>
 <section id="home-screen" class="screen home-screen">
  <h1 class="sr-only">Beybattle</h1>
+ <p id="record-line" class="sr-only">Progress saves on this device.</p>
  <div id="hero" class="hero t-god">
-  <div class="hero-light" aria-hidden="true"><i></i></div>
-  <img id="hero-spirit" class="still-spirit" alt="" hidden>
   <div id="home-view" class="studio-view"><canvas id="scene" aria-label="Interactive 3D blade preview"></canvas></div>
-  <div class="hero-copy stage-copy">
-   <div id="featured-tier"></div>
-   <h2 id="featured-name" class="holo-text" data-text="THE PATTERN">THE PATTERN</h2>
-   <p id="featured-claim" class="hero-claim">The strongest blade</p>
-   <div class="hero-spec"><span id="featured-role" class="role-chip"></span><div id="featured-stats" class="stat-bars"></div></div>
-   <button id="play-now" class="play-now"><b>Play now</b><small id="play-now-blade">with The Pattern</small></button>
-  </div>
+  <img id="hero-spirit" class="still-spirit" alt="" hidden>
+ </div>
+ <div id="hero-space" class="hero-space" aria-hidden="true"></div>
+ <span id="trainer-status" class="trainer-note" role="status" aria-live="polite"></span>
+ <div id="lobby-name" class="lobby-name t-god">
+  <div id="featured-tier"></div>
+  <h2 id="featured-name" class="holo-text" data-text="THE PATTERN">THE PATTERN</h2>
+  <p class="lobby-line"><span id="featured-role" class="role-chip"></span><span id="featured-claim" class="hero-claim">The strongest blade</span></p>
+  <div id="featured-stats" class="stat-bars"></div>
  </div>
  <div id="featured-switches" class="rail" role="group" aria-label="Choose your blade"></div>
- <div class="mode-tiles" role="group" aria-label="Game modes">
-  <button id="play-league" class="mode-tile mode-league"><span id="league-rival" class="mode-art"></span><span class="mode-words"><strong>League Run</strong><span id="league-preview-rank">Next: Novice tier</span></span><span class="mode-go" id="league-cta">Start</span><span class="league-ladder" id="league-ladder" aria-hidden="true"></span><b id="league-preview-stars" class="league-count">0 / 27 ★</b></button>
-  <button id="play-journey" class="mode-tile mode-road"><span class="mode-art cast" aria-hidden="true"><i></i><i></i><i></i></span><span class="mode-words"><strong>The Wind Road</strong><span>Story adventure</span></span></button>
-  <button id="play-duel" class="mode-tile mode-duel"><span id="duel-art" class="mode-art" aria-hidden="true"></span><span class="mode-words"><strong>Quick Duel</strong><span>Pick any blade</span></span></button>
-  <button id="play-championship" class="mode-tile mode-cup"><span class="mode-art" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M16 6h32v6h11c0 13-6 20-15 21-2 5-5 8-9 9v7h10v9H19v-9h10v-7c-4-1-7-4-9-9C11 32 5 25 5 12h11zm0 12h-5c1 5 3 8 6 9zm32 0-1 9c3-1 5-4 6-9z"/></svg></span><span class="mode-words"><strong>Championship</strong><span>Beat 3 in a row</span></span></button>
-  <button id="play-practice" class="mode-tile mode-practice"><span class="mode-art" aria-hidden="true"><svg viewBox="0 0 64 64"><path fill-rule="evenodd" d="M32 4a28 28 0 1 1 0 56 28 28 0 0 1 0-56zm0 8a20 20 0 1 0 0 40 20 20 0 0 0 0-40zm0 7a13 13 0 1 1 0 26 13 13 0 0 1 0-26zm0 8a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></span><span class="mode-words"><strong>Practice</strong><span>You can't lose</span></span></button>
-  <button id="learn-button" class="mode-tile mode-learn"><span class="mode-art" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M8 8h48v36H36l-12 12V44H8zm18 9v18l16-9z" fill-rule="evenodd"/></svg></span><span class="mode-words"><strong>How to play</strong><span>Watch the moves</span></span></button>
- </div>
- <div class="home-foot"><span id="record-line">Progress saves on this device.</span><span id="trainer-status" role="status" aria-live="polite"></span><a href="how-to-play.html">Field guide →</a></div>
+ <button id="play-now" class="play-now g-btn shine"><b>Battle!</b><small id="play-now-blade">with The Pattern</small></button>
+ <button id="play-league" class="g-card mode-league"><span id="league-rival" class="pop" aria-hidden="true"></span><span class="card-title"><strong class="inked">League Run</strong><span id="league-preview-rank">Next: Novice tier</span></span><span class="league-ladder" id="league-ladder" aria-hidden="true"></span><span class="card-foot"><b id="league-preview-stars" class="league-count">0 / 27 ★</b><span class="mode-go" id="league-cta">Start</span></span></button>
+ <button id="play-journey" class="g-card mode-road"><span class="pop cast" aria-hidden="true"><img src="assets/trainers/yuki.webp" alt=""><img src="assets/trainers/ren.webp" alt=""><img src="assets/trainers/trainer.webp" alt=""></span><span class="card-title"><strong class="inked">The Wind Road</strong><span id="road-line">Story adventure</span></span></button>
+ <div class="sides sides-left"><button id="play-championship" class="side-btn"><img src="assets/ui/trophy.webp" alt=""><span>Championship</span></button></div>
+ <div class="sides sides-right"><button id="play-practice" class="side-btn"><img src="assets/ui/practice.webp" alt=""><span>Practice</span></button><button id="learn-button" class="side-btn"><img src="assets/ui/learn.webp" alt=""><span>How to play</span></button></div>
 </section>
 <section id="journey-screen" class="screen journey-screen" hidden aria-label="Trainer journey"></section>
 <section id="league-screen" class="screen league-screen" hidden>
@@ -83,10 +90,10 @@
  <div class="entrance" id="entrance" hidden aria-label="Battle entrance"></div>
 </section>
 <section id="result-screen" class="screen result-screen" hidden><div class="result-view" id="result-view" aria-hidden="true"></div><div class="result-card"><p class="eyebrow" id="result-eyebrow">ROUND COMPLETE</p><div class="result-emblem" id="result-emblem"></div><h2 id="result-title">Round won.</h2><p id="result-description"></p><div class="result-score" id="result-score"></div><div class="result-stats" id="result-stats"></div><div class="result-reward" id="result-reward" hidden></div><div class="result-tip" id="result-tip"></div><button class="button primary" id="result-next">NEXT ROUND →</button><div class="result-links"><button class="text-button" id="result-loadout">Change blade</button><button class="text-button back-home">Back to league</button></div></div></section>
-<section id="bracket-screen" class="screen bracket-screen" hidden><p class="mode-tag">CHAMPIONSHIP</p><h2>Beat all three</h2><p>Win three duels in a row to take the trophy.</p><div id="bracket-list"></div><button class="button primary" id="bracket-next">MEET YOUR RIVAL →</button><button class="text-button back-home">Back to league</button></section>
+<section id="bracket-screen" class="screen bracket-screen" hidden><p class="mode-tag">CHAMPIONSHIP</p><h2>Beat all three</h2><p>Win three duels in a row to take the trophy.</p><div id="bracket-list"></div><button class="button primary" id="bracket-next">MEET YOUR RIVAL →</button><button class="text-button back-home">Back to home</button></section>
 </main>
 <dialog id="trainer-dialog" aria-label="Trainer account"></dialog>
-<dialog id="settings-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close settings">×</button></form><p class="eyebrow">MAKE YOURSELF AT HOME</p><h2>Game settings</h2><label class="setting-row"><span><b>Sound effects</b><small>Clashes, launches and special moves</small></span><input id="sound-setting" type="checkbox" checked></label><label class="setting-row"><span><b>Music</b><small>Battle themes and menu tunes</small></span><input id="music-setting" type="checkbox" checked></label><label class="setting-row"><span><b>Entrance scenes</b><small>Meet your rival before each duel</small></span><input id="intro-setting" type="checkbox" checked></label><label class="setting-row"><span><b>Reduced motion</b><small>Calmer previews and battle effects</small></span><input id="motion-setting" type="checkbox"></label><label class="setting-row"><span><b>Performance mode</b><small>Simpler graphics for older devices</small></span><input id="quality-setting" type="checkbox"></label><p class="dialog-note">Settings save on this device. No account needed.</p></dialog>
+<dialog id="settings-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close settings">×</button></form><h2>Settings</h2><label class="setting-row"><span><b>Sound effects</b><small>Clashes, launches and special moves</small></span><input id="sound-setting" type="checkbox" checked></label><label class="setting-row"><span><b>Music</b><small>Battle themes and menu tunes</small></span><input id="music-setting" type="checkbox" checked></label><label class="setting-row"><span><b>Entrance scenes</b><small>Meet your rival before each duel</small></span><input id="intro-setting" type="checkbox" checked></label><label class="setting-row"><span><b>Reduced motion</b><small>Calmer previews and battle effects</small></span><input id="motion-setting" type="checkbox"></label><label class="setting-row"><span><b>Performance mode</b><small>Simpler graphics for older devices</small></span><input id="quality-setting" type="checkbox"></label><p class="dialog-note">Settings save on this device. No account needed.</p></dialog>
 <dialog id="help-dialog" aria-labelledby="lesson-title">
  <form method="dialog"><button class="dialog-close" aria-label="Close how to play">×</button></form>
  <div class="lesson-stage"><div id="lesson-clip"></div></div>
@@ -100,7 +107,14 @@
  <div class="lesson-side"><p class="lesson-count">First battle?</p><h2 id="first-title">Learn the moves!</h2><p class="first-copy">Play a quick warm-up. You can’t lose.</p><button type="button" class="button primary" id="first-try" autofocus>Try it!</button><button type="button" class="button secondary" id="first-watch">Watch how to play</button><button type="button" class="text-button" id="first-skip">Skip. I know how to play</button></div>
 </dialog>
 <dialog id="pause-dialog" aria-label="Paused"><h2>Paused</h2><button class="button primary" id="resume-button">Keep playing</button><button class="button secondary" id="pause-help">How to play</button><button class="text-button" id="quit-match">Leave this battle</button></dialog>
-<div id="toast" role="status" hidden></div><div id="loading-note">Preparing the blade lab…</div>
+<nav id="dock" class="dock" aria-label="Game">
+ <button id="play-duel" class="dock-tab" data-place="setup"><img src="assets/ui/blades.webp" alt=""><span>Blades</span></button>
+ <button class="dock-tab" data-place="league"><img src="assets/ui/league.webp" alt=""><span>League</span></button>
+ <button class="dock-tab" data-place="home"><img src="assets/ui/battle.webp" alt=""><span>Battle</span></button>
+ <button class="dock-tab" data-place="journey"><img src="assets/ui/story.webp" alt=""><span>Story</span></button>
+ <a class="dock-tab" href="beyblade-climber.html"><img src="assets/ui/sky.webp" alt=""><span>Skybound</span></a>
+</nav>
+<div id="toast" role="status" hidden></div>
 <noscript>This game needs JavaScript enabled. <a href="index.html">Return to Pattern Arcade</a>.</noscript>
-<script src="assets/accounts.js?v=6"></script><script type="module" src="assets/beybattle.js?v=14"></script>
+<script src="assets/accounts.js?v=7"></script><script type="module" src="assets/beybattle.js?v=16"></script>
 </body></html>

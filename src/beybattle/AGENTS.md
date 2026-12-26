@@ -14,7 +14,8 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `../shared/accounts.js` | Arcade-wide trainer UI, isolated saves, cloud queue and conflict resolution |
 | `progression.js` | League unlocks, skill goals and saved best stars |
 | `surface.js` | Shape of the bowl; lifts the flat simulation into 3D |
-| `renderer.js` | Showroom and battle display: places blades, tiers, frame governor |
+| `renderer.js` | Lobby, showroom, battle and island display: places blades, tiers, frame governor |
+| `podium.js` | The champion's podium under the blade in the menus |
 | `camera.js`, `post.js` | Shots, shake, hit-stop and slow motion; HDR, bloom and tone mapping |
 | `models.js`, `blade-*.js` | 33 sculpted blades, launcher, spin blur, showroom light |
 | `stadium.js`, `stadium-*.js` | Six arenas: bowl, gates, crowd, lights, screens |
@@ -29,12 +30,19 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `fallback.js` | Playable Canvas 2D rendering |
 | `special-effects.js` | Special-move banners; projected effects for the Canvas view |
 | `journey.js` | Authored story data and pure validated save transitions |
-| `journey-ui.js` | Starter selection, map, dialogue and journal |
+| `journey-ui.js` | Partner choice, sky map, talking scenes, finale and journal |
+| `field-maps.js` | The six islands, drawn as text: one character is one tile |
+| `field-sim.js` | Walking, launching and everything it wakes; no DOM or Three.js |
+| `field-view.js`, `field-kit.js`, `field-props.js`, `field-people.js` | The islands and the cast in 3D |
+| `field-screen.js` | Thumb stick, launch button, goal card and hints around an island |
 
-Menus build on `css/league.css`. `css/beybattle-arena.css` owns HUD, entrance, clash and
-results; `css/beybattle-roster.css` home, blade select, league and touch layouts;
+Buttons, cards, counters and the dock are `css/game-ui.css`, shared with the other pages;
+`css/lobby.css` is the home screen and the bar on every menu. Older menus build on
+`css/league.css`. `css/beybattle-arena.css` owns HUD, entrance, clash and
+results; `css/beybattle-roster.css` blade select, league and touch layouts;
 `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
-special banners. Story styling also uses `css/journey.css` and keeps Noto Serif. The build entry is `app.js`; generated output is
+special banners. `css/journey.css` is the story; only its
+narrator and journal use Noto Serif. The build entry is `app.js`; generated output is
 `assets/beybattle.js`. Run `npm run build` and commit the output after source edits.
 
 ## Mechanics and progression
@@ -75,8 +83,13 @@ special banners. Story styling also uses `css/journey.css` and keeps Noto Serif.
   preserve earned seals. Confirmed restart resets only the journey.
 - Journey autosave is independent of league/settings and Skybound progress.
   Validate save transitions; blocked storage still permits the current visit.
-- Portraits track the current speaker, including reply-speaker changes. Use
-  self-hosted lightweight artwork without adding live 3D rendering cost.
+- Each chapter is: arrive, talk, explore the island, duel in its ring, then the wind comes
+  back. Five Breezes an island are optional and must never block the road.
+- An island is hushed (grey, still) until its seal is won. That change is the reward:
+  keep it big, and keep reduced motion to a plain cross-fade.
+- Every quest must be solvable by walking and launching alone; `tests/field.mjs` proves it.
+- Portraits track the current speaker, including reply-speaker changes. The cast in
+  `field-people.js` wears the same hair, colours and scarves as `assets/trainers/`.
 
 ## Rendering and validation
 

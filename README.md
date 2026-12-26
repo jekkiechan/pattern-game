@@ -1,18 +1,29 @@
 # Pattern Spin League
 
-[Play Beybattle](https://jekkiechan.github.io/pattern-game/beybattle.html) · [Pattern Arcade](https://jekkiechan.github.io/pattern-game/) · [Beyblade Climber](https://jekkiechan.github.io/pattern-game/beyblade-climber.html)
+[Play Beybattle](https://jekkiechan.github.io/pattern-game/beybattle.html) · [Pattern Arcade](https://jekkiechan.github.io/pattern-game/) · [Skybound](https://jekkiechan.github.io/pattern-game/beyblade-climber.html)
 
-Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. THE PATTERN is the strongest blade in the game and greets new players on the home screen. All 33 blades are playable from the start. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
+Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. THE PATTERN is the strongest blade in the game and greets new players in the lobby: one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. All 33 blades are playable from the start. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
 
-Beyblade Climber is now **Skybound**: ten authored stages across five sky worlds, three flight styles, an earned midair burst and checkpoint rescues. Reach a portal to unlock the next stage. Optional medals reward collecting every star and finishing without a rescue. Medals and stage progress save on this device; clearing all ten stages earns God tier. Missed jumps keep the stars already collected in the current attempt.
+## Skybound
 
-## Trainer journey · The Wind Road
+Your Bey bounces by itself; you steer. Land in the middle of an island for a **Perfect**, chain five and you are in **flow**, where every gem counts double. Bop Hushlings by landing on their heads, fly through wind rings, and catch a magnet, a bubble or a rocket. A full bar gives one extra jump in mid-air.
 
-Choose **The Wind Road** on the Beybattle home screen. Name your trainer and choose Impact Drake (attack), Knight Shield (defense), or Wizard Arrow (stamina). Keep that companion across six authored chapters, from Hoshimi Village to the Sky Spire. Meet Sora, Ren and four regional guardians; make dialogue choices that are remembered in later conversations and your travel journal. Each first-to-two battle earns a wind seal and opens the next region. The sixth chapter has a complete ending, and cleared regions remain replayable.
+- **Stages.** Ten authored climbs through five sky worlds. Reach the portal to unlock the next one. Three medals each: the portal, every star, and no rescues. A missed jump goes back to the last flag and keeps the stars already collected. Clearing all ten earns God tier.
+- **Storm Run.** One endless climb, new every time, with a storm rising behind you that gets faster as you go. Friends from the Wind Road have left flags in the sky, from Sora at 50 m to Echo at 1500 m.
+- **Four Beys.** THE PATTERN is good at everything, Knight Shield turns sharpest, Serpent Coil reaches furthest and Leon Claw has the biggest burst. They are the real Beybattle models.
+- **Gems** add up over every climb, even a lost one, and unlock seven trails. Trails only change how you look.
 
-The story cast has original, self-hosted 3D-style illustrated portraits: Sora, Ren, Mio, Aki, Yuki, Kaede and your trainer. The featured portrait follows the current speaker (including Ren’s reply in Ember Pass); narration introduces the regional rival. Portraits also appear beside dialogue, in region cards and in your trainer strip. The shared WebP atlas in `assets/trainers/` works with the Canvas fallback and adds no live 3D rendering cost.
+Medals, best height, gems and choices save on the device. Saves from the first Skybound keep their medals and Bey.
 
-Story progress and dialogue position autosave on this browser/device separately from League Run and Skybound. Losses and replays preserve earned seals. Starting over asks for confirmation and resets only the trainer journey. If storage is unavailable, a notice explains that progress lasts only for the visit. The journey uses the existing battle rules and balanced blade stats; opponents become more tactical along the route. This is a chapter/map adventure, with dialogue and arena battles rather than free-roaming exploration.
+## The Wind Road
+
+The wind has stopped. Beys barely spin, islands are sinking, and small purple Hushlings sit where the breeze used to be. Choose **Wind Road** on the Beybattle home screen, name your trainer, pick a partner (Impact Drake, Knight Shield or Wizard Arrow) and find out why.
+
+The story has six chapters on six sky islands: Hoshimi Village, Whispering Cedars, Lantern Crossing, Mirror Lake, Ember Pass and the Sky Spire. Each one plays the same way: talk to the people who live there, **explore the island in 3D**, solve its trouble by walking and launching your Bey (light lamps, ring singing stones, chase off Hushlings), then battle in the ring. Win the wind seal and colour and wind sweep back over the whole island. Five hidden Breezes on each island are optional. Your answers are remembered later and written in your travel journal, and the sixth chapter ends the story.
+
+On a touch screen, one thumb walks (or tap where you want to go) and the other launches. On a keyboard, use the arrows or WASD, and Space to launch or talk. The cast has illustrated portraits, and the same characters walk the islands as small 3D figures.
+
+Story progress, your place on the island and dialogue save on this device, separately from League Run and Skybound. Losses and replays keep earned seals. Starting over asks first and resets only the story. If storage is unavailable, a notice says that progress lasts for the visit. Battles use the normal rules; opponents become more tactical along the route. In the Canvas view without 3D graphics the islands are skipped and the story goes from talk to battle.
 
 ## Tiers and THE PATTERN
 
@@ -35,7 +46,7 @@ The eight blades of Mythical tier and above have a special move nobody else has:
 
 ## Look and home screen icon
 
-Both games and the arcade share one look: deep navy with cyan and gold, self-hosted Barlow Condensed headings and Noto Sans text (Noto Serif in the story). Font licenses are in `assets/fonts/`. On an iPad or phone, use **Share → Add to Home Screen** (Safari) or **Install app** (Chrome) to open the arcade full screen from its own icon. It still needs an internet connection.
+Every page shares one look: deep navy with cyan and gold, chunky buttons, cards and counters from one kit (`css/game-ui.css`), a dock at the bottom, self-hosted Barlow Condensed headings and Noto Sans text (Noto Serif for the story's narrator and journal). Logos, icons, islands, cards and platforms are 3D models rendered in code by the scripts in `scripts/`. Font licenses are in `assets/fonts/`. On an iPad or phone, use **Share → Add to Home Screen** (Safari) or **Install app** (Chrome) to open the arcade full screen from its own icon. It still needs an internet connection.
 
 ## Trainer accounts on Vercel
 
@@ -44,7 +55,7 @@ The arcade home page is the starting point for both games: choose **Create train
 (used to sign in) and password (8–128 characters). No email is needed. Existing
 accounts keep their usernames and display names. Each trainer keeps separate
 Beybattle stars, wins, trophies and Wind Road progress, plus Skybound stages,
-medals, flight style and settings. The active trainer appears in each game header;
+medals, best height, gems, Bey and settings. The active trainer appears in each game header;
 the signed-in arcade shows progress in both games. Guest play remains available,
 including on GitHub Pages.
 
@@ -173,7 +184,8 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 - Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.
 - On iPads, and on phones held sideways, Guard sits under the left thumb and Dash and Special under the right. In phone portrait they share one row at the bottom. Settings include sound, music, entrance scenes, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
-- Climber: arrows / A and D, arena touch steering, or left/right touch buttons. Bounce automatically; Space / Burst adds an air jump at full charge. New centered landings add 35 charge; stars add 45. Hold Down / S / Drop to pass through platforms. Pause with P / Escape or the button. Sound and reduced motion are available. The map offers unlocked stage replays and Comet, Nimbus or Volt flight styles.
+- Skybound: arrows / A and D, the two arrow buttons (slide between them without lifting), or hold either side of the sky. Space / Burst adds an air jump at full charge: a Perfect adds 35, a star 45, a bop 30, a wind ring 15. Hold Down / S / Drop to pass through platforms. Pause with P / Escape or the button. Sound and motion switches are in Settings and on the pause card.
+- Wind Road islands: thumb stick or tap to walk and the launch button, or arrows / WASD and Space.
 
 ## Architecture and rendering
 
@@ -187,21 +199,23 @@ Special moves summon the blade's spirit in a short slowed-down cut-in; name bann
 
 `python tests/special_effects_check.py` checks every move type and all eight signature moves in WebGL and Canvas, pause, expiry, simultaneous specials, mobile layouts, reduced motion, performance mode and finishing hits. It runs as a separate browser job in CI, required by the merge gate.
 
-Climber uses classic scripts under `js/climber/`, with fixed 60 Hz timing, interpolated rendering, cached blade art, offscreen culling and capped pixel density. Stage routes are authored, moving-platform travel is bounded, and crumbled platforms return after three seconds. Wind is telegraphed before it affects later stages. Saved progress is stored as earned medal bits, so replays cannot remove achievements. If browser storage is blocked, play continues for the current visit.
+Skybound uses classic scripts under `js/climber/`. `engine.js` is a page-free 60 Hz simulation that reports events; `render.js` draws them over the whole screen between steps, and `sound.js` synthesizes every sound and the quiet tune. The platforms, Beys, gems and Hushlings are pictures rendered from 3D models by `scripts/sky-art.py`, with plain shapes standing in until they load. Stage routes are authored, the Storm Run is made as you climb, moving-platform travel is bounded, and crumbled platforms return after three seconds. Wind is telegraphed before it pushes. Medals are stored as earned bits, so replays cannot remove them. If browser storage is blocked, play continues for the current visit. The climb behind the menus is the real game playing itself.
+
+The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.js` walks, launches and solves them without a page or 3D, and `field-view.js` draws them. Each island is one merged mesh with moving parts on top, 37–85 draw calls in all.
 
 ## Validation
 
-`npm test` runs engine and story-state regressions plus a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
+`npm test` runs engine and story-state regressions, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
 The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.9–59.4%; every other blade falls between 44.2% and 55.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
 
-With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Climber checks all 30 stage/flight-style combinations using actual steering inputs and unchanged physics, 30/60/120 Hz display timing, star-preserving rescues, saved medals/tiers, keyboard/touch burst, mobile layouts and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
+With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 
-`src/beybattle/journey.js` owns the authored chapters and validated save transitions; `journey-ui.js` renders the starter selection, region map, dialogue and journal. `app.js` connects story encounters to the existing battle engine. `python tests/journey_check.py` checks the six-chapter ending, losses/retries, choices, reloads, locked routes, journal, confirmed reset, four responsive layouts, local fonts, and blocked storage with Canvas fallback. Its battle outcomes are forced through the existing inspection surface to test progression; engine/tactics tests cover battle mechanics.
+`src/beybattle/journey.js` owns the authored chapters and validated save transitions; `journey-ui.js` renders the partner choice, sky map, talking scenes, finale and journal. `app.js` connects story encounters to the existing battle engine. `python tests/journey_check.py` checks the six-chapter ending, losses/retries, choices, reloads, locked routes, journal, confirmed reset, four responsive layouts, local fonts, and blocked storage with Canvas fallback. `python tests/field_check.py` explores with two real touches, tap to walk and keys, and checks saved steps, focus loss, reduced motion and performance mode. Battle outcomes are forced through the existing inspection surface to test progression; engine/tactics tests cover battle mechanics.
 
 ## CI and automatic merging
 
-GitHub Actions runs on PRs to `main`, pushes to `main`, and manual dispatch. CI verifies a clean rebuild of the committed bundle, engine/story/auto-merge regressions, the 32-seed balance gate, and six Chromium browser suites (game flow, lessons, touch layouts, special effects, Skybound and Trainer Journey). Browser screenshots and reports are retained as workflow artifacts for 14 days. The **CI passed** job succeeds only when every build and browser job succeeds.
+GitHub Actions runs on PRs to `main`, pushes to `main`, and manual dispatch. CI verifies a clean rebuild of the committed bundle, engine/story/auto-merge regressions, the 32-seed balance gate, and seven Chromium browser suites (game flow, lessons, touch layouts, special effects, Skybound, Trainer Journey and the Wind Road islands). Browser screenshots and reports are retained as workflow artifacts for 14 days. The **CI passed** job succeeds only when every build and browser job succeeds.
 
 After successful PR CI, a separate **Auto-merge after CI** workflow squash-merges open, non-draft PRs from branches in this repository, authored by owners, members or collaborators. It rechecks every job, the current PR head SHA, branch, and GitHub mergeability. Forks, stale runs, failed/skipped jobs and blocked reviews do not merge. The privileged workflow executes its script from `main`, never from the PR branch, and does not download PR artifacts. GitHub’s existing branch rules still apply. This workflow performs the CI-gated merge directly; it does not depend on GitHub’s repository-level auto-merge setting.
 
