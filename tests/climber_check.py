@@ -39,7 +39,7 @@ def play(browser):
  page.click('#climber-paused');page.evaluate("window.dispatchEvent(new Event('blur'))");assert page.evaluate('paused') and page.locator('#pause-dialog').is_visible();page.keyboard.press('Escape');assert not page.evaluate('paused')
  # Stop the clock from here: every step below is taken by hand.
  page.evaluate('window.requestAnimationFrame=()=>0');page.wait_for_timeout(120)
- step='const step=()=>{player.prevFocus=focus;update();for(const e of events.splice(0)){show(e);happen(e);}};'
+ step='const step=()=>{player.prevFocus=focus;update();for(const e of events.splice(0)){show(e);happen(e);}};const sink=()=>{for(let i=0;i<60&&state==="playing";i++){player.bubble=false;player.rocket=0;run.storm=player.y-60;step();}};'
  # A miss is a recoverable event: checkpoint, stars and Burst survive it.
  miss=page.evaluate('()=>{'+step+'''startStage(2);checkpoint=platforms.find(p=>p.type==='checkpoint');collectStars[0].collected=true;starsCollected=1;player.y=focus+900;step();return {rescues:run.rescues,stars:starsCollected,off:Math.abs(player.x-checkpoint.x-checkpoint.w/2),energy:player.energy};}''')
  assert miss['rescues']==1 and miss['stars']==1 and miss['energy']==100 and miss['off']<1,miss
@@ -54,11 +54,11 @@ def play(browser):
  assert page.evaluate("()=>{progress.medals[0]=7;startStage(0);run.rescues=1;starsCollected=0;finishStage();return progress.medals[0]}")==7
  page.wait_for_selector('#result-dialog[open]');page.click('#result-map')
  # Storm Run: a best is kept, a worse run never lowers it, a friend is named, Run again starts at once.
- storm=page.evaluate('()=>{'+step+"startStorm(5);for(let i=0;i<1500;i++){autopilot();step();}player.bubble=false;run.storm=player.y-60;step();return {state,metres:height(),best:progress.best};}")
+ storm=page.evaluate('()=>{'+step+"startStorm(5);for(let i=0;i<1500;i++){autopilot();step();}sink();return {state,metres:height(),best:progress.best};}")
  assert storm['state']=='over' and storm['best']==storm['metres']>50,storm
  page.wait_for_selector('#result-dialog[open]');assert page.locator('#result-title').inner_text().upper()==f"{storm['metres']} M" and page.locator('.new-best').count()==0   # nothing to beat the first time
  page.screenshot(path=str(OUT/'storm-result.png'));page.click('#next-button');assert page.evaluate("state==='playing'&&mode==='storm'&&!run.gems")
- page.evaluate('()=>{'+step+'for(let i=0;i<300;i++){autopilot();step();}player.bubble=false;run.storm=player.y-60;step();}');assert page.evaluate("state==='over'") and page.evaluate('progress.best')==storm['best'];page.wait_for_selector('#result-dialog[open]');page.click('#result-map');assert page.locator('#storm-view').is_visible()
+ page.evaluate('()=>{'+step+'for(let i=0;i<300;i++){autopilot();step();}sink();}');assert page.evaluate("state==='over'") and page.evaluate('progress.best')==storm['best'];page.wait_for_selector('#result-dialog[open]');page.click('#result-map');assert page.locator('#storm-view').is_visible()
  page.evaluate("()=>{progress.medals.fill(1);progress.gems=700;saveProgress();}");page.reload();ready(page)
  assert page.locator('[data-stage]:not([disabled])').count()==10 and page.locator('#rank-name').text_content()=='God' and page.locator('#storm-best').text_content()==f"{storm['best']} m"
  page.click('.dock-tab[data-tab=blades]');page.click('[data-trail="petal"]');assert page.evaluate("JSON.parse(localStorage.getItem('climberSkybound')).trail")=='petal'

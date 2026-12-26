@@ -16,7 +16,8 @@ Guest imports select individual saves and never automatically replace a trainer.
 New trainers start with THE PATTERN; `picked` marks a blade the player chose, so older
 saves keep theirs.
 
-`save-data.js` validates League, story and Skybound slots on client and server.
+`save-data.js` validates League, story and Skybound slots on client and server, and
+drops any field it does not know. Skybound saves without `best` are from before Storm Run.
 Changing the allowed slots also needs the SQL constraint migration, applied
 before production deployment. Preserve session/expected-user/revision checks.
 Never put credentials in browser assets. Build and commit both generated bundles;

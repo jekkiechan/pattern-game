@@ -1,9 +1,9 @@
 """Renders the arcade's front-page art from the games themselves.
 
 Serve the repository, then:  python scripts/arcade-art.py [part ...]
-Parts: pattern top spirit stadium lobby moments sky icons (default: all). Output: assets/arcade/.
+Parts: pattern spirit stadium lobby sky icons (default: all). Output: assets/arcade/.
 Needs the tests' Playwright (GAME_URL and CHROMIUM_PATH work as in the browser suites).
-Run it again whenever THE PATTERN's model, his spirit or the stadium changes.
+Run it again whenever THE PATTERN's model, his spirit, the stadium or Skybound's islands change.
 """
 import base64, os, shutil, sys
 from pathlib import Path
@@ -59,76 +59,14 @@ LOBBY='''()=>{const {art}=window,{d}=art;d.fighters.forEach(f=>{f.root.visible=f
  for(let i=0;i<8;i++)d.stadium.update(.1,{time:3,radius:d.match.radius,playing:true,motion:true,excitement:1});
  art.size(1900,1500);art.cam([0,3.3,10.4],[0,4.15,0],62);art.grade((d.stadium.exposure??1)*1.5,.85);d.draw(d.world);const c=art.canvas(1800,1421),g=c.getContext('2d');g.filter='blur(2.4px) saturate(1.15)';g.drawImage(d.canvas,-6,-6,1812,1433);
  d.fighters.forEach(f=>f.root.visible=true);return [['../ui/lobby.webp',c.toDataURL('image/webp',.62)]];}'''
-# Three real moments of a duel, for the "how to play" strip. Time is stepped by hand, so every run looks the same.
-SEED='''let artSeed=20;Math.random=()=>{artSeed=(artSeed*16807)%%2147483647;return artSeed/2147483647;};
-localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true}));'''%HERO
-SHOT='''([name,mode])=>{const d=__bey.display,[a,b]=d.fighters.map(f=>f.root.position),c=d.camera,w=640,h=427;d.render(0,1,0);d.renderer.setPixelRatio(1);d.renderer.setSize(w,h,false);d.post.resize(w,h);
- let look,from,fov=40;const mid=a.clone().add(b).multiplyScalar(.5),dir=b.clone().sub(a).setY(0).normalize();
- if(mode==='launch'){look=a.clone();look.y+=.35;from=look.clone();from.x+=1.5;from.y-=.2;from.z+=3.6;fov=46;}
- if(mode==='clash'){look=mid;look.y+=.25;from=mid.clone();from.x+=.6;from.y+=1.5;from.z+=3.3;fov=46;}
- if(mode==='special'){look=a.clone();look.y+=2.35;from=a.clone().addScaledVector(dir,6.6);from.y+=1.7;from.x-=dir.z*-1.4;from.z+=1.6;fov=52;}
- c.clearViewOffset();c.aspect=w/h;c.fov=fov;c.position.copy(from);c.up.set(0,1,0);c.lookAt(look);c.updateProjectionMatrix();d.post.aberration=d.post.zoom=0;d.draw(d.world);
- const out=Object.assign(document.createElement('canvas'),{width:w,height:h});out.getContext('2d').drawImage(d.canvas,0,0);d.resize();return [[name,out.toDataURL('image/webp',.5)]];}'''
-def moments(browser):
- page=browser.new_page(viewport={'width':960,'height':640});page.on('pageerror',lambda e:print('Page error:',e));page.add_init_script(SEED);page.clock.install(time=1000000);page.clock.pause_at(1001000)
- def run(ms):
-  while ms>0:page.clock.fast_forward(min(40,ms));ms-=40
- page.goto(BASE+'/beybattle.html?quality=2');page.wait_for_function('window.__bey');page.evaluate("__bey.setup('duel')")
- page.evaluate("()=>{const n=document.getElementById('change-rival');for(let i=0;i<4000&&document.getElementById('rival-name').textContent!==__bey.roster[30].name;i++)n.click();}")
- page.click('#start-match',force=True);run(600);save(page.evaluate(SHOT,['play-launch.webp','launch']))
- page.click('#auto-launch',force=True);page.evaluate("()=>{const d=__bey.display,event=d.event.bind(d);window.bigHit=false;d.event=e=>{if(e.type==='clash'&&e.power>9)window.bigHit=true;return event(e);};}")
- for _ in range(200):
-  run(40)
-  if page.evaluate('bigHit'):break
- run(80);save(page.evaluate(SHOT,['play-clash.webp','clash']))
- page.evaluate("()=>{const [a,b]=__bey.match.blades;b.decision=100;b.warning=0;a.energy=100;a.spin=70;}");page.keyboard.press('Space');run(1480);save(page.evaluate(SHOT,['play-special.webp','special']));page.close()
-
-# Skybound: painted skies behind platforms, stars and blades drawn by the game's own code.
-SKY='''()=>{
- startStage(0);state='title';progress.reduced=true;
- const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),TAU=Math.PI*2;
- let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
- const file=(name,c,q=.72,steps=0)=>{if(steps){const g=c.getContext('2d'),image=g.getImageData(0,0,c.width,c.height),p=image.data;for(let i=3;i<p.length;i+=4){const a=Math.round(p[i]/255*steps);p[i]=a*255/steps;if(!a)p[i-1]=p[i-2]=p[i-3]=0;}g.putImageData(image,0,0);}return [name,c.toDataURL('image/webp',q)];};
- // Borrow the game's drawing functions for one picture at `k` times their size.
- const game=(w,h,k,draw,lit=false)=>{const c=canvas(w*k,h*k),g=c.getContext('2d'),before=ctx;g.scale(k,k);ctx=g;camera=0;draw(g);ctx=before;if(!lit)return c;const day=canvas(c.width,c.height),d=day.getContext('2d');d.filter='brightness(1.22) saturate(1.45)';d.drawImage(c,0,0);return day;};
- const platform=(type,w=112)=>game(w+16,56,3,g=>{for(let i=0;i<3;i++)drawPlatform({type,x:8,y:8,w});},true);
- function cloud(g,x,y,w,top,low,puff=.34){
-  const n=Math.max(5,Math.round(w/70)),shape=new Path2D();shape.rect(x+w*.04,y-2,w*.92,w*.06);
-  for(let i=0;i<=n;i++){const t=i/n,r=w*puff*(.32+.68*Math.sin(Math.PI*(t*.86+.07)))*(.55+rnd()*.35)*.5;shape.moveTo(x+t*w+r,y);shape.arc(x+t*w,y-r*.25,r,0,TAU);}
-  const fill=g.createLinearGradient(0,y-w*puff*.55,0,y+w*.09);fill.addColorStop(0,top);fill.addColorStop(.62,low);fill.addColorStop(1,low.slice(0,7)+'00');
-  g.fillStyle=fill;g.fill(shape);
- }
- // stops: sky colours from the zenith down; sun: [x,y,size,colour]; banks: far to near cloud colours.
- function sky(w,h,{stops,sun,banks,rays=0,stars=0,isles='#ffffff'},horizon=.66){
-  const c=canvas(w,h),g=c.getContext('2d'),fill=g.createLinearGradient(0,0,0,h*.92);stops.forEach((s,i)=>fill.addColorStop(i/(stops.length-1),s));g.fillStyle=fill;g.fillRect(0,0,w,h);
-  const [sx,sy,size,color]=[sun[0]*w,sun[1]*h,sun[2]*w,sun[3]];
-  for(let i=0;i<stars;i++){g.globalAlpha=.25+rnd()*.7;g.fillStyle='#fff';g.beginPath();g.arc(rnd()*w,rnd()*h*.6,.6+rnd()*w/520,0,TAU);g.fill();}g.globalAlpha=1;
-  for(let i=0;i<rays;i++){const a=i/rays*TAU+.1,b=TAU/rays*(.2+rnd()*.3),beam=g.createRadialGradient(sx,sy,size*.6,sx,sy,w*.95);beam.addColorStop(0,color+'55');beam.addColorStop(1,color+'00');g.fillStyle=beam;g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+Math.cos(a-b)*w*1.4,sy+Math.sin(a-b)*w*1.4);g.lineTo(sx+Math.cos(a+b)*w*1.4,sy+Math.sin(a+b)*w*1.4);g.fill();}
-  const halo=g.createRadialGradient(sx,sy,size*.4,sx,sy,size*4.6);halo.addColorStop(0,color+'f0');halo.addColorStop(.25,color+'70');halo.addColorStop(1,color+'00');g.fillStyle=halo;g.fillRect(0,0,w,h);
-  g.fillStyle='#fffdf2';g.beginPath();g.arc(sx,sy,size,0,TAU);g.fill();
-  // Far floating islands share the silhouette of the platforms you land on.
-  for(const [x,y,s] of [[.13,.3,.12],[.86,.22,.09],[.36,.5,.055],[.93,.47,.05]]){const X=x*w,Y=y*h,S=s*w;g.globalAlpha=.5;g.fillStyle=isles;g.beginPath();g.moveTo(X-S/2,Y);g.quadraticCurveTo(X-S*.2,Y-S*.13,X,Y-S*.09);g.quadraticCurveTo(X+S*.25,Y-S*.2,X+S/2,Y);g.lineTo(X+S*.24,Y+S*.26);g.lineTo(X-S*.04,Y+S*.42);g.lineTo(X-S*.28,Y+S*.2);g.closePath();g.fill();}g.globalAlpha=1;
-  banks.forEach(([top,low],i)=>{const k=i/(banks.length-1||1),y=h*(horizon+k*(1.04-horizon)),W=w*(.34+k*.36);for(let x=-W*.4-rnd()*W*.3;x<w;x+=W*(.5+rnd()*.22))cloud(g,x,y+(rnd()-.5)*h*.05,W*(.8+rnd()*.5),top,low);
-   const base=g.createLinearGradient(0,y,0,y+h*.2);base.addColorStop(0,low.slice(0,7)+'00');base.addColorStop(1,low);g.fillStyle=base;g.fillRect(0,y,w,h-y);});
-  return c;
- }
- const WORLD_ART=[
-  {stops:['#0b4f8f','#1e93c9','#6fe0d8','#d9fff0'],sun:[.7,.42,.045,'#eafff2'],banks:[['#ffffff','#bff3ea'],['#ffffff','#8fdcd6'],['#f4fffb','#58b9c4']],rays:14,isles:'#0f6f94'},
-  {stops:['#1d4fd0','#4a9cff','#a6dcff','#ffffff'],sun:[.3,.3,.05,'#ffffff'],banks:[['#ffffff','#d3ecff'],['#ffffff','#a3d2ff'],['#ffffff','#7cb6f5']],rays:16,isles:'#3a78da'},
-  {stops:['#3b0f3f','#a5223f','#ff6a2e','#ffcf5c'],sun:[.6,.5,.08,'#ffe08a'],banks:[['#ffb35e','#d9473a'],['#ff8a4a','#8f2338'],['#d94a3c','#4a1030']],rays:12,isles:'#5c1531'},
-  {stops:['#120b3a','#3a1f8f','#8d4be0','#5ff0d0'],sun:[.72,.3,.035,'#d9c4ff'],banks:[['#c7a4ff','#6b3fc4'],['#a07bff','#41248f'],['#6c4bd6','#24135c']],rays:9,stars:90,isles:'#2a1566'},
-  {stops:['#050716','#101c4d','#3a3f94','#ffd77a'],sun:[.5,.36,.05,'#ffe9a8'],banks:[['#ffe7ad','#8c7fc0'],['#c3b4ee','#4b478f'],['#8078c4','#1f2154']],rays:18,stars:160,isles:'#181f55'}
- ];
- const files=WORLD_ART.map((art,i)=>file(`world-${i+1}.webp`,sky(440,330,art,.7),.62));
- seed=11;files.push(file('sky-dawn.webp',sky(1240,1000,{stops:['#2a2f8a','#7d4fc4','#ff7fa8','#ffb877','#ffe9a6'],sun:[.6,.5,.07,'#fff0b8'],banks:[['#fff3dc','#ffb3a0'],['#ffe3d2','#ff93a4'],['#ffd3d8','#c86bb0'],['#f7b8dc','#7446a4']],rays:18,stars:36,isles:'#a04f9e'},.62),.66));
- const near=canvas(1240,330),g=near.getContext('2d');seed=5;for(const [x,y,w,a,b] of [[-120,210,640,'#ffffff','#f7a9c8'],[430,240,560,'#fff4ee','#f39ac0'],[800,190,620,'#ffffff','#f7a9c8'],[180,300,700,'#ffe9f0','#c678c0'],[760,310,700,'#ffe9f0','#c678c0']])cloud(g,x,y,w,a,b,.36);
- files.push(file('sky-clouds.webp',near,.6));
- for(const type of ['normal','moving','fragile','boost','checkpoint'])files.push(file(`platform-${type}.webp`,type==='checkpoint'?game(128,96,3,()=>{checkpoint=null;const p={type,x:8,y:44,w:112};checkpoint=p;for(let i=0;i<3;i++)drawPlatform(p);},true):platform(type),.8));
- // The portal's label would be unreadable at poster size.
- const label=textAt;textAt=()=>{};files.push(file('portal.webp',game(144,150,3,()=>{for(let i=0;i<2;i++)drawPlatform({type:'finish',x:16,y:104,w:112});}),.6,12),file('star.webp',game(28,28,5,()=>drawStar({x:14,y:14})),.8));textAt=label;
- // The in-game glow is wider than the picture; fade it before it meets the edge.
- for(const {id} of BLADES){progress.blade=id;files.push(file(`blade-${id}.webp`,game(110,110,2.6,g=>{drawBeybladeArt(55,55,48,0,true);const m=g.createRadialGradient(55,55,49,55,55,54);m.addColorStop(0,'#000');m.addColorStop(1,'#0000');g.globalCompositeOperation='destination-in';g.fillStyle=m;g.fillRect(0,0,110,110);}),.7,12));}
- return files;}'''
+# Skybound's card: layers drawn by the game's own code, so they can move over each other.
+SKY='''async()=>{
+ window.requestAnimationFrame=()=>0;startStage(0);state='title';progress.reduced=true;const isle=picture('assets/road/1.webp');await Promise.all([worldSheet(0),things(),isle].map(p=>p.decode()));
+ // Borrow the game's drawing for one picture at `k` times its size.
+ const game=(name,w,h,k,draw,q=.8)=>{const c=sheet(w*k,h*k),g=c.getContext('2d'),before=ctx;g.scale(k,k);ctx=g;Object.assign(view,{W2:w,H:h,left:0});camera=0;draw(g);ctx=before;return [name,c.toDataURL('image/webp',q)];};
+ const land=(name,type,look=0)=>game(name,128,120.5,2.65,()=>drawPlatform({type,look,world:0,x:14,y:59.5,w:100,hit:0,phase:0,i:0,charged:true}),.82);
+ return [game('sky-day.webp',620,500,2,()=>{camera=-260;drawSky(0);},.7),land('sky-land-1.webp','normal'),land('sky-land-2.webp','boost'),land('sky-land-3.webp','moving'),land('sky-gate.webp','finish'),
+  game('sky-hush.webp',64,64,2,()=>cell(0,256,128,128,32,32,64,64)),game('sky-front.webp',620,170,2,()=>{for(const [i,x,y,s] of [[0,60,110,330],[1,330,125,300],[2,560,105,340],[1,180,150,320],[0,470,155,330]]){const c=cloud(1,i);ctx.drawImage(c,x-s/2,y-s*.3,s,s*c.height/c.width);}},.72)];}'''
 # Home-screen icons: the blade from above, inside the safe circle for the maskable one.
 ICONS='''()=>{const {art}=window;art.studio(31);art.size(1200,1200);art.cam([0,6,1.1],[0,.1,0],32);art.grade(.92,.4);const top=art.blur([()=>art.pose(.52,.12)]),box=art.bounds(top);
  return [['icon-192.png',192,.94],['icon-512.png',512,.94],['icon-maskable-512.png',512,.74],['apple-touch-icon.png',180,.86]].map(([name,size,fit])=>{const c=art.canvas(size,size),g=c.getContext('2d'),m=size/2,glow=g.createRadialGradient(m,m,0,m,m,size*.72);
@@ -137,8 +75,6 @@ ICONS='''()=>{const {art}=window;art.studio(31);art.size(1200,1200);art.cam([0,6
   const w=size*fit,blade=art.crop(top,box,Math.round(w));g.drawImage(blade,(size-blade.width)/2,(size-blade.height)/2);
   // Fewer colour steps: a third of the PNG size, no visible change.
   const image=g.getImageData(0,0,size,size),p=image.data;for(let i=0;i<p.length;i++)if(i%4<3)p[i]=Math.round(p[i]/8.5)*8.5;g.putImageData(image,0,0);return [name,c.toDataURL('image/png')];});}'''
-# THE PATTERN from above, for the little blade that hops through Skybound's card.
-TOP='''()=>{const {art}=window;art.studio(31);art.size(900,900);art.cam([0,6,1.1],[0,.1,0],32);art.grade(.92,.4);const top=art.blur([()=>art.pose(.52,.12)]);return [art.file('blade-pattern.webp',art.crop(top,art.bounds(top),286),.8)];}'''
 def save(files):
  for name,url in files:
   data=base64.b64decode(url.split(',')[1]);(OUT/name).write_bytes(data);print(f'{name}: {len(data)/1024:.0f} KB',flush=True)
@@ -148,19 +84,17 @@ def beybattle(browser):
 def duel(page):
  page.evaluate("__bey.setup('duel')");page.click('#start-match',force=True);page.wait_for_function('__bey.match');page.wait_for_timeout(500);page.evaluate(KIT)
 if __name__=='__main__':
- OUT.mkdir(parents=True,exist_ok=True);want=sys.argv[1:] or ['pattern','top','spirit','stadium','lobby','moments','sky','icons']
+ OUT.mkdir(parents=True,exist_ok=True);want=sys.argv[1:] or ['pattern','spirit','stadium','lobby','sky','icons']
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader'])
-  if {'pattern','top','spirit','icons'}&set(want):
+  if {'pattern','spirit','icons'}&set(want):
    page=beybattle(browser);page.evaluate(KIT)
    if 'pattern' in want:save(page.evaluate(PATTERN))
-   if 'top' in want:save(page.evaluate(TOP))
    if 'spirit' in want:save(page.evaluate(SPIRIT))
    if 'icons' in want:save(page.evaluate(ICONS))
    page.close()
   for part,shot in (('stadium',STADIUM),('lobby',LOBBY)):
    if part in want:page=beybattle(browser);duel(page);save(page.evaluate(shot));page.close()
-  if 'moments' in want:moments(browser)
   if 'sky' in want:
    page=browser.new_page();page.on('pageerror',lambda e:print('Page error:',e));page.goto(BASE+'/beyblade-climber.html');page.wait_for_function('window.patternClimberReady');save(page.evaluate(SKY));page.close()
   browser.close()

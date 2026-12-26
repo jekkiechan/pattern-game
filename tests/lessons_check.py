@@ -1,6 +1,12 @@
-"""UI regression for the lessons, guided practice and the picture guide; serve repository on port 8000."""
+"""UI regression for the lessons, guided practice and the picture guide; serve repository on port 8000.
+Pass "moves" (clips and practice) or "screens" (every size, picture guide) to run one half; without either, both run side by side.
+"""
+import subprocess, sys
 from browser_common import *
-def body(browser):
+PART=sys.argv[1] if len(sys.argv)>1 else ''
+if not PART:
+ runs=[subprocess.Popen([sys.executable,__file__,part]) for part in ('moves','screens')];sys.exit(max(run.wait() for run in runs))
+def moves(browser):
  page=browser.new_page(viewport={'width':1440,'height':1000});observe(page);load(page)
  print('Visual learning',flush=True)
  page.click('#learn-button')
@@ -61,6 +67,8 @@ def body(browser):
  page.click('#result-screen .back-home');page.goto(BASE+'/beybattle.html#try-steer');page.wait_for_function("window.__bey&&__bey.screen==='battle'");assert coached(page)==['steer','flick']
  page.click('#coach-again');page.click('#coach-skip');page.wait_for_function("document.getElementById('battle-screen').dataset.move==='flick'");page.click('#leave-practice');screen(page,'home')
  page.close()
+ return ['gameplay clips/navigation/pause/replay','blocked autoplay and missing clips','guided practice of every move','still pictures for reduced motion/performance'],{}
+def screens(browser):
  print('Lessons and coach on every size',flush=True)
  phone=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
  mobile=phone.new_page();observe(mobile);load(mobile)
@@ -93,7 +101,7 @@ def body(browser):
  for w,h in [(320,568),(390,844),(844,390),(820,1180),(1180,820),(1440,900)]:
   guide=browser.new_context(viewport={'width':w,'height':h},is_mobile=w<1400,has_touch=w<1400).new_page();observe(guide);guide.goto(BASE+'/how-to-play.html');guide.wait_for_selector('html[data-guide=ready]')
   assert guide.evaluate('document.documentElement.scrollWidth<=innerWidth'),('guide overflow',w)
-  assert guide.locator('[data-lesson]').count()==13 and guide.locator('.rules details').evaluate_all('(all)=>all.length>=14&&all.every(d=>!d.open)')
+  assert guide.locator('[data-lesson]').count()==15 and guide.locator('.rules details').evaluate_all('(all)=>all.length>=14&&all.every(d=>!d.open)')
   height=guide.evaluate('document.documentElement.scrollHeight');most=1 if w<700 else 2
   for y in range(0,height,int(h*.8)):
    guide.evaluate('y=>scrollTo(0,y)',y);guide.wait_for_timeout(120);assert guide.locator('video').count()<=most
@@ -106,5 +114,5 @@ def body(browser):
    assert guide.locator('a.move-try').count()==8 and guide.locator('#counter a.move-try').get_attribute('href')=='beybattle.html#try-counter'
   guide.context.close()
  # Pages left open keep drawing in 3D and starve the next ones, so finish with them first.
- return ['gameplay clips/navigation/pause/replay/swipe','blocked autoplay and missing clips','guided practice of every move','still pictures for reduced motion/performance','lessons and coach at 13 screen sizes','picture guide'],{}
-run('tests/lessons_check.py',body)
+ return ['lessons, swipe and coach at 13 screen sizes','picture guide'],{}
+run('tests/lessons_check.py '+PART,{'moves':moves,'screens':screens}[PART])

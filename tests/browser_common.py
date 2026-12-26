@@ -69,4 +69,4 @@ def run(suite,body):
   assert not errors,errors
   assert not bad,bad
   report={'suite':suite,**extra,'javascriptErrors':errors,'failedResources':bad,'checks':checks}
-  (OUT/'report.json').write_text(json.dumps(report,indent=2));print(json.dumps(report));browser.close()
+  (OUT/f"report{suite.partition(' ')[2] and '-'+suite.partition(' ')[2]}.json").write_text(json.dumps(report,indent=2));print(json.dumps(report));browser.close()

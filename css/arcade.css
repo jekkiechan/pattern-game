@@ -25,8 +25,8 @@
 .games-heading { justify-self:center; position:relative; z-index:2; padding:2px 10px 4px; font-size:26px; outline:0; } .games-heading:focus-visible { outline:3px solid #fff; border-radius:8px; }
 .games { grid-row:2; display:grid; gap:34px 18px; grid-template-rows:minmax(168px,1.25fr) minmax(136px,1fr) minmax(136px,1fr); padding-top:26px; min-height:0; }
 .game { --a:#ffb52e; --b:#8a3f06; position:relative; isolation:isolate; display:block; min-width:0; min-height:0; container-type:size; border-radius:26px; background:var(--b); box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--a),0 0 0 10px var(--ink),0 9px 0 10px var(--ink),0 22px 34px #0009; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
-.road { --a:#59e0a0; --b:#0c5a57; } .climb { --a:#c08bff; --b:#4a1a7c; }
-.scene, .game .pop { position:absolute; left:0; right:0; bottom:0; overflow:hidden; pointer-events:none; } .scene { z-index:-3; top:0; border-radius:26px; } .game .pop { z-index:-2; top:-30px; border-radius:0 0 26px 26px; }
+.road { --a:#59e0a0; --b:#0c5a57; } .climb { --a:#8fe4ff; --b:#1450b8; }
+.scene, .game .pop { position:absolute; left:0; right:0; bottom:0; overflow:hidden; pointer-events:none; } .scene { z-index:-3; top:0; border-radius:26px; } .game .pop { z-index:-2; top:-30px; border-radius:0 0 26px 26px; } .battle .pop { -webkit-mask:linear-gradient(transparent,#000 34px); mask:linear-gradient(transparent,#000 34px); }
 .scene::after { content:''; position:absolute; inset:0; border-radius:26px; box-shadow:inset 0 4px 0 #ffffffb0,inset 0 0 0 3px #ffffff3d; }
 .scene > *, .game .pop > * { position:absolute; } .scene img, .game .pop img { display:block; -webkit-user-drag:none; }
 .arena, .dawn, .land-view { inset:-2%; width:104%; height:104%; max-width:none; object-fit:cover; }
@@ -48,9 +48,9 @@
 /* The heroes stand to the right of the logo, so no face is ever behind a word. */
 .cast img { width:auto; height:150%; top:2%; } .cast img:nth-child(1), .cast img:nth-child(2) { display:none; } .cast img:nth-child(3) { right:1%; top:0; height:158%; animation:g-bob 4.2s ease-in-out infinite; }
 
-.land { width:26%; height:auto; margin:-3% 0 0 -13%; filter:drop-shadow(0 10px 10px #5a1c6a55); } .l1 { left:25%; top:62%; } .l2 { left:57%; top:50%; } .l3 { left:82%; top:35%; animation:drift 3.4s infinite alternate ease-in-out; }
-.gate { width:24%; height:auto; left:32%; top:6%; } .star { width:9%; height:auto; margin:-4.5% 0 0 -4.5%; animation:twinkle 1.6s infinite alternate ease-in-out; } .s1 { left:41%; top:40%; } .s2 { left:71%; top:24%; animation-delay:-.5s; } .s3 { left:60%; top:12%; animation-delay:-1s; }
-.hop, .leap { position:absolute; inset:0; } .hop { animation:hop-x 5s infinite linear; } .leap { animation:hop-y 5s infinite; } .leap img { position:absolute; width:18%; height:auto; left:-9%; top:-9%; }
+.land { width:31%; height:auto; margin:-14.4% 0 0 -15.5%; filter:drop-shadow(0 10px 10px #0b2a6a40); } .l1 { left:25%; top:62%; } .l2 { left:57%; top:50%; } .l3 { left:82%; top:35%; animation:drift 3.4s infinite alternate ease-in-out; }
+.gate { width:36%; margin:-16.7% 0 0 -18%; left:43%; top:27%; } .hush { width:12%; height:auto; left:70%; top:60%; animation:g-bob 2.6s infinite ease-in-out; } .star { width:9%; height:auto; margin:-4.5% 0 0 -4.5%; animation:twinkle 1.6s infinite alternate ease-in-out; } .s1 { left:41%; top:44%; } .s2 { left:71%; top:20%; animation-delay:-.5s; }
+.hop, .leap { position:absolute; inset:0; } .hop { animation:hop-x 5s infinite linear; } .leap { animation:hop-y 5s infinite; } .leap img { position:absolute; width:19%; height:auto; left:-9.5%; top:-9%; }
 .clouds { left:-8%; bottom:-5%; width:116%; max-width:none; height:auto; min-height:34%; object-fit:cover; animation:cloud-drift 14s infinite alternate ease-in-out; }
 /* Wrappers are as big as the scene, so percentages are points on the picture. */
 @keyframes hop-x { 0% { transform:translateX(25%); } 24% { transform:translateX(57%); } 46% { transform:translateX(82%); } 72%,80% { transform:translateX(43%); } 80.01%,100% { transform:translateX(25%); } }
@@ -89,7 +89,7 @@
  .battle .rungs { display:flex; align-items:flex-end; gap:5px; height:50px; max-width:330px; margin-bottom:8px; } .rungs i { flex:1; height:var(--h); display:flex; flex-direction:column-reverse; gap:2px; } .rungs s { flex:1; border-radius:3px; background:#ffffff38; background:color-mix(in srgb,var(--c) 40%,#0a1433); box-shadow:0 0 0 1.5px var(--ink); } .rungs s.on { background:var(--c); } .rungs i.next s { background:#fff; } .rungs i.next s.on { background:var(--c); } .rungs i.last s { background:var(--tier-god); }
  .road .game-copy, .climb .game-copy { grid-template-columns:1fr; justify-items:center; text-align:center; grid-template-rows:1fr auto auto auto; } .road .play, .climb .play { grid-row:4; grid-column:1; width:min(100%,280px); }
  .cast img { width:max(62%,54cqb); max-width:none; height:auto; } .cast img:nth-child(1), .cast img:nth-child(2) { display:block; } .cast img:nth-child(1) { right:-12%; top:17%; } .cast img:nth-child(2) { left:-14%; top:15%; } .cast img:nth-child(3) { width:max(66%,54cqb); height:auto; right:auto; left:50%; top:7%; margin-left:calc(max(66%,54cqb)*-.5); }
- .hero-blade { left:70%; top:56%; } .spirit { left:44%; top:44%; } .land { width:32%; margin-left:-16%; } .gate { width:32%; left:27%; } .star { width:12%; } .leap img { width:22%; left:-11%; }
+ .hero-blade { left:70%; top:56%; } .spirit { left:44%; top:44%; } .land { width:36%; margin:-16.7% 0 0 -18%; } .gate { width:42%; margin:-19.5% 0 0 -21%; } .star { width:12%; } .leap img { width:22%; left:-11%; }
  .trainer-badge { width:76px; height:76px; } #welcome-heading { font-size:34px; } #welcome-copy { font-size:16px; } .arcade-welcome .g-btn { min-height:58px; font-size:26px; padding:4px 24px 13px; }
 }
 /* --- held sideways, and computers: three worlds side by side -------------- */
