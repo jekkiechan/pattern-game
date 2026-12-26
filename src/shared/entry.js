@@ -1,5 +1,10 @@
 import {createTrainerAccounts,createTrainerPreview} from './accounts.js';
 
+// Offline play (sw.js). Local servers skip it so edits and browser tests see fresh files;
+// add ?offline to the address to try it there.
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.search==='?offline'))
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 // One shared instance per page, loaded before either game's startup code.
 if(document.getElementById('welcome-heading'))window.patternAccountsPreview=createTrainerPreview();
 window.patternAccountsReady=createTrainerAccounts().then(accounts=>{
