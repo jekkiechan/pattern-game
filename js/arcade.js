@@ -23,10 +23,10 @@
   const league=accounts.read('beybattleLeague',null),story=accounts.read('patternTrainerJourney',null),sky=accounts.read('climberSkybound',null);
   const stars=Array.from({length:9},(_,i)=>Math.min(3,league?.league?.medals?.[i]||0)),medals=Array.from({length:10},(_,i)=>bits(sky?.medals?.[i]||0));
   const beaten=stars.filter(Boolean).length,cleared=medals.filter(Boolean).length,seals=story?.completed||0,met=story?.starter!==null&&story?.starter!==undefined;
-  const battled=!!(league?.wins||beaten||met),climbed=cleared>0,played=battled||climbed;
+  const battled=!!(league?.wins||beaten||met),climbed=cleared>0||sky?.best>0,played=battled||climbed;
   $('battle-progress').innerHTML=rungs(stars,i=>TIERS[i][1])+`<span class="goal">${!battled?'9 rivals. <b>1 final boss.</b>':beaten===9?'<b>League champion!</b> '+add(stars)+' / 27 stars':`Next: <b>${TIERS[beaten][0]} tier</b>`}</span>`;
   $('road-progress').innerHTML=`<span class="goal">${!met?'The wind has stopped. <b>Find out why.</b>':seals>5?'<b>The wind is free!</b>':`<b>Chapter ${seals+1}</b> · ${PLACES[seals]}`}</span>`;
-  $('sky-progress').innerHTML=rungs(medals,i=>WORLDS[i>>1])+`<span class="goal">${climbed?`<b>${add(medals)} / 30 medals</b> · ${CLIMB_RANKS[cleared>>1]}`:'10 stages. <b>1 huge sky.</b>'}</span>`;
+  $('sky-progress').innerHTML=rungs(medals,i=>WORLDS[i>>1])+`<span class="goal">${climbed?`<b>${add(medals)} / 30 medals</b> · ${sky.best?`best ${sky.best} m`:CLIMB_RANKS[cleared>>1]}`:'10 stages. <b>1 huge sky.</b>'}</span>`;
   $('battle-play').textContent=battled&&(league?.wins||beaten)?'Continue':'Play';$('road-play').textContent=met?'Continue':'Play';$('sky-play').textContent=climbed?'Continue':'Play';
   $('games-heading').textContent=played?'Keep going!':'Pick a game';
   const stats=$('trainer-stats');stats.hidden=!played;

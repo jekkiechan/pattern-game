@@ -39,4 +39,7 @@ const saved=validateProgress('beybattleLeague',{music:false,intro:false,motion:f
 assert.deepEqual([saved.music,saved.intro,saved.motion],[false,false,false],'music and entrance settings survive account saves');
 assert.deepEqual([older.music,older.intro,older.sound],[true,true,false],'older saves start with music and entrances on');
 assert.deepEqual([older.player,older.picked],[31,false],'new trainers start with THE PATTERN');
+const sky=validateProgress('climberSkybound',{medals:[7,9],blade:'volt',sound:false}),storm=validateProgress('climberSkybound',{best:212.5,gems:40,trail:'petal',sound:false,blade:'x'});
+assert.deepEqual([sky.medals.slice(0,3),sky.blade,sky.sound,sky.best,sky.trail],[[7,7,0],'volt',true,0,'spark'],'a sky save from before Storm Run keeps its medals and Bey');
+assert.deepEqual([storm.best,storm.gems,storm.trail,storm.sound,storm.blade],[0,40,'petal',false,'pattern'],'a new sky save keeps what was chosen');
 const chosen=validateProgress('beybattleLeague',{player:4,picked:true});assert.deepEqual([chosen.player,chosen.picked],[4,true],'a chosen blade survives');

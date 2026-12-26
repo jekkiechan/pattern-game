@@ -2,13 +2,16 @@ import {readLeague} from '../beybattle/progression.js';
 import {readJourney} from '../beybattle/journey.js';
 
 export const SLOTS=['beybattleLeague','patternTrainerJourney','climberSkybound'];
+const whole=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,100000000):0;
 export function validateProgress(slot,value){
  if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Invalid progress');
  if(slot==='patternTrainerJourney')return readJourney(value);
  if(slot==='climberSkybound')return {
   version:1,medals:Array.from({length:10},(_,i)=>Math.max(0,Math.min(7,Number(value.medals?.[i])|0))),
-  blade:['comet','nimbus','volt'].includes(value.blade)?value.blade:'comet',
-  sound:value.sound===true,reduced:value.reduced===true
+  blade:['pattern','comet','nimbus','volt'].includes(value.blade)?value.blade:'pattern',
+  best:whole(value.best),gems:whole(value.gems),trail:['spark','breeze','petal','frost','ember','rainbow','crown'].includes(value.trail)?value.trail:'spark',
+  // Saves from before Storm Run (no `best`) had sound off because nobody had chosen, so it starts on for them too.
+  sound:value.best===undefined||value.sound!==false,reduced:value.reduced===true
  };
  if(slot!=='beybattleLeague')throw new Error('Unknown save');
  const count=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,100000000):0;

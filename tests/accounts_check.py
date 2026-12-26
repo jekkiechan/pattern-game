@@ -75,16 +75,16 @@ with sync_playwright() as p:
  league_win(page);synced(page);nephew_stars=page.locator('#league-preview-stars').inner_text();assert nephew_stars!='0 / 27 ★'
  page.click('#play-journey');page.fill('#trainer-name','Kid');page.click('#trainer-form button[type=submit]');page.click('[data-journey=home]');synced(page)
  page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#trainer-button').inner_text()==NEPHEW
- assert page.locator('#medal-total').inner_text()=='0 / 30 ✦'
- page.click('[data-blade=nimbus]');page.click('#sound-button')
+ assert page.locator('#medal-total').inner_text()=='0'
+ page.click('.dock-tab[data-tab=blades]');page.click('[data-blade=nimbus]');page.click('#settings-button');page.click('#sound-button');page.click('#settings-done')
  # Real steering and unchanged rendering/physics for the first sky stage.
  sky_result=page.evaluate('''()=>{startStage(0);let target=0;for(let frame=0;frame<12000&&state==='playing';frame++){const p=platforms[target],dx=p.x+p.w/2-player.x-player.vx*5;keys.ArrowRight=dx>3;keys.ArrowLeft=dx< -3;const before=run.landings;update();drawBg();drawWorld();if(run.landings>before){const landed=platforms.find(p=>Math.abs(player.y+player.radius-p.y)<.1);if(landed)target=Math.min(landed.i+1,platforms.length-1);}}return {state,medals:progress.medals[0],rescues:run.rescues}}''')
  assert sky_result=={'state':'clear','medals':7,'rescues':0},sky_result
  page.click('#result-map');synced(page)
  print('Switch accounts and isolate both games',flush=True)
  signout(page);create(page,UNCLE,'Uncle');synced(page)
- assert page.locator('#medal-total').inner_text()=='0 / 30 ✦'
- assert page.locator('[data-blade=comet]').get_attribute('aria-pressed')=='true'
+ assert page.locator('#medal-total').inner_text()=='0'
+ assert page.locator('[data-blade=pattern]').get_attribute('aria-pressed')=='true'
  page.goto(BASE+'/beybattle.html');ready(page)
  assert page.locator('#league-preview-stars').inner_text()=='0 / 27 ★'
  page.click('#play-journey');assert page.locator('#trainer-form').count()==1;page.click('[data-journey=home]')
@@ -92,7 +92,7 @@ with sync_playwright() as p:
  with page.expect_navigation():page.click('#import-confirm')
  ready(page);synced(page)
  assert '2 trophies' in page.locator('#record-line').inner_text()
- page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#medal-total').inner_text()=='2 / 30 ✦'
+ page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#medal-total').inner_text()=='2'
  assert page.locator('[data-blade=volt]').get_attribute('aria-pressed')=='true'
  page.goto(BASE+'/beybattle.html');ready(page)
  signout(page);login(page,NEPHEW);assert page.locator('#league-preview-stars').inner_text()==nephew_stars
@@ -102,9 +102,9 @@ with sync_playwright() as p:
  remote_context=browser.new_context();remote=remote_context.new_page();remote.goto(BASE+'/beybattle.html');ready(remote);login(remote,NEPHEW)
  assert remote.locator('#league-preview-stars').inner_text()==nephew_stars
  remote.goto(BASE+'/beyblade-climber.html');ready(remote)
- assert remote.locator('#medal-total').inner_text()=='3 / 30 ✦'
+ assert remote.locator('#medal-total').inner_text()=='3'
  assert remote.locator('[data-blade=nimbus]').get_attribute('aria-pressed')=='true'
- assert remote.locator('#sound-button').inner_text()=='Sound on'
+ assert remote.locator('#sound-button').text_content()=='Sound Off'
  remote.goto(BASE+'/beybattle.html');ready(remote)
  # Offline changes persist locally, then encounter a newer cloud revision.
  context.set_offline(True);page.click('#settings-button');page.locator('#music-setting').uncheck();page.locator('#settings-dialog .dialog-close').click()
