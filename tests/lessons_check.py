@@ -21,7 +21,7 @@ def moves(browser):
   assert 0<len(page.locator('#lesson-copy').inner_text().split())<=7,'a lesson is a few words'
   assert len(page.locator('#lesson-clip .clip-poster').get_attribute('alt'))>60,'every clip has a text alternative'
   # The clip is real video: it loads, moves, and is the only one held in memory.
-  page.wait_for_function(f"{CLIP}==='playing'&&document.querySelector('#lesson-clip video').currentTime>0",timeout=20000)
+  page.wait_for_function(f"{CLIP}==='playing'&&document.querySelector('#lesson-clip video').currentTime>0")
   assert page.evaluate("[document.querySelectorAll('video').length,...['muted','loop','playsInline'].map(k=>document.querySelector('#lesson-clip video')[k])]")==[1,True,True,True]
   assert page.locator('#lesson-clip source').first.get_attribute('src').split('?')[0].endswith('.mp4'),'Safari picks the first source it can play'
  page.click('#lesson-next');assert page.locator('#lesson-count').inner_text()=='1 / 9'
@@ -92,7 +92,7 @@ def screens(browser):
  # The coach's hand, spotlight and words follow the real controls at every size.
  mobile.goto(BASE+'/beybattle.html?quality=0#try');mobile.wait_for_function(f"window.__bey&&__bey.screen==='battle'&&{PHASE}==='ask'")
  for w,h in TOUCH:mobile.set_viewport_size({'width':w,'height':h});pointed(mobile,'#launch-button');mobile.screenshot(path=str(OUT/f'practice-launch-{w}x{h}.png'))
- mobile.tap('#coach-skip');mobile.wait_for_function(f"document.getElementById('battle-screen').dataset.move==='dash'&&{PHASE}==='ask'",timeout=30000)
+ mobile.tap('#coach-skip');mobile.wait_for_function(f"document.getElementById('battle-screen').dataset.move==='dash'&&{PHASE}==='ask'")
  for w,h in TOUCH:mobile.set_viewport_size({'width':w,'height':h});pointed(mobile,'#dash-button');mobile.screenshot(path=str(OUT/f'practice-dash-{w}x{h}.png'))
  mobile.set_viewport_size({'width':390,'height':844});mobile.tap('#dash-button');mobile.wait_for_function('__bey.match.blades[0].stats.dashes===1');mobile.tap('#leave-practice');screen(mobile,'home')
  mobile.close()

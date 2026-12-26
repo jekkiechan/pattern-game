@@ -31,7 +31,7 @@ def touch_layouts(browser):
   page.locator('#tier-jump [data-jump="LEGENDARY"]').tap()
   # The scroll is animated, so wait for the heading to come to rest just under the chips.
   under="()=>document.querySelector('#tier-legendary h3').getBoundingClientRect().top-document.getElementById('tier-jump').getBoundingClientRect().bottom"
-  try:page.wait_for_function(f"()=>{{const d=({under})();return d>=-1&&d<60}}",timeout=8000)
+  try:page.wait_for_function(f"()=>{{const d=({under})();return d>=-1&&d<60}}")
   except Exception:raise AssertionError((at,'jump lands under the chips',page.evaluate(under)))
   small=page.evaluate("()=>[...document.querySelectorAll('.setup-screen button,.setup-screen summary')].filter(b=>b.offsetParent&&(b.offsetWidth<48||b.offsetHeight<48)&&!b.closest('.match-settings-body')).map(b=>b.id||b.className||b.textContent)");assert not small,(at,small)
   page.screenshot(path=str(OUT/f'touch-setup-{at}.png'))

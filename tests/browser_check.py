@@ -58,18 +58,18 @@ def body(browser):
  page.click('#start-match');assert page.evaluate('__bey.entrance.playing');assert page.locator('#skip-intro').is_visible()
  assert not page.locator('#launch-panel').is_visible() and not page.locator('#dash-button').is_visible(),'the entrance owns the screen'
  for phase in ['fly','player','rival','versus','count']:
-  page.wait_for_function('(p)=>document.getElementById("entrance").dataset.phase===p',arg=phase,timeout=20000)
+  page.wait_for_function('(p)=>document.getElementById("entrance").dataset.phase===p',arg=phase)
   if phase=='player':assert page.locator('.entrance-blader.player strong').inner_text().upper()==page.evaluate('__bey.match.blades[0].cfg.name')
   if phase=='rival':assert page.locator('.entrance-blader.rival strong').inner_text().upper()==page.evaluate('__bey.match.blades[1].cfg.name')
   page.screenshot(path=str(OUT/f'entrance-{phase}.png'))
   if phase!='count':page.evaluate('__bey.entrance.left=0')
  page.evaluate('()=>{__bey.entrance.onPhase=window.__onPhase;__bey.entrance.left=0}')
- page.wait_for_function('!__bey.entrance.playing',timeout=20000)
+ page.wait_for_function('!__bey.entrance.playing')
  assert page.locator('#launch-panel').is_visible() and page.evaluate('__bey.match.state')=='ready','nothing starts until the player launches'
  page.screenshot(path=str(OUT/'launch-ready.png'))
  launch(page);finish(page,1);page.click('#result-next')
  assert page.locator('#entrance').get_attribute('data-kind')=='round','later rounds use the short title'
- page.wait_for_function('!__bey.entrance.playing',timeout=20000)
+ page.wait_for_function('!__bey.entrance.playing')
  print('Spin clash and flick dash',flush=True)
  launch(page)
  page.evaluate('''()=>{const m=__bey.match,[a,b]=m.blades;m.time=6;m.lockCD=0;b.decision=99;for(const x of [a,b])Object.assign(x,{guard:0,z:0,vz:0,specialTime:0,counterRush:0});Object.assign(a,{x:-.7,vx:7});Object.assign(b,{x:.7,vx:-7});}''')

@@ -6,6 +6,9 @@ BASE=os.environ.get('GAME_URL','http://127.0.0.1:8000')
 OUT=Path(os.environ.get('QA_OUTPUT','/tmp/pattern-league-qa'));OUT.mkdir(parents=True,exist_ok=True)
 errors=[];bad=[]
 def observe(page):
+ # One limit for every wait, there only to stop a hung page: a slow runner draws a frame or two a
+ # second and the game's clock slows with it, so a short limit fails moves that are still playing.
+ page.set_default_timeout(120000)
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.on('response',lambda r:bad.append(r.url) if r.status>=400 else None)
 def load(page,path='beybattle.html'):
@@ -36,13 +39,13 @@ CLIP="document.getElementById('lesson-clip').dataset.state"
 def pointed(page,selector):
  """The hand touches the real control, the spotlight frames it, and the words stay clear of it."""
  page.wait_for_function('''(sel)=>{const r=e=>e.getBoundingClientRect(),q=id=>document.getElementById(id),b=r(document.querySelector(sel)),h=r(q('coach-hand')),s=r(q('coach-spot')),t=r(q('coach-title'));
-  return !q('coach-hand').hidden&&b.width>=44&&b.height>=44&&b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&h.x>=b.x&&h.x<=b.right&&h.y>=b.y&&h.y<=b.bottom&&s.x<=b.x&&s.right>=b.right&&s.y<=b.y&&s.bottom>=b.bottom&&(!t.width||t.x>=0&&t.right<=innerWidth&&t.top>=0&&t.bottom<=b.top);}''',arg=selector,timeout=8000)
+  return !q('coach-hand').hidden&&b.width>=44&&b.height>=44&&b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&h.x>=b.x&&h.x<=b.right&&h.y>=b.y&&h.y<=b.bottom&&s.x<=b.x&&s.right>=b.right&&s.y<=b.y&&s.bottom>=b.bottom&&(!t.width||t.x>=0&&t.right<=innerWidth&&t.top>=0&&t.bottom<=b.top);}''',arg=selector)
 def coached(page,tap=False):
  """Do what the coach asks, on the real controls, until practice ends. Returns the moves done."""
  buttons={'dash':'#dash-button','guard':'#guard-button','counter':'#dash-button','special':'#special-button','gate':'#dash-button'}
  press=page.tap if tap else page.click;moves=[]
  for _ in range(60):
-  page.wait_for_function(f"__bey.screen!=='battle'||['ask','done'].includes({PHASE})",timeout=40000)
+  page.wait_for_function(f"__bey.screen!=='battle'||['ask','done'].includes({PHASE})")
   where,phase,move=page.evaluate(f"[__bey.screen,{PHASE},document.getElementById('battle-screen').dataset.move]")
   if where!='battle' or phase=='done':return moves
   if move not in moves:moves.append(move)
@@ -59,7 +62,7 @@ def coached(page,tap=False):
    x,y=page.evaluate("(()=>{const r=document.getElementById('coach-dot').getBoundingClientRect();return [r.x,r.y];})()");page.mouse.move(x,y);page.mouse.down()
   elif move=='flick':
    page.mouse.up();page.evaluate('''()=>{const s=document.getElementById('scene'),r=s.getBoundingClientRect(),[a,b]=__bey.match.blades.map(b=>__bey.display.project(b.x,b.z,.1)),at=(t,p)=>s.dispatchEvent(new PointerEvent(t,{pointerId:1,button:0,clientX:r.x+p.x,clientY:r.y+p.y,bubbles:true}));const c=s.setPointerCapture;s.setPointerCapture=()=>{};at('pointerdown',a);at('pointermove',b);at('pointerup',b);s.setPointerCapture=c;}''')
-  page.wait_for_function(f"([m,p])=>__bey.screen!=='battle'||{PHASE}!=='ask'||document.getElementById('battle-screen').dataset.move!==m",arg=[move,phase],timeout=20000)
+  page.wait_for_function(f"([m,p])=>__bey.screen!=='battle'||{PHASE}!=='ask'||document.getElementById('battle-screen').dataset.move!==m",arg=[move,phase])
  raise AssertionError(('practice never ended',moves))
 def run(suite,body):
  """Open the browser, run body(browser), then insist on no page errors or missing files."""

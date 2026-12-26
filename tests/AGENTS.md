@@ -65,7 +65,10 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
   rescues, medals/tiers, gems, old saves, touch burst and blocked storage.
 - CI draws in software at a few frames a second, and below about nine an island runs slower
   than real time. Wait on game state or the island's own clock (`pause`, `steady` in
-  `field_check.py`), never on a fixed number of real seconds.
+  `field_check.py`), never on a fixed number of real seconds. Leave single waits without a
+  `timeout`: `observe` in `browser_common.py` sets one long limit, only to catch a hang.
+- Rivals are drawn at random. Choose one (`begin(6,2)`) before comparing pictures: how long a
+  spirit stays depends on whose it is.
 - Reproduce observed bugs and add focused regressions through their real failure
   paths. Syntax and physics-only success cannot establish rendering correctness.
 
