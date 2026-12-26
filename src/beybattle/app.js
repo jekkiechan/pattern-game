@@ -40,7 +40,7 @@ const entrance=new Entrance($('entrance'),{onPhase:introPhase,onDone:introDone})
 let screen='home',mode='duel',filter='all',selected=options.player,featured=options.picked?selected:THE_PATTERN,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
 let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,noticeTime=0,finishDelay=0,finishHandled=false;
 let pointerId=null,inspectX=0,pointer=null,keys=new Set();
-const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts});
+const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts,display,sound});
 function openJourney(){closeDialogs();setPaused(false);match=null;session=null;mode='journey';show('journey');}
 function startJourneyBattle(chapter,starter){
  const c=CHAPTERS[chapter];mode='journey';selected=starter;arena=c.arena;rival=c.rival;sound.start();
@@ -64,8 +64,9 @@ function show(next){
  display.spirit=['home','setup'].includes(next);
  if(next==='home'){$('home-view').append($('scene'));display.select(featured);updateFeatured();updateRecord();}
  if(next==='league')renderLeague();
- if(next==='journey')journey.open();
+ if(next==='journey')journey.open();else journey.close();
  if(next==='setup'){$('setup-view').append($('scene'));display.select(selected);renderCollection();updateInspector();updateRival();updateSettings();}
+ document.querySelectorAll('.dock-tab[data-place]').forEach(b=>b.dataset.place===next?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  frameStage();
  if(next==='battle'){$('battle-view').prepend($('scene'));display.battle(match);specialEffects.battle(match);updateHUD();placeHUD();}
  if(next==='result'&&display.is3D&&match){$('result-view').append($('scene'));display.victory(mode==='practice'?0:match.winner);}
@@ -74,12 +75,25 @@ function show(next){
 }
 // Keep the showroom blade clear of the words laid over it.
 function frameStage(){
- if(!display.stage||!['home','setup'].includes(screen))return;
- const stage=$(screen==='home'?'hero':'blade-stage'),copy=stage.querySelector('.stage-copy'),a=stage.getBoundingClientRect(),b=copy.getBoundingClientRect();
+ if(screen==='home')return frameLobby();
+ if(!display.stage||screen!=='setup')return;
+ const stage=$('blade-stage'),copy=stage.querySelector('.stage-copy'),a=stage.getBoundingClientRect(),b=copy.getBoundingClientRect();
  const beside=b.width<a.width*.72,free=beside?a.height:b.top-a.top;   // words beside the blade, or across the bottom
  stage.style.setProperty('--free',Math.round(free)+'px');
  // A still spirit needs head room above the blade.
  display.stage({top:display.spiritOn?0:free*(beside?.24:.34),...beside?{left:b.right-a.left}:{bottom:a.height-free}});
+}
+// The lobby leaves one empty cell for the podium; the stadium behind is slid until its dish lies underneath.
+function frameLobby(){
+ const hero=$('hero'),a=hero.getBoundingClientRect(),b=$('hero-space').getBoundingClientRect(),view=$('home-view');if(b.width<1)return;
+ const still=!live()&&!$('hero-spirit').hidden,x=b.left+b.width/2-a.left,set=(el,o)=>{for(const k in o)el.style.setProperty(k,Math.round(o[k])+'px');};
+ set(hero,{'--sx':x,'--sy':b.top-a.top+b.height*.02,'--sh':b.height*.66,'--sw':b.width*.8});
+ let foot={x:b.left+b.width/2,y:b.top+b.height*.72};
+ if(display.stage){view.style.inset='0';display.stage({left:b.left-a.left,right:a.right-b.right,top:b.top-a.top+(still?b.height*.36:b.height*.04),bottom:a.bottom-b.bottom-(live()?26:0)});const p=display.footing();foot={x:a.left+p.x,y:a.top+p.y};}
+ else Object.assign(view.style,{inset:'auto',left:b.left-a.left+'px',top:b.top-a.top+b.height*.4+'px',width:b.width+'px',height:b.height*.58+'px'});
+ // The dish is 84.6% of the way down the picture, in the middle; the picture must still cover the top and sides.
+ const h=Math.max(foot.y/.846,(innerWidth+2*Math.abs(foot.x-innerWidth/2))*1421/1800)*1.06,w=h*1800/1421;
+ set($('backdrop'),{'--bw':w,'--bx':foot.x-w/2,'--by':foot.y-h*.846,'--bf':foot.y+h*.154});
 }
 function updateRecord(){
  const frontier=unlockedTier(options.league),complete=options.league.medals.every(Boolean),stars=totalStars(options.league),tier=LEAGUE[frontier];
@@ -90,7 +104,12 @@ function updateRecord(){
  $('league-ladder').innerHTML=LEAGUE.map((t,i)=>`<i class="${tierClass(t.name.toUpperCase())} ${i===frontier&&!complete?'next':''}" style="--h:${46+6.75*i}%">${[1,2,3].map(n=>`<s class="${options.league.medals[i]>=n?'on':''}"></s>`).join('')}</i>`).join('');
  $('league-rival').innerHTML=framed(tier.rival);
  $('league-cta').textContent=complete?'Play again':stars?'Continue':'Start';
- $('duel-art').innerHTML=framed(selected)+'<b>VS</b><span class="mystery">?</span>';
+ // The bar on top: who you are and how far you have come.
+ const road=journey.state,seals=road?.completed||0;
+ $('plate-name').textContent=accounts.user?.name||road?.name||'Trainer';$('plate-rank').textContent=complete?'League legend':tier.name+' league';
+ $('plate-fill').style.setProperty('--k',(stars/27).toFixed(3));$('plate-blade').innerHTML=framed(options.player);
+ $('count-stars').textContent=stars;$('count-cups').textContent=options.trophies;$('count-seals').textContent=seals;
+ $('road-line').textContent=!road?.name?'Story adventure':seals>5?'The wind is free!':'Chapter '+(seals+1);
 }
 function renderLeague(){
  const frontier=unlockedTier(options.league),stars=totalStars(options.league),done=options.league.medals.every(Boolean);
@@ -104,8 +123,8 @@ function renderLeague(){
  $('league-summary').textContent=done?'All nine beaten! Now collect every star.':'Beat each rival to climb. Win up to 3 stars!';
 }
 function updateFeatured(){
- const c=ROSTER[featured],best=isStrongest(c.id),hero=$('hero');
- hero.className='hero '+tierClass(c.tier);hero.style.setProperty('--blade',c.accent);
+ const c=ROSTER[featured],best=isStrongest(c.id);
+ $('hero').className='hero '+tierClass(c.tier);$('lobby-name').className='lobby-name '+tierClass(c.tier);
  $('featured-tier').innerHTML=tierPlate(c.tier,'big');$('featured-name').textContent=$('featured-name').dataset.text=c.name;$('featured-name').dataset.long=c.name.length>14;
  $('featured-claim').textContent=best?'The strongest blade':moveLine(c);
  $('featured-role').innerHTML=roleMark(c.role)+ROLES[c.role].label;$('featured-role').style.color=ROLES[c.role].color;
@@ -114,7 +133,7 @@ function updateFeatured(){
  $('play-now-blade').textContent='with '+title(c.name);
  // The rail leads with THE PATTERN; a chosen blade from a lower tier joins right after him.
  const mine=options.player,rail=ELITE_BLADES.map(b=>b.id);for(const id of [mine,featured])if(!rail.includes(id))rail.splice(1,0,id);
- $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id];return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':''}">${framed(id)}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades"><b>All 33</b><span>blades →</span></button>`;
+ $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id];return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':''}">${framed(id)}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All 33 blades"><b>All</b><span>33</span></button>`;
  frameStage();
 }
 // beybattle.html#blade-31 puts that blade on the home stage. It is only a look: the saved blade
@@ -307,7 +326,7 @@ function updateHUD(){
 function finishRound(){
  $('result-reward').hidden=true;
  $('result-loadout').hidden=mode==='journey';
- const resultBack=$('result-screen').querySelector('.back-home');resultBack.textContent=mode==='journey'?'Return to journey':'Back to home';resultBack.onclick=mode==='journey'?openJourney:home;
+ const resultBack=$('result-screen').querySelector('.back-home');resultBack.textContent=mode==='journey'?'Back to the island':'Back to home';resultBack.onclick=mode==='journey'?openJourney:home;
  if(mode==='practice'){
   trained();drill.stop();
   $('result-eyebrow').textContent='PRACTICE COMPLETE';$('result-title').textContent='You’re ready!';$('result-description').textContent='You know every move. Now win a real battle!';$('result-score').innerHTML='';$('result-tip').textContent='Orange warning? Guard. Gold bar? Special!';
@@ -339,10 +358,10 @@ function finishRound(){
   if(mode==='journey'&&done){
    const chapter=session.chapter,c=CHAPTERS[chapter];
    journey.complete(chapter,session.won);
-   $('result-eyebrow').textContent=c.place+' · '+(session.won?'Seal earned':'A chance to try again');
-   $('result-title').textContent=session.won?c.seal+' seal earned.':'The road is still yours.';
-   $('result-description').textContent=session.won?`${c.title} · Your partner and your story move forward.`:'Every trainer loses sometimes. Retry with full spin, or return to the map. Your earned seals are safe.';
-   $('result-next').textContent=session.won?'Continue the story →':'Try this duel again →';
+   $('result-eyebrow').textContent=c.place+' · '+(session.won?'You won!':'Good fight');
+   $('result-title').textContent=session.won?c.seal+' seal won!':'So close!';
+   $('result-description').textContent=session.won?'The wind is stirring. Come and see!':'Everybody loses sometimes. Try again, or explore the island first.';
+   $('result-next').textContent=session.won?'Wake the wind!':'Rematch!';
    $('result-next').onclick=session.won?openJourney:()=>startJourneyBattle(chapter,journey.state.starter);
   }
  }
@@ -361,6 +380,7 @@ function home(){closeDialogs();setPaused(false);match=null;session=null;selected
 $('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{after=null;drillFrom=null;setup('practice');};$('play-championship').onclick=()=>setup('championship');
 $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=e.target.closest('[data-tier]');if(b&&!b.disabled){leagueTier=+b.dataset.tier;setup('league');}};
 $('play-journey').onclick=openJourney;
+$('dock').onclick=e=>{const place=e.target.closest('[data-place]')?.dataset.place;if(place==='home')home();if(place==='league')show('league');if(place==='journey')openJourney();};
 $('tier-jump').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jumpTo(b.dataset.jump);};
 $('play-now').onclick=()=>{pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
 $('home-link').onclick=()=>screen==='battle'?pause():home();document.querySelectorAll('.back-home').forEach(b=>b.onclick=home);
@@ -431,7 +451,7 @@ window.addEventListener('resize',()=>{display.resize();placeHUD();frameStage();s
 function steer(){if(!match)return;const b=match.blades[0];if(mode==='practice'&&drill.id!=='steer'){b.steer=null;return;}if(pointer){b.steer=performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null;return;}const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);b.steer=x||z?{x:b.x+x*3,z:b.z+z*3}:null;}
 let frameCount=0;
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('Graphics interrupted. Your battle is paused.');});
-$('scene').addEventListener('webglcontextrestored',()=>{display.restore();toast('Graphics restored. Resume when you’re ready.');});
+$('scene').addEventListener('webglcontextrestored',()=>{display.restore();if(screen==='journey')journey.open();toast('Graphics restored. Resume when you’re ready.');});
 // One place turns simulation events into picture, sound and words.
 const late=[];
 function landLate(dt){for(const q of late)q.wait-=dt;while(late[0]?.wait<=0)present(late.shift().e,true);}
@@ -488,6 +508,7 @@ function frame(ts){
     const me=match.blades[0],pos=display.anchor?display.anchor(0):display.project(me.x,me.z,1.05),label=$('you-label');label.style.transform=`translate(${pos.x}px,${pos.y}px) translate(-50%,-100%)`;label.hidden=pos.visible===false||match.state==='over'||entrance.playing;
    }
   }else if(screen==='home'||screen==='setup'){if(!document.querySelector('dialog[open]'))display.render(dt);}   // the showroom rests behind a dialog
+  else if(screen==='journey'){if(!document.querySelector('dialog[open]')){journey.frame(dt);if(journey.field?.open)display.govern?.(elapsed);}}
   else if(screen==='result'&&display.is3D&&match&&!paused)display.render(dt,1,dt);
   if(display.stale)display.render(0);
  }
@@ -500,15 +521,21 @@ $('featured-switches').onclick=e=>{
 };
 window.addEventListener('hashchange',followBladeLink);
 if(linkedBlade()!==null)selected=featured=linkedBlade();
-applyOptions();show('home');display.render(0);$('loading-note').hidden=true;requestAnimationFrame(frame);
-// beybattle.html#learn opens the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
-function followLink(){const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
+// Quiet news stays out of sight; anything the player should act on is shown.
+const news=()=>$('trainer-status').classList.toggle('quiet',/^(Guest · saved|Progress saved|Saved on this device)/.test($('trainer-status').textContent));
+new MutationObserver(news).observe($('trainer-status'),{childList:true,characterData:true,subtree:true});news();
+document.body.classList.toggle('no-accounts',!accounts.enabled);
+applyOptions();show('home');display.render(0);requestAnimationFrame(frame);
+new ResizeObserver(()=>{if(screen==='home')frameLobby();}).observe($('hero-space'));
+$('loading-note').classList.add('gone');setTimeout(()=>$('loading-note').hidden=true,options.motion?380:0);
+// beybattle.html#story opens the Wind Road, #learn the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
+function followLink(){if(location.hash==='#story'&&screen==='home'){history.replaceState(null,'',location.pathname+location.search);return openJourney();}const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
 followLink();window.addEventListener('hashchange',followLink);
-document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel,.field-act,.talk')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});
 // Inspection surface for reproducible browser regression tests.
-window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get selected(){return selected;},get featured(){return featured;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},display,roster:ROSTER,setup};
+window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get selected(){return selected;},get featured(){return featured;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},get field(){return journey.field;},display,roster:ROSTER,setup};
 // An exact match-up for scripts/capture-lessons.py.
 window.__bey.stage=({player,rival:foe,arena:place='stadium'})=>{closeDialogs();mode='duel';selected=player;rival=foe;arena=place;startSession();};
 
 }
-main().catch(error=>{console.error('Game startup failed',error);document.getElementById('loading-note').textContent='Could not start the game. Please reload.';});
+main().catch(error=>{console.error('Game startup failed',error);document.getElementById('loading-text').textContent='Could not start the game. Please reload.';});

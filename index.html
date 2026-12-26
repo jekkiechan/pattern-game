@@ -3,7 +3,7 @@
 <head><meta name="trainer-service" content="disabled">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Pattern Arcade: smash rivals in Beybattle and leap through the clouds in Skybound. Free to play, right in your browser.">
+<meta name="description" content="Pattern Arcade: smash rivals in Beybattle, bring the wind back on The Wind Road, and leap through the clouds in Skybound. Free to play, right in your browser.">
 <title>Pattern Arcade · Tap a game and play</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070b16">
@@ -12,47 +12,36 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="assets/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/noto-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/premium.css?v=2"><link rel="stylesheet" href="css/accounts.css?v=3"><link rel="stylesheet" href="css/arcade.css?v=9"></head>
+<link rel="stylesheet" href="css/premium.css?v=2"><link rel="stylesheet" href="css/accounts.css?v=4"><link rel="stylesheet" href="css/game-ui.css?v=1"><link rel="stylesheet" href="css/arcade.css?v=10"></head>
 <body class="arcade">
-<header class="arcade-bar"><a class="brand" href="index.html" aria-label="Pattern Arcade home"><img src="assets/arcade/crest.svg" width="48" height="48" alt=""><span>PATTERN <b>ARCADE</b></span></a><nav class="arcade-nav" aria-label="Arcade options"><a class="guide" href="how-to-play.html">How to play</a><button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button></nav></header>
-<main>
-<section class="stage" aria-labelledby="games-heading">
-<h1 id="games-heading" class="games-heading" tabindex="-1">Pick a game</h1>
+<div class="arcade-sky" aria-hidden="true"><i></i></div>
+<header class="arcade-bar">
+<a class="brand" href="index.html" aria-label="Pattern Arcade home"><img src="assets/ui/logo-arcade.webp" width="912" height="147" alt="Pattern Arcade"></a>
+<ul id="trainer-stats" class="trainer-stats" aria-label="Your progress" hidden></ul>
+<nav class="arcade-nav" aria-label="Arcade options"><a class="guide g-square" href="how-to-play.html" aria-label="How to play"><img src="assets/ui/learn.webp" width="224" height="224" alt=""></a><button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button></nav>
+</header>
+<main class="stage" aria-labelledby="games-heading">
+<h1 id="games-heading" class="games-heading inked" tabindex="-1">Pick a game</h1>
 <div class="games">
 <a class="game battle" href="beybattle.html" aria-labelledby="battle-name battle-play" aria-describedby="battle-progress">
-<span class="scene" aria-hidden="true"><img class="arena" src="assets/arcade/stadium.webp" width="1400" height="1101" alt=""><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i><i class="flare"></i><img class="spirit" src="assets/arcade/pattern-spirit.webp" width="780" height="776" alt=""><span class="hero-blade"><img src="assets/arcade/pattern-still.webp" width="900" height="737" alt="" fetchpriority="high"><canvas id="hero-spin"></canvas></span></span>
-<span class="nameplate"><small>God tier</small><b>THE PATTERN</b></span>
-<span class="game-copy"><h2 id="battle-name">Beybattle</h2><span class="tagline">Spin. Smash. Win.</span><span class="game-progress" id="battle-progress"></span><span class="play" id="battle-play">Play</span></span></a>
+<span class="scene" aria-hidden="true"><img class="arena" src="assets/arcade/stadium.webp" width="1400" height="1101" alt=""><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i></span>
+<span class="pop" aria-hidden="true"><i class="flare"></i><img class="spirit" src="assets/arcade/pattern-spirit.webp" width="780" height="776" alt=""><span class="hero-blade"><img src="assets/arcade/pattern-still.webp" width="900" height="737" alt="" fetchpriority="high"><canvas id="hero-spin"></canvas></span></span>
+<span class="game-copy"><h2 id="battle-name"><img src="assets/ui/logo-beybattle.webp" width="889" height="205" alt="Beybattle"></h2><span class="game-progress" id="battle-progress"></span><span class="play g-btn shine" id="battle-play">Play</span></span></a>
+<a class="game road" href="beybattle.html#story" aria-labelledby="road-name road-play" aria-describedby="road-progress">
+<span class="scene" aria-hidden="true"><img class="land-view" src="assets/arcade/road.webp" width="1200" height="1000" alt=""></span>
+<span class="pop cast" aria-hidden="true"><img src="assets/trainers/yuki.webp" width="660" height="880" alt=""><img src="assets/trainers/ren.webp" width="660" height="880" alt=""><img src="assets/trainers/trainer.webp" width="660" height="880" alt=""></span>
+<span class="game-copy"><h2 id="road-name"><img src="assets/ui/logo-windroad.webp" width="876" height="217" alt="The Wind Road"></h2><span class="game-progress" id="road-progress"></span><span class="play g-btn blue" id="road-play">Play</span></span></a>
 <a class="game climb" href="beyblade-climber.html" aria-labelledby="sky-name sky-play" aria-describedby="sky-progress">
-<span class="scene" aria-hidden="true"><img class="dawn" src="assets/arcade/sky-dawn.webp" width="1240" height="1000" alt=""><img class="gate" src="assets/arcade/portal.webp" width="432" height="450" alt=""><img class="land l1" src="assets/arcade/platform-normal.webp" width="384" height="168" alt=""><img class="land l2" src="assets/arcade/platform-boost.webp" width="384" height="168" alt=""><img class="land l3" src="assets/arcade/platform-moving.webp" width="384" height="168" alt=""><img class="star s1" src="assets/arcade/star.webp" width="140" height="140" alt=""><img class="star s2" src="assets/arcade/star.webp" width="140" height="140" alt=""><img class="star s3" src="assets/arcade/star.webp" width="140" height="140" alt=""><span class="hop"><span class="leap"><img src="assets/arcade/blade-comet.webp" width="286" height="286" alt=""></span></span><img class="clouds" src="assets/arcade/sky-clouds.webp" width="1240" height="330" alt=""></span>
-<span class="game-copy"><h2 id="sky-name">Skybound</h2><span class="tagline">Bounce. Burst. Fly.</span><span class="game-progress" id="sky-progress"></span><span class="play" id="sky-play">Play</span></span></a>
+<span class="scene" aria-hidden="true"><img class="dawn" src="assets/arcade/sky-dawn.webp" width="1240" height="1000" alt=""><img class="gate" src="assets/arcade/portal.webp" width="432" height="450" alt=""><img class="land l1" src="assets/arcade/platform-normal.webp" width="384" height="168" alt=""><img class="land l2" src="assets/arcade/platform-boost.webp" width="384" height="168" alt=""><img class="land l3" src="assets/arcade/platform-moving.webp" width="384" height="168" alt=""><img class="star s1" src="assets/ui/star.webp" width="224" height="224" alt=""><img class="star s2" src="assets/ui/star.webp" width="224" height="224" alt=""><img class="star s3" src="assets/ui/star.webp" width="224" height="224" alt=""><span class="hop"><span class="leap"><img src="assets/arcade/blade-pattern.webp" width="286" height="286" alt=""></span></span><img class="clouds" src="assets/arcade/sky-clouds.webp" width="1240" height="330" alt=""></span>
+<span class="game-copy"><h2 id="sky-name"><img src="assets/ui/logo-skybound.webp" width="882" height="219" alt="Skybound"></h2><span class="game-progress" id="sky-progress"></span><span class="play g-btn green" id="sky-play">Play</span></span></a>
 </div>
-</section>
+</main>
 <section class="arcade-welcome" aria-labelledby="welcome-heading">
 <span class="trainer-badge" aria-hidden="true"><img id="trainer-blade" src="assets/blades/31.webp" width="336" height="280" alt=""></span>
 <div class="welcome-text"><h2 id="welcome-heading">Save your stars</h2><p id="welcome-copy">Make a trainer. Keep your stars on any device. No email.</p><span id="trainer-status" role="status" aria-live="polite">Loading your trainer…</span></div>
-<ul id="trainer-stats" class="trainer-stats" aria-label="Your progress" hidden></ul>
-<div class="welcome-buttons"><div id="welcome-actions" class="welcome-actions"><button id="create-trainer" class="arcade-primary" disabled>Create trainer</button><button id="sign-in-trainer" class="arcade-secondary" disabled>Sign in</button></div><p id="welcome-guest"><button id="play-guest" class="arcade-text">Just play as a guest</button></p>
-<div id="welcome-trainer" hidden><button id="manage-trainer" class="arcade-secondary">My trainer</button></div><div id="guest-progress-invite" class="guest-progress-invite" hidden><p>Already played on this device?</p><button id="bring-guest-progress" class="arcade-primary">Bring my guest progress</button></div></div>
+<div class="welcome-buttons"><div id="welcome-actions" class="welcome-actions"><button id="create-trainer" class="g-btn" disabled>Create trainer</button><button id="sign-in-trainer" class="g-btn navy" disabled>Sign in</button></div><p id="welcome-guest"><button id="play-guest" class="arcade-text">Play as a guest</button></p>
+<div id="welcome-trainer" hidden><button id="manage-trainer" class="g-btn navy">My trainer</button></div><div id="guest-progress-invite" class="guest-progress-invite" hidden><p>Already played on this device?</p><button id="bring-guest-progress" class="g-btn">Bring my guest progress</button></div></div>
 </section>
-<section class="legends" aria-labelledby="legends-heading">
-<h2 id="legends-heading">The top blades</h2><p class="section-line">Pick one. Rule the arena.</p>
-<div class="lineup">
-<a class="legend god" href="beybattle.html#blade-31"><span class="legend-art" aria-hidden="true"><img class="aura" src="assets/arcade/pattern-spirit.webp" width="780" height="776" alt="" loading="lazy"><img src="assets/arcade/pattern-still.webp" width="900" height="737" alt="" loading="lazy"></span><span class="legend-name"><small>God tier</small><b>THE PATTERN</b><em>The final boss</em></span></a>
-<a class="legend unknown" href="beybattle.html#blade-32"><img src="assets/blades/32.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Unknown</small><b>THE UNKNOWN</b></span></a>
-<a class="legend transcendent" href="beybattle.html#blade-30"><img src="assets/blades/30.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Transcendent</small><b>L-DRAGO DESTROY</b></span></a>
-<a class="legend transcendent" href="beybattle.html#blade-21"><img src="assets/blades/21.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Transcendent</small><b>PHANTOM ORION</b></span></a>
-<a class="legend transcendent" href="beybattle.html#blade-22"><img src="assets/blades/22.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Transcendent</small><b>BIG BANG PEGASIS F:D</b></span></a>
-<a class="legend mythical" href="beybattle.html#blade-20"><img src="assets/blades/20.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Mythical</small><b>DIABLO NEMESIS</b></span></a>
-<a class="legend mythical" href="beybattle.html#blade-19"><img src="assets/blades/19.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Mythical</small><b>HELL KERBECS</b></span></a>
-<a class="legend mythical" href="beybattle.html#blade-26"><img src="assets/blades/26.webp" width="336" height="280" alt="" loading="lazy"><span class="legend-name"><small>Mythical</small><b>OBSIDIAN FANG</b></span></a>
-</div>
-</section>
-<a class="howto" href="how-to-play.html" aria-labelledby="howto-name howto-go">
-<span class="reel" aria-hidden="true"><span><img src="assets/arcade/play-launch.webp" width="640" height="427" alt="" loading="lazy"><b><i>1</i>Launch</b></span><span><img src="assets/arcade/play-clash.webp" width="640" height="427" alt="" loading="lazy"><b><i>2</i>Smash</b></span><span><img src="assets/arcade/play-special.webp" width="640" height="427" alt="" loading="lazy"><b><i>3</i>Go super</b></span></span>
-<span class="howto-copy"><b id="howto-name">New here?</b><span id="howto-go" class="play">Show me how</span></span></a>
-<footer class="arcade-foot"><p>Made for THE PATTERN.</p><p>Free. No ads. No download.</p></footer>
-</main>
 <dialog id="trainer-dialog" aria-label="Pattern Arcade trainer"></dialog>
-<script src="assets/accounts.js?v=6"></script><script src="js/arcade.js?v=3"></script></body>
+<script src="assets/accounts.js?v=6"></script><script src="js/arcade.js?v=4"></script></body>
 </html>

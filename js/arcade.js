@@ -3,6 +3,7 @@
  const TIERS=[['Novice','#a9c8d6'],['Apprentice','#86dcb5'],['Advanced','#72cafa'],['Elite','#afabff'],['Champion','#ffbb74'],['Legendary','#ffb52e'],['Mythical','#ff5fc8'],['Transcendent','#3fe6ff'],['God','#ffe27a']];
  const WORLDS=['#7dffd9','#a5d9ff','#ffb27a','#d7b8ff','#ffe27a'];
  const CLIMB_RANKS=['Novice','Apprentice','Elite','Champion','Legendary','God'];
+ const PLACES=['Hoshimi','Whispering Cedars','Lantern Crossing','Mirror Lake','Ember Pass','The Sky Spire'];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let stage;
  function openWhenReady(mode='login'){
@@ -23,12 +24,13 @@
   const stars=Array.from({length:9},(_,i)=>Math.min(3,league?.league?.medals?.[i]||0)),medals=Array.from({length:10},(_,i)=>bits(sky?.medals?.[i]||0));
   const beaten=stars.filter(Boolean).length,cleared=medals.filter(Boolean).length,seals=story?.completed||0,met=story?.starter!==null&&story?.starter!==undefined;
   const battled=!!(league?.wins||beaten||met),climbed=cleared>0,played=battled||climbed;
-  $('battle-progress').innerHTML=rungs(stars,i=>TIERS[i][1])+`<span class="goal">${!battled?'9 tiers. <b>1 final boss.</b>':beaten===9?'League champion! <b>'+add(stars)+' / 27 stars</b>':`Next: <b>${TIERS[beaten][0]} tier</b>`}</span>`;
+  $('battle-progress').innerHTML=rungs(stars,i=>TIERS[i][1])+`<span class="goal">${!battled?'9 rivals. <b>1 final boss.</b>':beaten===9?'<b>League champion!</b> '+add(stars)+' / 27 stars':`Next: <b>${TIERS[beaten][0]} tier</b>`}</span>`;
+  $('road-progress').innerHTML=`<span class="goal">${!met?'The wind has stopped. <b>Find out why.</b>':seals>5?'<b>The wind is free!</b>':`<b>Chapter ${seals+1}</b> · ${PLACES[seals]}`}</span>`;
   $('sky-progress').innerHTML=rungs(medals,i=>WORLDS[i>>1])+`<span class="goal">${climbed?`<b>${add(medals)} / 30 medals</b> · ${CLIMB_RANKS[cleared>>1]}`:'10 stages. <b>1 huge sky.</b>'}</span>`;
-  $('battle-play').textContent=battled?'Continue':'Play';$('sky-play').textContent=climbed?'Continue':'Play';
+  $('battle-play').textContent=battled&&(league?.wins||beaten)?'Continue':'Play';$('road-play').textContent=met?'Continue':'Play';$('sky-play').textContent=climbed?'Continue':'Play';
   $('games-heading').textContent=played?'Keep going!':'Pick a game';
   const stats=$('trainer-stats');stats.hidden=!played;
-  stats.innerHTML=[[add(stars),27,'stars','#ffd24a'],[seals,6,'seals','#c9b2ff'],[add(medals),30,'medals','#3df0b4']].map(([n,total,name,color])=>`<li style="--c:${color};--k:${n/total}"><b>${n}</b><span>/ ${total} ${name}</span><i></i></li>`).join('');
+  stats.innerHTML=[[add(stars),27,'stars','star'],[seals,6,'seals','seal'],[add(medals),30,'medals','medal']].map(([n,total,name,art])=>`<li class="counter" aria-label="${n} of ${total} ${name}"><img src="assets/ui/${art}.webp" alt=""><b>${n}</b><small>/${total}</small></li>`).join('');
   $('trainer-blade').src=`assets/blades/${battled&&Number.isInteger(league?.player)?league.player:31}.webp`;
   document.querySelector('.trainer-badge').style.setProperty('--badge',beaten&&beaten<9?TIERS[beaten-1][1]:'var(--tier-god)');
   // The games' own motion and performance switches count here too.
@@ -50,14 +52,15 @@
    $('welcome-trainer').hidden=false;$('manage-trainer').onclick=()=>openWhenReady();
    if(verified&&accounts.hasGuestProgress){$('guest-progress-invite').hidden=false;$('bring-guest-progress').onclick=()=>accounts.openImport();}
   }else{
-   $('welcome-heading').textContent=played?'Welcome back!':'Save your stars';
-   $('welcome-copy').textContent=accounts.enabled?'Make a trainer. Keep your stars on any device. No email.':'Want them on every device? Play at pattern-games.vercel.app.';
-   $('welcome-actions').hidden=false;$('welcome-guest').hidden=false;$('welcome-trainer').hidden=true;
+   $('welcome-heading').textContent=played?'Welcome back!':accounts.enabled?'Save your stars':'Ready to spin?';
+   $('welcome-copy').textContent=accounts.enabled?'Make a trainer. Keep your stars on any device. No email.':'Your stars save on this device. Want them everywhere? Play at pattern-games.vercel.app.';
+   // A host without accounts never shows a sign-in that cannot work.
+   $('welcome-actions').hidden=!accounts.enabled;$('trainer-button').hidden=!accounts.enabled;$('welcome-guest').hidden=!accounts.enabled;$('welcome-trainer').hidden=true;
    $('create-trainer').disabled=false;$('sign-in-trainer').disabled=false;
    $('create-trainer').onclick=()=>openWhenReady('create');$('sign-in-trainer').onclick=()=>openWhenReady('login');
    $('play-guest').onclick=()=>{
     $('welcome-copy').textContent='Tap a game to play. Your stars save on this device.';
-    $('games-heading').focus({preventScroll:true});scrollTo({top:0,behavior:reduce.matches?'instant':'smooth'});
+    $('games-heading').focus({preventScroll:true});scrollTo({top:0});
    };
   }
   // Hosts without accounts already know the answer; never cover it.
@@ -105,12 +108,12 @@
    sheet=image;resize();rate=90;last=performance.now();draw();still.style.visibility='hidden';wake();
   }
   function settle(){
-   section.classList.toggle('still',quiet());document.querySelector('.legends').classList.toggle('still',quiet());
+   document.body.classList.toggle('still',quiet());
    if(quiet())still.style.visibility='';else if(sheet)still.style.visibility='hidden';
    if(quiet())battle.classList.remove('surge');else if(document.readyState==='complete')load();wake();
   }
   const watch=el=>{const o=new IntersectionObserver(([entry])=>{el.classList.toggle('asleep',!entry.isIntersecting);if(el===section){awake=entry.isIntersecting&&!document.hidden;last=performance.now();wake();}});o.observe(el);};
-  watch(section);watch(document.querySelector('.legends'));
+  watch(section);
   document.addEventListener('visibilitychange',()=>{awake=!document.hidden&&!section.classList.contains('asleep');last=performance.now();wake();});
   new ResizeObserver(()=>{if(sheet){resize();draw();}}).observe(canvas);
   reduce.addEventListener?.('change',settle);
@@ -125,6 +128,8 @@
   settle();
   return {calm(value){if(value!==off){off=value;settle();}}};
  }
+ // The line under the heading already says where a guest's stars live; only news is worth a second line.
+ const status=$('trainer-status'),hush=()=>{status.hidden=/^Guest · saved/.test(status.textContent);};new MutationObserver(hush).observe(status,{childList:true,characterData:true,subtree:true});hush();
  stage=createStage();
  render(window.patternAccountsPreview,false);
  window.patternArcadePreviewReady=true;

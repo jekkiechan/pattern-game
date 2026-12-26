@@ -1,7 +1,7 @@
 """Renders the arcade's front-page art from the games themselves.
 
 Serve the repository, then:  python scripts/arcade-art.py [part ...]
-Parts: pattern spirit stadium moments sky icons (default: all). Output: assets/arcade/.
+Parts: pattern top spirit stadium lobby moments sky icons (default: all). Output: assets/arcade/.
 Needs the tests' Playwright (GAME_URL and CHROMIUM_PATH work as in the browser suites).
 Run it again whenever THE PATTERN's model, his spirit or the stadium changes.
 """
@@ -54,6 +54,11 @@ STADIUM='''()=>{const {art}=window,{d}=art;d.fighters.forEach(f=>{f.root.visible
  for(let i=0;i<8;i++)d.stadium.update(.1,{time:3,radius:d.match.radius,playing:true,motion:true,excitement:1});
  art.size(1500,1180);art.cam([0,2.5,9.6],[0,3.35,0],60);art.grade(d.stadium.exposure??1,.6);d.draw(d.world);const c=art.canvas(1400,1101),g=c.getContext('2d');g.filter='blur(1.6px)';g.drawImage(d.canvas,-4,-4,1408,1109);
  d.fighters.forEach(f=>f.root.visible=true);return [['stadium.webp',c.toDataURL('image/webp',.6)]];}'''
+# The lobby's backdrop: the same stadium from further back, brighter, out of focus behind the podium.
+LOBBY='''()=>{const {art}=window,{d}=art;d.fighters.forEach(f=>{f.root.visible=f.launcher.visible=false;});d.stadium.cheer(1);d.stadium.flash('#6fb8ff',.5);
+ for(let i=0;i<8;i++)d.stadium.update(.1,{time:3,radius:d.match.radius,playing:true,motion:true,excitement:1});
+ art.size(1900,1500);art.cam([0,3.3,10.4],[0,4.15,0],62);art.grade((d.stadium.exposure??1)*1.5,.85);d.draw(d.world);const c=art.canvas(1800,1421),g=c.getContext('2d');g.filter='blur(2.4px) saturate(1.15)';g.drawImage(d.canvas,-6,-6,1812,1433);
+ d.fighters.forEach(f=>f.root.visible=true);return [['../ui/lobby.webp',c.toDataURL('image/webp',.62)]];}'''
 # Three real moments of a duel, for the "how to play" strip. Time is stepped by hand, so every run looks the same.
 SEED='''let artSeed=20;Math.random=()=>{artSeed=(artSeed*16807)%%2147483647;return artSeed/2147483647;};
 localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true}));'''%HERO
@@ -132,6 +137,8 @@ ICONS='''()=>{const {art}=window;art.studio(31);art.size(1200,1200);art.cam([0,6
   const w=size*fit,blade=art.crop(top,box,Math.round(w));g.drawImage(blade,(size-blade.width)/2,(size-blade.height)/2);
   // Fewer colour steps: a third of the PNG size, no visible change.
   const image=g.getImageData(0,0,size,size),p=image.data;for(let i=0;i<p.length;i++)if(i%4<3)p[i]=Math.round(p[i]/8.5)*8.5;g.putImageData(image,0,0);return [name,c.toDataURL('image/png')];});}'''
+# THE PATTERN from above, for the little blade that hops through Skybound's card.
+TOP='''()=>{const {art}=window;art.studio(31);art.size(900,900);art.cam([0,6,1.1],[0,.1,0],32);art.grade(.92,.4);const top=art.blur([()=>art.pose(.52,.12)]);return [art.file('blade-pattern.webp',art.crop(top,art.bounds(top),286),.8)];}'''
 def save(files):
  for name,url in files:
   data=base64.b64decode(url.split(',')[1]);(OUT/name).write_bytes(data);print(f'{name}: {len(data)/1024:.0f} KB',flush=True)
@@ -141,16 +148,18 @@ def beybattle(browser):
 def duel(page):
  page.evaluate("__bey.setup('duel')");page.click('#start-match',force=True);page.wait_for_function('__bey.match');page.wait_for_timeout(500);page.evaluate(KIT)
 if __name__=='__main__':
- OUT.mkdir(parents=True,exist_ok=True);want=sys.argv[1:] or ['pattern','spirit','stadium','moments','sky','icons']
+ OUT.mkdir(parents=True,exist_ok=True);want=sys.argv[1:] or ['pattern','top','spirit','stadium','lobby','moments','sky','icons']
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader'])
-  if {'pattern','spirit','icons'}&set(want):
+  if {'pattern','top','spirit','icons'}&set(want):
    page=beybattle(browser);page.evaluate(KIT)
    if 'pattern' in want:save(page.evaluate(PATTERN))
+   if 'top' in want:save(page.evaluate(TOP))
    if 'spirit' in want:save(page.evaluate(SPIRIT))
    if 'icons' in want:save(page.evaluate(ICONS))
    page.close()
-  if 'stadium' in want:page=beybattle(browser);duel(page);save(page.evaluate(STADIUM));page.close()
+  for part,shot in (('stadium',STADIUM),('lobby',LOBBY)):
+   if part in want:page=beybattle(browser);duel(page);save(page.evaluate(shot));page.close()
   if 'moments' in want:moments(browser)
   if 'sky' in want:
    page=browser.new_page();page.on('pageerror',lambda e:print('Page error:',e));page.goto(BASE+'/beyblade-climber.html');page.wait_for_function('window.patternClimberReady');save(page.evaluate(SKY));page.close()

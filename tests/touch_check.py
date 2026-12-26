@@ -9,7 +9,9 @@ def touch_layouts(browser):
   if (w,h) not in [(390,844),(844,390),(820,1180)]:page.add_init_script("const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){return t.startsWith('webgl')?null:get.call(this,t,...a)}")
   page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');at=f'{w}x{h}'
   fits(page,at+' home');inside(page,['#play-now'],48,at+' home');page.screenshot(path=str(OUT/f'touch-home-{at}.png'))
-  small=page.evaluate("()=>[...document.querySelectorAll('.home-screen button')].map(b=>[b.id||b.className,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<48||b[2]<48)");assert not small,(at,small)
+  small=page.evaluate("()=>[...document.querySelectorAll('.home-screen button,.home-screen a,.dock button,.dock a,.app-header button,.app-header a')].filter(b=>b.offsetParent).map(b=>[b.id||b.className,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<48||b[2]<48)");assert not small,(at,small)
+  # Every way to play is on the first screen at every size: the lobby never scrolls and hides nothing but its extras.
+  inside(page,['#play-now','#play-league','#play-journey','#play-championship','#play-practice','#play-duel','#help-button'],44,at+' home')
   page.tap('#play-league');fits(page,at+' league');assert page.locator('.league-node').first.bounding_box()['height']>=48
   page.screenshot(path=str(OUT/f'touch-league-{at}.png'));page.locator('#league-screen .back-home').tap()
   page.tap('#play-duel');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
