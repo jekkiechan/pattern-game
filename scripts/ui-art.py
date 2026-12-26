@@ -2,7 +2,7 @@
 
 Serve the repository (after npm ci), then:  python scripts/ui-art.py [logos] [icons]
 Needs the tests' Playwright plus fonttools, brotli and Pillow. GAME_URL and CHROMIUM_PATH
-work as in the browser suites. Letter shapes come from the self-hosted Barlow Condensed.
+work as in the browser suites. Letter shapes come from the self-hosted Pattern Display.
 """
 import base64, io, json, os, sys
 from pathlib import Path
@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parent.parent;OUT=ROOT/'assets'/'ui';OUT.mkdir(exist_ok=True)
 BASE=os.environ.get('GAME_URL','http://127.0.0.1:8000')
 def letters(text):
- font=TTFont(ROOT/'assets/fonts/barlow-condensed-latin-800-italic.woff2');glyphs,cmap=font.getGlyphSet(),font.getBestCmap();out=[]
+ font=TTFont(ROOT/'assets/fonts/pattern-display.woff2');glyphs,cmap=font.getGlyphSet(),font.getBestCmap();out=[]
  for ch in text:
   name=cmap[ord(ch)];pen=SVGPathPen(glyphs);glyphs[name].draw(pen);out.append([pen.getCommands(),glyphs[name].width])
  return out

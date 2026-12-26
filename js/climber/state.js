@@ -1,6 +1,7 @@
 // Saves, screens and controls. The simulation is in engine.js; this file starts it, listens to it and keeps the score.
 const $=id=>document.getElementById(id);
 const trainerStorage=window.patternAccounts;
+const icon=name=>`<svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#${name}"/></svg>`,nextStep=(words,art)=>{$('next-button').innerHTML=(art==='retry'?icon(art):'')+`<b>${words}</b>`+(art==='next'?icon(art):'');};
 function readSave(){const value=trainerStorage.read('climberSkybound',{});return value&&typeof value==='object'?value:{};}
 const rawSave=readSave(),whole=n=>Number.isSafeInteger(n)&&n>0?n:0;
 const progress={version:1,medals:Array.from({length:10},(_,i)=>Math.max(0,Math.min(7,Number(rawSave.medals?.[i])|0))),blade:BLADES.some(b=>b.id===rawSave.blade)?rawSave.blade:'pattern',
@@ -20,7 +21,7 @@ function toast(text,frames=100){const t=$('toast');t.textContent=text;t.hidden=f
 function coach(text,frames=360){$('coach').textContent=text;$('coach').hidden=false;coachFrames=frames;}
 function settingsUI(){
  document.body.classList.toggle('reduced-motion',progress.reduced);
- for(const b of document.querySelectorAll('[data-switch]')){const on=b.dataset.switch==='sound'?progress.sound:!progress.reduced;b.setAttribute('aria-pressed',on);b.innerHTML=`${b.dataset.switch==='sound'?'Sound':'Motion'} <b>${on?'On':'Off'}</b>`;}
+ for(const b of document.querySelectorAll('[data-switch]')){const on=b.dataset.switch==='sound'?progress.sound:!progress.reduced;b.setAttribute('aria-pressed',on);b.innerHTML=`${icon(b.dataset.switch)}<span>${b.dataset.switch==='sound'?'Sound':'Motion'} <b>${on?'On':'Off'}</b></span>`;}
 }
 document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>{if(b.dataset.switch==='sound'){progress.sound=!progress.sound;Sound.set(progress.sound);}else progress.reduced=!progress.reduced;saveProgress();settingsUI();Sound.play('tap');});
 // --- menus -------------------------------------------------------------------------------------------------
@@ -86,7 +87,7 @@ function happen(e){
   case 'saved':toast('Bubble save!');break;
   case 'checkpoint':toast('Checkpoint!');break;
   case 'rescue':toast('Caught you!');coach('Your stars are safe. Try a Burst when you miss!',240);break;
-  case 'wind':coach('Wind coming '+(e.way>0?'→':'←'),150);break;
+  case 'wind':coach(e.way>0?'Wind blowing right!':'Wind blowing left!',150);break;
   case 'pass':toast(`You passed ${e.name}!`,130);break;
   case 'world':toast(WORLDS[e.world].name,130);break;
   case 'drop':coach('Let go to land again.',150);break;
@@ -112,19 +113,19 @@ function finishStage(){
  $('result-medals').innerHTML=[['medal','Portal',1],['star','All stars',2],['crown','No falls',4]].map(([art,label,bit],i)=>`<div class="${medals&bit?'earned':had&bit?'kept':''}" style="--i:${i}"><img src="assets/ui/${art}.webp" alt=""><span>${label}</span></div>`).join('');
  $('result-copy').textContent=`${starsCollected} of ${starsTotal} stars · ${Math.floor(run.frames/60)} seconds · best combo ${run.best}`;
  const rank=rankFor(completed()).name;$('result-promotion').textContent=won?'Your Bey leaves a new trail!':rank!==oldRank?`Tier up! You’re ${rank} now.`:progress.medals[currentStage]!==7?'Go again to win the rest. You keep what you have.':'';
- $('next-button').textContent=currentStage===9?'Storm Run!':'Next stage';$('replay-button').textContent='Again';announce($('result-title').textContent+' '+$('result-promotion').textContent);openResult(900);
+ nextStep(currentStage===9?'Storm Run!':'Next stage','next');$('result-title').className=$('result-title').textContent.length>11?'long':'';announce($('result-title').textContent+' '+$('result-promotion').textContent);openResult(900);
 }
 function finishStorm(){
  const metres=height(),before=progress.gems,old=progress.best,record=metres>old,friend=FRIENDS.find(f=>f.at>Math.max(old,metres));clearInput();if(record)progress.best=metres;bank();const won=gemLine(before);saveProgress();syncHUD();if(record)setTimeout(()=>Sound.play('best'),500);
- $('result-dialog').dataset.kind='storm';$('result-tier').textContent='Storm Run';$('result-title').textContent=metres+' m';$('result-medals').innerHTML=record&&old?`<strong class="new-best inked">New best!</strong>`:'';
+ $('result-dialog').dataset.kind='storm';$('result-tier').textContent='Storm Run';$('result-title').textContent=metres+' m';$('result-title').className='';$('result-medals').innerHTML=record&&old?`<strong class="new-best inked">New best!</strong>`:'';
  $('result-copy').textContent=friend?`Only ${friend.at-metres} m to ${friend.name}.`:'Nobody has climbed higher than you!';$('result-promotion').textContent=won?'Your Bey leaves a new trail!':record?'':`Your best is ${progress.best} m.`;
- $('next-button').textContent='Run again';announce(`${metres} metres. ${$('result-copy').textContent}`);openResult(700);
+ nextStep('Run again','retry');announce(`${metres} metres. ${$('result-copy').textContent}`);openResult(700);
 }
 // --- controls ----------------------------------------------------------------------------------------------------
 function clearInput(){for(const k in keys)keys[k]=false;for(const k in held)held[k]=false;document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));touchSide=0;arenaPointer=steerPointer=null;input.burst=false;}
 function pauseClimber(value){
  if(state!=='playing')return;paused=value;clearInput();
- if(paused){Sound.tune(run.world,false);bank();if(!$('pause-dialog').open)$('pause-dialog').showModal();}else{if($('pause-dialog').open)$('pause-dialog').close();lastTick=0;accumulator=0;canvas.focus({preventScroll:true});}
+ if(paused){Sound.tune(run.world,false);bank();$('pause-note').textContent=mode==='storm'?'Storm Run':`Stage ${currentStage+1} · ${STAGES[currentStage].name}`;if(!$('pause-dialog').open)$('pause-dialog').showModal();}else{if($('pause-dialog').open)$('pause-dialog').close();lastTick=0;accumulator=0;canvas.focus({preventScroll:true});}
 }
 $('continue-button').onclick=()=>startStage(Math.min(completed(),9));$('storm-start').onclick=()=>startStorm();
 $('climber-pause').onclick=()=>pauseClimber(true);$('climber-paused').onclick=()=>pauseClimber(false);$('pause-dialog').addEventListener('cancel',e=>{e.preventDefault();pauseClimber(false);});$('result-dialog').addEventListener('cancel',e=>{e.preventDefault();showHome();});

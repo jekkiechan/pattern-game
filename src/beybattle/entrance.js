@@ -3,6 +3,7 @@
 import {INTRO} from './camera.js';
 import {ROLES} from './roster.js';
 import {tierClass, tierPlate} from './tiers.js';
+import {icon} from '../shared/icons.js';
 
 const COUNT = .55, ROUND_TIME = 1.15;
 const TIMELINES = {
@@ -19,7 +20,7 @@ export class Entrance {
    ${['player', 'rival'].map(side => `<div class="entrance-blader ${side}"><small>${side === 'player' ? 'YOUR BLADE' : 'YOUR RIVAL'}</small><div class="entrance-tier"></div><strong></strong><span><i></i><em></em></span></div>`).join('')}
    <div class="entrance-versus"><div class="versus-half player"><img alt=""><div class="versus-words"><span></span><b></b></div></div><span class="versus-mark" aria-hidden="true">VS</span><div class="versus-half rival"><img alt=""><div class="versus-words"><span></span><b></b></div></div></div>
    <div class="entrance-count" aria-hidden="true"></div><div class="entrance-round"><small></small><strong></strong></div>
-   <button id="skip-intro" type="button">Skip <span aria-hidden="true">▸▸</span></button>`;
+   <button id="skip-intro" class="text-button" type="button">Skip${icon('skip')}</button>`;
   root.querySelector('#skip-intro').onclick = () => this.finish();
  }
  get playing() { return !!this.steps; }

@@ -13,7 +13,7 @@ if not PART:
  runs=[subprocess.Popen([sys.executable,__file__,part]) for part in ('touch','keys','calm')];sys.exit(max(run.wait() for run in runs))
 def story(**more):return json.dumps({'version':1,'name':'Haru','starter':6,'completed':0,'choices':{},'scene':None,'place':0,'quest':[0]*6,'breezes':[0]*6,**more})
 def visit(browser,state=None,query='',**options):
- context=browser.new_context(**options);context.set_default_timeout(90000);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+ context=browser.new_context(**options);context.set_default_timeout(240000);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
  if state:page.add_init_script(f"if(!localStorage.getItem('patternTrainerJourney'))localStorage.setItem('patternTrainerJourney',{json.dumps(state)})")
  page.goto(BASE+'/beybattle.html'+query+'#story');page.wait_for_function('window.__bey?.screen==="journey"');return page
 def explore(page):
@@ -22,7 +22,8 @@ def explore(page):
  page.wait_for_function('document.body.dataset.scene==="field"&&!__bey.field.sim.busy')
 at='()=>{const p=__bey.field.sim.player;return [p.x,p.y];}'
 # Below about nine frames a second an island runs slower than the clock on the wall, as it does on CI. So wait in
-# the island's own time, and aim only once the camera has come to rest.
+# the island's own time, and aim only once the camera has come to rest. At one frame a second, six of its seconds take
+# over a minute: the limit in visit() is only there to catch a hang.
 def pause(page,seconds):page.wait_for_function('end=>__bey.field.sim.time>=end',arg=page.evaluate('__bey.field.sim.time')+seconds)
 def steady(page):page.evaluate("""()=>new Promise(done=>{let last=[9,9],calm=0;const look=()=>{const a=__bey.field.view.above(0,0,0);calm=Math.hypot(a.x-last[0],a.y-last[1])<.0004?calm+1:0;last=[a.x,a.y];calm>4?done():requestAnimationFrame(look);};look();})""")
 class Thumbs:

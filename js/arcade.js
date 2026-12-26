@@ -9,7 +9,7 @@
  function openWhenReady(mode='login'){
   if(window.patternAccounts){window.patternAccounts.open(mode);return;}
   const dialog=$('trainer-dialog');
-  dialog.innerHTML='<form method="dialog"><button class="dialog-close" aria-label="Close trainer">×</button></form><p class="eyebrow">YOUR PATTERN ARCADE TRAINER</p><h2>Opening your trainer…</h2>';
+  dialog.innerHTML='<form method="dialog"><button class="dialog-close" aria-label="Close trainer"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form><p class="eyebrow">YOUR PATTERN ARCADE TRAINER</p><h2>Opening your trainer…</h2>';
   if(!dialog.open)dialog.showModal();
   window.patternAccountsReady.then(accounts=>{if(dialog.open)accounts.open(mode);});
  }

@@ -1,23 +1,33 @@
 /* Pattern's shared type and "arena at night" palette. All font files are served locally. */
+/* Pattern Display is our own cut of Anybody (scripts/build-fonts.py). Its italic 800 shouts; its upright 600 labels. */
 @font-face {
-  font-family: 'Barlow Condensed';
-  src: url('../assets/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
+  font-family: 'Pattern Display';
+  src: url('../assets/fonts/pattern-display.woff2') format('woff2');
+  size-adjust: 94%;
   font-style: italic;
   font-weight: 800;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Barlow Condensed';
-  src: url('../assets/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+  font-family: 'Pattern Display';
+  src: url('../assets/fonts/pattern-label.woff2') format('woff2');
+  size-adjust: 94%;
   font-style: normal;
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
-  font-family: 'Noto Sans';
-  src: url('../assets/fonts/noto-sans-latin.woff2') format('woff2');
+  font-family: 'Pattern Wide';
+  src: url('../assets/fonts/pattern-wide.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Rubik';
+  src: url('../assets/fonts/rubik-latin.woff2') format('woff2');
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-display: swap;
 }
 @font-face {
@@ -29,8 +39,9 @@
 }
 :root {
   color-scheme: dark;
-  --font-ui: 'Noto Sans', 'Segoe UI', sans-serif;
-  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;   /* italic 800, upper case */
+  --font-ui: 'Rubik', 'Segoe UI', sans-serif;
+  --font-display: 'Pattern Display', 'Arial Narrow', sans-serif;   /* italic 800 in capitals; 600 normal for small labels */
+  --font-wide: 'Pattern Wide', 'Pattern Display', sans-serif;      /* one word per screen: Victory, Paused, Round 1 */
   --font-story: 'Noto Serif', Georgia, serif;                       /* The Wind Road only */
   --font-numeric: var(--font-ui);
   --premium-bg: #070b16;

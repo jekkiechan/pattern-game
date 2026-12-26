@@ -61,7 +61,7 @@ def story(browser):
  page.click('[data-choice="wonder"]');assert page.locator('.dialogue-reply').is_visible();assert 'You:' in page.locator('.chosen-line').inner_text()
  # Reload in the middle of a talk: same line, same answer, standing at the ring.
  load(page);page.wait_for_selector('.dialogue-reply');assert page.evaluate('__bey.journey.scene.line')==1;portraits(page)
- assert page.evaluate('document.fonts.check("16px Noto Sans")')
+ assert page.evaluate('document.fonts.check("16px Rubik")')
  page.screenshot(path=str(OUT/'dialogue.png'))
  for chapter in range(6):
   # Software 3D draws a few frames a second. field_check.py draws every island; here only the first is on show.

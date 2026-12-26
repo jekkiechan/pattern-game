@@ -36,10 +36,11 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `field-view.js`, `field-kit.js`, `field-props.js`, `field-people.js` | The islands and the cast in 3D |
 | `field-screen.js` | Thumb stick, launch button, goal card and hints around an island |
 
-Buttons, cards, counters and the dock are `css/game-ui.css`, shared with the other pages;
-`css/lobby.css` is the home screen and the bar on every menu. Older menus build on
-`css/league.css`. `css/beybattle-arena.css` owns HUD, entrance, clash and
-results; `css/beybattle-roster.css` blade select, league and touch layouts;
+Buttons, tiles, dialogs, slabs, counters and the dock are `css/game-ui.css`, shared with the other
+pages; `css/lobby.css` is the home screen and the bar on every menu; `css/league.css` is only resets
+and notices. `css/match.css` owns the scoreboard, action buttons, launch, clash, results and
+bracket at every size; `css/beybattle-arena.css` the 3D view, words over it and the entrance;
+`css/beybattle-roster.css` blade select and league;
 `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
 special banners. `css/journey.css` is the story; only its
 narrator and journal use Noto Serif. The build entry is `app.js`; generated output is

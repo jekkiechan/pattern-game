@@ -35,7 +35,7 @@ export class VisualTutorial{
   this.index=index;const l=this.lesson,p=this.parts;
   p.icon.innerHTML=ICONS[l.icon];p.title.textContent=l.name;p.copy.textContent=l.line;p.count.textContent=`${index+1} / ${LESSONS.length}`;
   p.keys.innerHTML=(l.keys||[]).map(k=>`<kbd>${k}</kbd>`).join(' ');
-  p.tryIt.textContent=l.drill?'Try it!':'Try all moves!';
+  p.tryIt.querySelector('b').textContent=l.drill?'Try it!':'Try all moves!';
   p.tabs.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
   const tab=p.tabs.children[index];p.tabs.scrollTo?.({left:tab.offsetLeft-(p.tabs.clientWidth-tab.offsetWidth)/2,behavior:'auto'});
   this.dialog.dataset.from=from>0?'next':from<0?'prev':'';

@@ -1,5 +1,6 @@
 import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,abilityDescription,moveLine} from './roster.js';
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
+import {icon,starRow} from '../shared/icons.js';
 import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
 import {Display} from './renderer.js';
@@ -54,7 +55,7 @@ const title=name=>name.toLowerCase().replace(/(^|[\s:-])\w/g,c=>c.toUpperCase())
 const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px)');
 const live=()=>!!display.spiritOn;   // a real 3D spirit is on stage, so the still one steps aside
 function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
-function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST CHALLENGER':'YOUR RIVAL';}
+function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
 function show(next){
  specialEffects.clear();
  entrance.cancel();popups.clear();late.length=0;if(next!=='battle')drill.stop();if(next==='home')after=null;
@@ -106,7 +107,7 @@ function updateRecord(){
  $('league-cta').textContent=complete?'Play again':stars?'Continue':'Start';
  // The bar on top: who you are and how far you have come.
  const road=journey.state,seals=road?.completed||0;
- $('plate-name').textContent=accounts.user?.name||road?.name||'Trainer';if(accounts.user&&!$('trainer-button').closest('.player-plate'))document.querySelector('.player-plate').append($('trainer-button'));$('plate-rank').textContent=complete?'League legend':tier.name+' league';
+ $('plate-name').textContent=accounts.user?.name||road?.name||'Trainer';if(accounts.user&&!$('trainer-button').closest('.player-plate'))document.querySelector('.player-plate').append($('trainer-button'));$('plate-rank').innerHTML=complete?'<span>League </span>legend':tier.name+'<span> league</span>';
  $('plate-fill').style.setProperty('--k',(stars/27).toFixed(3));$('plate-blade').innerHTML=framed(options.player);
  $('count-stars').textContent=stars;$('count-cups').textContent=options.trophies;$('count-seals').textContent=seals;
  $('road-line').textContent=!road?.name?'Story adventure':seals>5?'The wind is free!':'Chapter '+(seals+1);
@@ -119,7 +120,7 @@ function renderLeague(){
   return `<button class="league-node ${tierClass(key)} ${current?'current':''} ${medals?'complete':''}" data-tier="${i}" ${locked?'disabled':''} aria-label="${tier.name} tier. ${ROSTER[tier.rival].name}. ${locked?'Win the previous tier to unlock':medals?medals+' of 3 stars. Replay':'Ready to play'}">
    <span class="node-step">${i+1}</span>${framed(tier.rival,'node-art')}
    <span class="node-words">${tierPlate(key)}<strong>${title(ROSTER[tier.rival].name)}</strong><small>${ARENAS.find(a=>a.id===tier.arena).name}</small></span>
-   <span class="node-state">${locked?'<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v12H5V10zm2.500 0h5V7a2.500 2.500 0 0 0-5 0z"/></svg><b>Locked</b>':`<span class="node-stars">${'★'.repeat(medals)}<i>${'★'.repeat(3-medals)}</i></span><b>${medals?'Play again':'Battle'}</b>`}</span></button>`;}).join('');
+   <span class="node-state">${locked?`${icon('lock')}<b>Locked</b>`:`${starRow(medals)}<b>${medals?'Play again':'Battle'}</b>`}</span></button>`;}).join('');
  $('league-summary').textContent=done?'All nine beaten! Now collect every star.':'Beat each rival to climb. Win up to 3 stars!';
 }
 function updateFeatured(){
@@ -145,8 +146,8 @@ function setup(nextMode){
  mode=nextMode;session=null;match=null;closeDialogs();setPaused(false);arena=mode==='league'?LEAGUE[leagueTier].arena:options.arena;
  $('setup-mode').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER':{duel:'QUICK DUEL',practice:'PRACTICE',championship:'CHAMPIONSHIP'}[nextMode];
  $('change-rival').hidden=['championship','league'].includes(mode);$('match-settings').hidden=mode==='league';$('league-context').hidden=mode!=='league';
- if(mode==='league'){const tier=LEAGUE[leagueTier];$('league-context-title').textContent=tier.theme;$('league-context-copy').textContent=tier.tip;$('league-goals').innerHTML=challengeGoals(leagueTier).map(g=>`<span><i aria-hidden="true">★</i>${g.label}</span>`).join('');}
- $('start-match').innerHTML=`<b>${mode==='practice'?'Start practice':mode==='championship'?'See your rivals':'Battle!'}</b>`;chooseRival();show('setup');
+ if(mode==='league'){const tier=LEAGUE[leagueTier];$('league-context-title').textContent=tier.theme;$('league-context-copy').textContent=tier.tip;$('league-goals').innerHTML=challengeGoals(leagueTier).map(g=>`<span>${icon('star')}${g.label}</span>`).join('');}
+ $('start-match').innerHTML=`<b>${mode==='practice'?'Start practice':mode==='championship'?'Meet rivals':'Battle!'}</b>`;chooseRival();show('setup');
 }
 function updateInspector(){
  const c=ROSTER[selected],role=ROLES[c.role],best=isStrongest(c.id),stage=$('blade-stage');
@@ -283,7 +284,7 @@ function bookmark(){
 // Put a battle that was left for practice back on screen, paused.
 function resumeBattle(){
  finishHandled=false;finishDelay=0;$('launch-panel').hidden=match.state!=='ready';$('battle-announcement').textContent='';
- battleHeading();show('battle');if(match.state==='ready')introDone();setLock(!!match.lock);openDialog('pause-dialog');
+ battleHeading();show('battle');if(match.state==='ready')introDone();setLock(!!match.lock);openPause();
 }
 function warmup(from=null){
  if(mode!=='practice')after??=bookmark();
@@ -307,10 +308,10 @@ function updateHUD(){
  $('player-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[0]?'won':''}"></i>`).join('');$('opponent-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[1]?'won':''}"></i>`).join('');
  $('round-time').textContent=`0:${String(Math.floor(match.time)).padStart(2,'0')}`;
  const ready=match.state==='playing'&&!paused;
- for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Counter now!':'Close the gap'],['guard',a.guardCD,COOLDOWN.guard,'Block a rush']]){
-  $(name+'-button').disabled=!ready||cd>0;$(name+'-status').textContent=cd>0?`Ready in ${cd.toFixed(1)}s`:label;$(name+'-button').querySelector('i').style.transform=`scaleX(${1-cd/total})`;
+ for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Now!':'Attack'],['guard',a.guardCD,COOLDOWN.guard,'Block']]){
+  $(name+'-button').disabled=!ready||cd>0;$(name+'-status').textContent=cd>0?cd.toFixed(1)+' s':label;$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
  }
- $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);$('special-status').textContent=a.energy>=100?'Ready to unleash':`Energy ${Math.floor(a.energy)}%`;$('special-button').querySelector('i').style.transform=`scaleX(${a.energy/100})`;
+ $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);$('special-status').textContent=a.energy>=100?'Ready!':Math.floor(a.energy)+'%';$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
  const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4;
  if(match.lock){$('clash-fill').style.transform=`scaleX(${.5+match.lockLead()*.5})`;}
  const warned=incoming&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');$('rival-warning').textContent=urgent?'RUSH! · GUARD NOW':b.rush>0?'RIVAL RUSHING · GET READY':'RIVAL WINDING UP…';$('rival-warning').classList.toggle('urgent',urgent);
@@ -320,40 +321,45 @@ function updateHUD(){
  $('battle-hint').textContent=match.lock?'Spin clash! Tap as fast as you can.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?'Your signature move is ready. Tap Special.':b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.';
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
-  $('battle-objective').textContent=bonus.every(g=>g.done)?'★ Both skill stars ready! Win the duel to keep them.':`☆ ${goal.label} · ${goal.value} / ${goal.target}`;
+  setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);
  }
 }
+// The one big button after a battle: what it does, with its picture.
+function nextStep(words,art){$('result-next').innerHTML=art==='next'?`<b>${words}</b>${icon(art)}`:`${icon(art)}<b>${words}</b>`;}
+function setLine(id,art,words){if($(id).dataset.words===words)return;$(id).dataset.words=words;$(id).innerHTML=art;$(id).append(words);}
+// Both blades and the score between them, for the pause and result slabs.
+function faceOff(label=''){return `<span class="duo-frame">${framed(match.blades[0].id)}</span><div class="duo-words">${label?`<small>${label}</small>`:''}<div class="duo-score" role="img" aria-label="You ${session.score[0]}, rival ${session.score[1]}"><b>${session.score[0]}</b><i></i><b>${session.score[1]}</b></div></div><span class="duo-frame">${framed(match.blades[1].id)}</span>`;}
 function finishRound(){
  $('result-reward').hidden=true;
  $('result-loadout').hidden=mode==='journey';
- const resultBack=$('result-screen').querySelector('.back-home');resultBack.textContent=mode==='journey'?'Back to the island':'Back to home';resultBack.onclick=mode==='journey'?openJourney:home;
+ const resultBack=$('result-screen').querySelector('.back-home');$('result-back').textContent=mode==='journey'?'Island':'Home';resultBack.onclick=mode==='journey'?openJourney:home;
  if(mode==='practice'){
   trained();drill.stop();
   $('result-eyebrow').textContent='PRACTICE COMPLETE';$('result-title').textContent='You’re ready!';$('result-description').textContent='You know every move. Now win a real battle!';$('result-score').innerHTML='';$('result-tip').textContent='Orange warning? Guard. Gold bar? Special!';
-  $('result-next').textContent=(after?.label??'Play a real duel')+' →';$('result-next').onclick=()=>{const back=after;after=null;if(back)back.go();else setup('duel');};
+  nextStep(after?.label??'Play a real duel','play');$('result-next').onclick=()=>{const back=after;after=null;if(back)back.go();else setup('duel');};
  }else{
   const winner=match.winner;if(winner!==null)session.score[winner]++;addStats(session.stats,match.blades[0].stats);
   const done=session.score.some(s=>s>=2);session.duelComplete=done;session.won=session.score[0]>=2;
   if(done&&session.won){options.wins++;if(mode==='championship'&&session.stage===2){options.trophies++;const legacy=read('beybattleSave',{});accounts.write('beybattleSave',{...legacy,wins:options.trophies,lastWinChar:ROSTER[selected].name});}save();}
   $('result-eyebrow').textContent=done?(mode==='championship'&&session.won&&session.stage===2?'CHAMPIONSHIP COMPLETE':'DUEL COMPLETE'):match.reason.toUpperCase();
-  $('result-title').textContent=done?(session.won?(mode==='championship'&&session.stage===2?'Champion!':'Duel won!'):'Good battle.'):(winner===null?'Evenly matched.':winner===0?'Round won.':'Rival takes the round.');
-  $('result-description').textContent=done?(session.won?'You read the battle and made your moves count.':'Your next attempt starts fresh. Every round is a chance to find your timing.'):(winner===null?'Both blades finished together. Replay this round.':`First to two wins. ${winner===0?'Keep your momentum.':'You can turn this around.'}`);
-  $('result-score').innerHTML=`<div><span>YOU</span>${session.score[0]}</div><b class="divider">—</b><div><span>RIVAL</span>${session.score[1]}</div>`;
-  const stats=match.blades[0].stats;$('result-tip').textContent=stats.guards===0?'Try this: wait for “GUARD NOW”, then tap Guard. It blocks 75% of incoming damage.':stats.specials===0?'Try this: watch the gold energy bar. When it fills, one tap unleashes your signature move.':stats.perfects===0?'Level up your timing: guard just as a rush hits to earn a perfect block and a counter-dash.':ROLES[ROSTER[selected].role].tip;
-  $('result-next').textContent=!done?'NEXT ROUND →':mode==='championship'&&session.won&&session.stage<2?'NEXT CHALLENGER →':mode==='championship'&&!session.won?'RETRY THIS CHALLENGER →':'REMATCH →';
+  $('result-title').textContent=done?(session.won?(mode==='championship'&&session.stage===2?'Champion!':'Duel won!'):'Good battle!'):(winner===null?'It’s a tie!':winner===0?'Round won!':'Round lost');
+  $('result-description').textContent=done?(session.won?mode==='championship'?session.stage<2?'One step closer to the trophy.':'The trophy is yours!':'':(session.score[0]?'So close':'Shake it off')+'. You can win the next one!'):winner===null?'Both blades stopped together. Play it again.':winner===0?'One more win takes the duel.':session.score[0]?'Next round decides it!':'Win the next round to stay in.';
+  $('result-score').innerHTML=faceOff();
+  const stats=match.blades[0].stats;$('result-tip').textContent=stats.guards===0?'See “Guard now”? Tap Guard. It blocks 75% of the hit.':stats.specials===0?'When Special turns all gold, tap it!':stats.perfects===0?'Guard at the last moment for a perfect block. Then counter!':ROLES[ROSTER[selected].role].tip;
+  !done?nextStep('Next round','next'):mode==='championship'&&session.won&&session.stage<2?nextStep('Next rival','next'):mode==='championship'&&!session.won?nextStep('Try again','retry'):nextStep('Rematch','retry');
   $('result-next').onclick=()=>{if(!done){session.round++;newRound();}else if(mode==='championship'&&session.won&&session.stage<2){session.stage++;session.score=[0,0];session.round=1;showBracket();}else{session.score=[0,0];session.round=1;if(mode==='championship'&&session.won)session.stage=0;newRound();}};
   if(done){
    const originalNext=$('result-next').onclick;$('result-next').onclick=()=>{session.stats={};originalNext();};
   }
   if(mode==='league'){
    const tier=LEAGUE[session.tier],award=awardTier(options.league,session.tier,session.stats,done&&session.won);
-   $('result-reward').hidden=false;$('result-reward').innerHTML=`<p class="reward-title">${done&&session.won?'★'.repeat(award.stars)+'☆'.repeat(3-award.stars)+' · '+tier.name.toUpperCase()+' TIER CLEARED':tier.name.toUpperCase()+' TIER · SKILL STARS'}</p><div>${award.goals.map(g=>`<span class="${g.done?'earned':''}">${g.done?'★':'☆'} ${g.label} <small>${g.value}/${g.target}</small></span>`).join('')}</div>`;
+   $('result-reward').hidden=false;$('result-reward').innerHTML=`<p class="reward-title">${done&&session.won?starRow(award.stars):''}${tier.name} tier ${done&&session.won?'cleared':'stars'}</p><div>${award.goals.map(g=>`<span class="${g.done?'earned':''}">${icon('star')}${g.label} <small>${g.value} / ${g.target}</small></span>`).join('')}</div>`;
    if(done&&session.won){
     options.league=award.league;save();$('result-title').textContent=session.tier===8?'God tier conquered!':tier.name+' conquered!';
-    $('result-description').textContent=session.tier===8?'Nine tiers. Nine rivals. You mastered the league. Replay any tier to collect every skill star.':`${LEAGUE[session.tier+1].name} tier is unlocked. Your ${award.stars} ${award.stars===1?'star is':'stars are'} saved. Replay anytime to improve your best.`;
-    $('result-next').textContent=session.tier===8?'VIEW MY LEAGUE →':'NEXT TIER · '+LEAGUE[session.tier+1].name.toUpperCase()+' →';
+    $('result-description').textContent=session.tier===8?'All nine rivals beaten! Now collect every star.':`${LEAGUE[session.tier+1].name} tier is open!`;
+    nextStep(session.tier===8?'See my league':'Next tier','next');
     $('result-next').onclick=()=>{if(session.tier===8){match=null;show('league');}else{leagueTier=session.tier+1;setup('league');}};
-   }else if(done){$('result-description').textContent='Your unlocked tiers and best stars are safe. Try this rival again with a fresh start.';$('result-next').textContent='TRY THIS TIER AGAIN →';}
+   }else if(done){$('result-description').textContent='So close. Your stars are safe!';nextStep('Try again','retry');}
   }
   if(mode==='journey'&&done){
    const chapter=session.chapter,c=CHAPTERS[chapter];
@@ -361,21 +367,23 @@ function finishRound(){
    $('result-eyebrow').textContent=c.place+' · '+(session.won?'You won!':'Good fight');
    $('result-title').textContent=session.won?c.seal+' seal won!':'So close!';
    $('result-description').textContent=session.won?'The wind is stirring. Come and see!':'Everybody loses sometimes. Try again, or explore the island first.';
-   $('result-next').textContent=session.won?'Wake the wind!':'Rematch!';
+   session.won?nextStep('Wake the wind!','motion'):nextStep('Rematch!','retry');
    $('result-next').onclick=session.won?openJourney:()=>startJourneyBattle(chapter,journey.state.starter);
   }
  }
  $('result-emblem').innerHTML=framed(selected);
- const s=session.duelComplete?session.stats:match.blades[0].stats;$('result-stats').innerHTML=[['DASH HITS',s.rushHits],['PERFECT GUARDS',s.perfects],['SPECIALS',s.specials]].map(([label,n])=>`<div><b>${n||0}</b><span>${label}</span></div>`).join('');
+ const s=session.duelComplete?session.stats:match.blades[0].stats;$('result-stats').innerHTML=[['Dash hits',s.rushHits,'dash','#6cc6ff'],['Perfect guards',s.perfects,'perfect','#5ff0be'],['Specials',s.specials,'special','#ffd24a']].map(([label,n,art,color])=>`<div class="${n?'':'none'}" style="--c:${color}">${icon(art)}<b>${n||0}</b><span>${label}</span></div>`).join('');
+ $('result-title').dataset.long=$('result-title').textContent.length>13;
  $('result-screen').classList.toggle('celebrate',mode==='practice'||match.winner===0);const good=mode==='practice'||match.winner===0;sound.play(good?'win':'lose');sound.scene(good?'victory':'defeat');if($('result-reward').querySelector('.earned'))sound.play('star');show('result');
 }
 function showBracket(){
- $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':''}"><small>${['OPENING DUEL','SEMI-FINAL','FINAL'][i]}</small>${framed(id)}${tierPlate(ROSTER[id].tier)}<b>${title(ROSTER[id].name)}</b><span>${i<session.stage?'WON ✓':i===session.stage?'UP NEXT':'WAITING'}</span></div>`).join('');show('bracket');
+ $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':i<session.stage?'beaten':''}"><small>${['Opening duel','Semi-final','Final'][i]}</small>${framed(id)}${tierPlate(ROSTER[id].tier)}<b>${title(ROSTER[id].name)}</b><span>${i<session.stage?icon('check')+'Won':i===session.stage?'Up next':'Waiting'}</span></div>`).join('');show('bracket');
 }
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 function openDialog(id,move){if(screen==='battle')setPaused(true);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();if(id==='help-dialog')tutorial.show(Math.max(0,LESSONS.indexOf(lesson(move))));}
 function setPaused(on){paused=on;sound.pause(on);}
-function pause(){if(screen==='battle'&&!document.querySelector('dialog[open]'))openDialog('pause-dialog');}
+function pause(){if(screen==='battle'&&!document.querySelector('dialog[open]'))openPause();}
+function openPause(){$('pause-match').innerHTML=mode==='practice'?'':faceOff($('match-label').textContent);$('pause-match').hidden=mode==='practice';openDialog('pause-dialog');}
 function home(){closeDialogs();setPaused(false);match=null;session=null;selected=options.player;featured=options.picked?selected:THE_PATTERN;show('home');}
 $('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{after=null;drillFrom=null;setup('practice');};$('play-championship').onclick=()=>setup('championship');
 $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=e.target.closest('[data-tier]');if(b&&!b.disabled){leagueTier=+b.dataset.tier;setup('league');}};
@@ -400,7 +408,7 @@ for(const type of ['dash','guard','special']){
 $('pause-button').onclick=pause;$('resume-button').onclick=()=>{$('pause-dialog').close();setPaused(false);};$('quit-match').onclick=()=>mode==='practice'?leavePractice():mode==='journey'?openJourney():home();
 $('learn-button').onclick=()=>openDialog('help-dialog');
 $('settings-button').onclick=()=>openDialog('settings-dialog');$('help-button').onclick=()=>openDialog('help-dialog');
-$('pause-help').onclick=()=>{$('pause-dialog').close();openDialog('help-dialog');};$('leave-practice').onclick=$('coach-leave').onclick=leavePractice;
+$('pause-help').onclick=()=>{$('pause-dialog').close();openDialog('help-dialog');};$('pause-settings').onclick=()=>openDialog('settings-dialog');$('leave-practice').onclick=$('coach-leave').onclick=leavePractice;
 // TRY IT practises the move on show; the first lesson, and new players, get the whole path.
 $('help-practice').onclick=()=>{const go=firstBattle;firstBattle=null;if(go)after={label:'Start your battle',go};warmup(tutorial.lesson.drill?tutorial.lesson.id:null);};
 $('coach-skip').onclick=()=>match?.state==='ready'?launch(true):drill.skip();$('coach-again').onclick=()=>warmup(drill.lesson);

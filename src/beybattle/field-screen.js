@@ -3,6 +3,7 @@
 import {Field, TICK} from './field-sim.js';
 import {RIBBONS} from './field-view.js';
 import {BREEZES, breezeCount} from './journey.js';
+import {icon} from '../shared/icons.js';
 const REACH = 54, ICONS = {smash:'crate', letters:'letter', song:'note', ring:'battle', talk:'heart', t:'lamp', W:'windmill', k:'crystal', n:'fan'};
 const TUNE = [1, 1.26, 1.5, 2];   // the four singing stones
 export const island = i => `assets/road/${i+1}.webp`;
@@ -12,7 +13,7 @@ export class FieldScreen {
  constructor(host, {display, sound, on}) {
   Object.assign(this, {host, display, sound, on}); this.keys = new Set(); this.stick = null; this.walk = null; this.clock = 0; this.acc = 0; this.touch = matchMedia('(hover:none), (pointer:coarse)');
   host.innerHTML = `<div class="field-view" id="field-view"></div><div class="field-pad" aria-hidden="true"></div>
-   <div class="field-hud"><button class="g-square" data-journey="leave-field" aria-label="Back to the map"><img src="assets/ui/map.webp" alt=""></button>
+   <div class="field-hud"><button class="g-square" data-journey="leave-field" aria-label="Back to the map">${icon('map')}</button>
     <div class="goal-card" role="status"><img alt=""><b></b><i></i></div>
     <div class="counter breeze-count" role="img"><img src="assets/ui/breeze.webp" alt=""><b>0</b><small>/${BREEZES}</small></div></div>
    <p class="field-say" role="status" hidden></p><p class="field-hint" hidden></p>

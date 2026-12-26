@@ -1,10 +1,11 @@
 import {SPECIALS, BLADE_TIERS} from './roster.js';
 import {signatureOf, RANK} from './signatures.js';
 import {FLAT} from './signatures-canvas.js';
+import {icon} from '../shared/icons.js';
 
 const TAU = Math.PI * 2;
 const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
-const SYMBOLS = {rush:'➤', wave:'◎', guard:'⬡', mend:'✦', drain:'↝', counter:'◇'};
+const CRESTS = {rush:'dash', wave:'hit', guard:'guard', mend:'plus', drain:'bolt', counter:'counter'};
 const tint = hex => '#' + hex.slice(1).match(/../g).map(channel => {
  const n = parseInt(channel, 16);
  return Math.round(n + (255-n)*.3).toString(16).padStart(2, '0');
@@ -62,7 +63,7 @@ export class SpecialEffects {
    const el = this.callouts[e.i];
    el.dataset.kind = e.kind;
    el.style.setProperty('--special-color', this.active[e.i].color);
-   el.querySelector('.special-crest').textContent = SYMBOLS[e.kind];
+   el.querySelector('.special-crest').innerHTML = icon(CRESTS[e.kind]);
    el.querySelector('small').textContent = e.i ? 'RIVAL · SPECIAL MOVE' : 'YOU · SPECIAL MOVE';
    el.querySelector('strong').textContent = e.name;
    el.querySelector('.special-kind').textContent = SPECIALS[e.kind].label;
@@ -99,7 +100,7 @@ export class SpecialEffects {
   }
   // On a short upright phone the card gives way, so the summoned figure still fits above it.
   const wide = right-left, tight = view.height < 540 && view.width > view.height, squeeze = clamp((low-(board?.bottom ?? view.top))/350, .62, 1), tall = Math.round(clamp(view.height*(tight ? .29 : s.rank > 2 ? .18 : .155), tight ? 88 : s.rank > 2 ? 118 : 106, Math.min(s.rank > 2 ? 156 : 128, wide*.4))*(tight ? 1 : squeeze)), art = tall*(wide < 520 ? .92 : 1.1), room = wide-art-(wide < 520 ? 26 : 70), text = el.querySelector('strong').textContent, longest = Math.max(...text.split(' ').map(w => w.length));
-  const one = Math.min(tall*.4, room/(text.length*.475)), two = Math.min(tall*.265, room/(longest*.475)), size = Math.max(one, two);
+  const one = Math.min(tall*.4, room/(text.length*.555)), two = Math.min(tall*.265, room/(longest*.555)), size = Math.max(one, two);
   el.style.setProperty('--size', size.toFixed(1)+'px'); el.style.setProperty('--tall', tall+'px'); el.style.setProperty('--art', art.toFixed(0)+'px');
   el.style.left = left-view.left+'px'; el.style.width = wide+'px'; el.style.right = 'auto'; el.classList.toggle('boxed', wide < view.width-20); el.classList.toggle('slim', tall < 86);
   el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = this.shape(el);
@@ -194,8 +195,9 @@ export class SpecialEffects {
     if (s.spec) { FLAT[s.spec.key].still(this, s, b, foe); return; }
     this.ring(b.x, b.z, 1.12, s.color, .8);
     const p = this.point(b.x, b.z, 1.45);
-    c.globalAlpha = 1; c.fillStyle = s.color; c.font = 'bold 18px sans-serif';
-    c.textAlign = 'center'; c.fillText(SYMBOLS[s.kind], p.x, p.y);
+    c.globalAlpha = 1; c.fillStyle = s.color; c.beginPath();
+    for (let k = 0; k < 8; k++) { const a = k*TAU/8, r = k%2 ? 3 : 10; c.lineTo(p.x+Math.cos(a)*r, p.y+Math.sin(a)*r); }
+    c.fill();
     return;
    }
    if (s.spec) { FLAT[s.spec.key].draw(this, s, b, foe, fade, dt); return; }

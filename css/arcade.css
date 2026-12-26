@@ -16,27 +16,26 @@
 .arcade-bar { position:relative; z-index:5; display:flex; align-items:center; gap:14px; height:calc(var(--bar) + env(safe-area-inset-top,0px)); padding:env(safe-area-inset-top,0px) var(--safe-r) 0 var(--safe-l); }
 .brand { flex:0 1 auto; min-width:0; display:flex; align-items:center; min-height:48px; margin-right:auto; } .brand img { display:block; width:min(58vw,250px); max-width:100%; height:auto; }
 .arcade-nav { flex:none; display:flex; align-items:center; gap:14px; }
-#trainer-button.g-btn, .arcade #trainer-button { min-height:48px; max-width:170px; padding:4px 16px 9px; border:0; border-radius:14px; background:var(--blue-body); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #ffffff80,inset 0 -5px 0 #0f4fae,0 4px 0 2px var(--ink); font:italic 800 21px/1.1 var(--font-display); -webkit-text-stroke:3px #0a2b66; paint-order:stroke fill; }
 .arcade #trainer-button[hidden] { display:none; }
 .trainer-stats { display:none; padding:0; list-style:none; gap:8px; } .trainer-stats[hidden] { display:none !important; }
 
 /* --- the three worlds ----------------------------------------------------- */
 .stage { position:relative; display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0; padding:0 var(--safe-r) 16px var(--safe-l); }
-.games-heading { justify-self:center; position:relative; z-index:2; padding:2px 10px 4px; font-size:26px; outline:0; } .games-heading:focus-visible { outline:3px solid #fff; border-radius:8px; }
+.games-heading { justify-self:center; position:relative; z-index:2; padding:2px 10px 4px; font-size:23px; outline:0; } .games-heading:focus-visible { outline:3px solid #fff; border-radius:8px; }
 .games { grid-row:2; display:grid; gap:34px 18px; grid-template-rows:minmax(168px,1.25fr) minmax(136px,1fr) minmax(136px,1fr); padding-top:26px; min-height:0; }
-.game { --a:#ffb52e; --b:#8a3f06; position:relative; isolation:isolate; display:block; min-width:0; min-height:0; container-type:size; border-radius:26px; background:var(--b); box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--a),0 0 0 10px var(--ink),0 9px 0 10px var(--ink),0 22px 34px #0009; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+.game { --a:#ffb52e; --b:#8a3f06; position:relative; isolation:isolate; display:block; min-width:0; min-height:0; container-type:size; border-radius:24px; background:var(--b); box-shadow:0 0 0 4px var(--ink),0 10px 0 2px #050a1e8c,0 24px 34px #0007; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
 .road { --a:#59e0a0; --b:#0c5a57; } .climb { --a:#8fe4ff; --b:#1450b8; }
-.scene, .game .pop { position:absolute; left:0; right:0; bottom:0; overflow:hidden; pointer-events:none; } .scene { z-index:-3; top:0; border-radius:26px; } .game .pop { z-index:-2; top:-30px; border-radius:0 0 26px 26px; } .battle .pop { -webkit-mask:linear-gradient(transparent,#000 34px); mask:linear-gradient(transparent,#000 34px); }
-.scene::after { content:''; position:absolute; inset:0; border-radius:26px; box-shadow:inset 0 4px 0 #ffffffb0,inset 0 0 0 3px #ffffff3d; }
+.scene, .game .pop { position:absolute; left:0; right:0; bottom:0; overflow:hidden; pointer-events:none; } .scene { z-index:-3; top:0; border-radius:24px; } .game .pop { z-index:-2; top:-30px; border-radius:0 0 24px 24px; } .battle .pop { -webkit-mask:linear-gradient(transparent,#000 34px); mask:linear-gradient(transparent,#000 34px); }
+.scene::after { content:''; position:absolute; inset:0; border-radius:24px; box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--a) 85%,#fff); }
 .scene > *, .game .pop > * { position:absolute; } .scene img, .game .pop img { display:block; -webkit-user-drag:none; }
 .arena, .dawn, .land-view { inset:-2%; width:104%; height:104%; max-width:none; object-fit:cover; }
 .game:active { transform:scale(.985) translateY(4px); }
 /* The logo, how far you are, and Play. */
 .game-copy { position:absolute; z-index:2; inset:0; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:1fr auto auto; align-items:end; gap:4px 12px; padding:12px 14px 16px; }
-.game-copy::before { content:''; position:absolute; z-index:-1; inset:38% 0 0; border-radius:0 0 26px 26px; background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--b) 40%,#040818ed) 82%); background-color:transparent; }
+.game-copy::before { content:''; position:absolute; z-index:-1; inset:38% 0 0; border-radius:0 0 24px 24px; background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--b) 40%,#040818ed) 82%); background-color:transparent; }
 .game h2 { grid-column:1/-1; grid-row:2; line-height:0; animation:slam .5s .1s both cubic-bezier(.2,1.3,.3,1); } .game h2 img { width:min(100%,56cqi,170cqb); height:auto; } .road h2 { animation-delay:.17s; } .climb h2 { animation-delay:.24s; }
-.game-progress { grid-row:3; min-width:0; } .game .play { grid-row:3; grid-column:2; min-height:52px; padding:4px 20px 11px; font-size:30px; border-radius:16px; }
-.goal { display:block; font:600 18px/1.1 var(--font-display); -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; } .goal b { color:#ffe27a; font-weight:600; white-space:nowrap; }
+.game-progress { grid-row:3; min-width:0; } .game .play { grid-row:3; grid-column:2; min-height:54px; padding:0 26px 5px; font-size:25px; }
+.goal { display:block; font:600 15px/1.15 var(--font-display); -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; } .goal b { color:#ffe27a; font-weight:600; white-space:nowrap; }
 .rungs { display:none; }
 
 .beam { width:34%; height:130%; top:-18%; left:50%; background:linear-gradient(180deg,#bfe6ff66,#8fd0ff14 60%,#8fd0ff00); clip-path:polygon(46% 0,54% 0,100% 100%,0 100%); transform-origin:50% 0; animation:sweep 7s infinite alternate ease-in-out; }
@@ -68,29 +67,28 @@
 @keyframes slam { from { transform:scale(1.5) translateX(-6%); opacity:0; } to { transform:none; opacity:1; } }
 
 /* --- your trainer --------------------------------------------------------- */
-.arcade-welcome { position:relative; z-index:4; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px 14px; min-height:var(--strip); padding:10px var(--safe-r) calc(12px + env(safe-area-inset-bottom,0px)) var(--safe-l); background:linear-gradient(180deg,#2d5299,#16295a 60%,#0f1f48); box-shadow:0 -4px 0 var(--ink),inset 0 4px 0 #7fb2ff; }
+.arcade-welcome { position:relative; z-index:4; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:6px 14px; min-height:var(--strip); padding:10px var(--safe-r) calc(12px + env(safe-area-inset-bottom,0px)) var(--safe-l); background:linear-gradient(180deg,#1c3873,#101f48); box-shadow:0 -3px 0 var(--ink),inset 0 2px 0 #4d79c4; }
 .trainer-badge { width:62px; height:62px; padding:4px; border-radius:16px; background:var(--badge,var(--tier-god)); box-shadow:0 0 0 3px var(--ink); } .trainer-badge img { display:block; width:100%; height:100%; padding:4px; object-fit:contain; border-radius:12px; background:radial-gradient(circle,#4a62c8,#131c44 80%); }
-.welcome-text { min-width:0; } #welcome-heading { font:italic 800 25px/1 var(--font-display); text-transform:uppercase; overflow-wrap:anywhere; -webkit-text-stroke:4px var(--ink); paint-order:stroke fill; } #welcome-heading em { font-style:inherit; color:#ffd84d; text-transform:none; }
+.welcome-text { min-width:0; } #welcome-heading { font:italic 800 21px/1.05 var(--font-display); text-transform:uppercase; overflow-wrap:anywhere; } #welcome-heading em { font-style:inherit; color:#ffd84d; text-transform:none; }
 #welcome-copy { font-size:14px; line-height:1.3; color:#dbe8ff; margin-top:4px; } .arcade #trainer-status { font-size:13px; margin-top:2px; color:#ffd98a; }
 .welcome-buttons { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px 16px; } .welcome-actions { display:flex; gap:16px; }
-.arcade-welcome .g-btn { min-height:50px; padding:4px 18px 11px; font-size:22px; border-radius:14px; white-space:nowrap; }
-.arcade-text { min-height:48px; padding:6px 8px; border:0; background:transparent; color:#dbe8ff; font:600 15px var(--font-ui); text-decoration:underline; text-underline-offset:4px; cursor:pointer; } .arcade-text:active { color:#fff; }
+.arcade-welcome .g-btn { min-height:50px; padding:0 20px 5px; font-size:18px; white-space:nowrap; }
 .arcade button:disabled { opacity:.6; cursor:wait; }
 .guest-progress-invite { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; } .guest-progress-invite p { font-size:15px; color:#dbe8ff; }
 @media (max-width:699px) { .arcade-welcome:has(.welcome-buttons > :not([hidden])) .welcome-buttons { grid-column:1/-1; justify-content:center; } .welcome-actions, .guest-progress-invite, .guest-progress-invite > button { width:100%; } .welcome-actions > * { flex:1; } #welcome-guest { margin:-4px 0 -8px !important; } }
 
 /* --- iPads held upright: the big game on top, two below ------------------- */
 @media (min-width:700px) {
- .arcade { --bar:80px; --strip:104px; --safe-l:max(26px,env(safe-area-inset-left,0px)); --safe-r:max(26px,env(safe-area-inset-right,0px)); } .brand img { width:320px; } .games-heading { font-size:38px; }
+ .arcade { --bar:80px; --strip:104px; --safe-l:max(26px,env(safe-area-inset-left,0px)); --safe-r:max(26px,env(safe-area-inset-right,0px)); } .brand img { width:320px; } .games-heading { font-size:32px; }
  .trainer-stats { display:flex; } .stage { padding-bottom:28px; }
  .games { grid-template-columns:1fr 1fr; grid-template-rows:1.12fr 1fr; gap:54px 30px; padding-top:44px; } .battle { grid-column:1/-1; }
  .game .pop { top:-84px; } .game-copy { padding:20px 24px 26px; gap:8px 18px; } .game h2 img { width:min(100%,82cqi,86cqb); } .battle h2 img { width:min(100%,58cqi,120cqb); }
- .game .play { font-size:40px; min-height:68px; padding:4px 28px 14px; border-radius:20px; } .battle .play { font-size:54px; min-height:88px; padding:4px 40px 18px; border-radius:24px; } .goal { font-size:23px; } .battle .goal { font-size:26px; }
+ .game .play { font-size:34px; min-height:68px; padding:0 34px 6px; } .battle .play { font-size:44px; min-height:86px; padding:0 46px 8px; } .goal { font-size:19px; } .battle .goal { font-size:21px; }
  .battle .rungs { display:flex; align-items:flex-end; gap:5px; height:50px; max-width:330px; margin-bottom:8px; } .rungs i { flex:1; height:var(--h); display:flex; flex-direction:column-reverse; gap:2px; } .rungs s { flex:1; border-radius:3px; background:#ffffff38; background:color-mix(in srgb,var(--c) 40%,#0a1433); box-shadow:0 0 0 1.5px var(--ink); } .rungs s.on { background:var(--c); } .rungs i.next s { background:#fff; } .rungs i.next s.on { background:var(--c); } .rungs i.last s { background:var(--tier-god); }
  .road .game-copy, .climb .game-copy { grid-template-columns:1fr; justify-items:center; text-align:center; grid-template-rows:1fr auto auto auto; } .road .play, .climb .play { grid-row:4; grid-column:1; width:min(100%,280px); }
  .cast img { width:max(62%,54cqb); max-width:none; height:auto; } .cast img:nth-child(1), .cast img:nth-child(2) { display:block; } .cast img:nth-child(1) { right:-12%; top:17%; } .cast img:nth-child(2) { left:-14%; top:15%; } .cast img:nth-child(3) { width:max(66%,54cqb); height:auto; right:auto; left:50%; top:7%; margin-left:calc(max(66%,54cqb)*-.5); }
  .hero-blade { left:70%; top:56%; } .spirit { left:44%; top:44%; } .land { width:36%; margin:-16.7% 0 0 -18%; } .gate { width:42%; margin:-19.5% 0 0 -21%; } .star { width:12%; } .leap img { width:22%; left:-11%; }
- .trainer-badge { width:76px; height:76px; } #welcome-heading { font-size:34px; } #welcome-copy { font-size:16px; } .arcade-welcome .g-btn { min-height:58px; font-size:26px; padding:4px 24px 13px; }
+ .trainer-badge { width:76px; height:76px; } #welcome-heading { font-size:28px; } #welcome-copy { font-size:16px; } .arcade-welcome .g-btn { min-height:58px; font-size:22px; padding:0 28px 6px; }
 }
 /* --- held sideways, and computers: three worlds side by side -------------- */
 @media (min-aspect-ratio:1/1) {
@@ -99,15 +97,14 @@
  .game h2 img, .battle h2 img { width:min(100%,88cqi,96cqb); } .battle .rungs { margin-inline:auto; }
  .battle .hero-blade { --size:min(76cqi,56cqb); left:56%; top:52%; } .battle .spirit { --size:min(128cqi,96cqb); left:46%; top:36%; }
 }
-@media (min-aspect-ratio:1/1) and (min-width:700px) and (max-height:900px) { .battle .play { font-size:46px; min-height:76px; } .battle .rungs { height:38px; } }
+@media (min-aspect-ratio:1/1) and (min-width:700px) and (max-height:900px) { .battle .play { font-size:38px; min-height:74px; } .battle .rungs { height:38px; } }
 /* A phone on its side: the three worlds and nothing else. */
 @media (min-aspect-ratio:1/1) and (max-height:540px) {
  .arcade { --bar:52px; --strip:0px; } .brand img { width:220px; } .games-heading { position:absolute; top:-44px; font-size:4px; opacity:0; } .games-heading:focus-visible { opacity:1; font-size:26px; } .games { padding-top:22px; gap:24px; min-height:210px; } .stage { padding-bottom:20px; } .game .pop { top:-26px; }
- .game-copy { padding:8px 10px 14px; gap:3px; } .game h2 img, .battle h2 img { width:min(100%,84cqi,110cqb); } .game .play, .battle .play { min-height:48px; font-size:28px; padding:3px 16px 10px; width:min(100%,190px); border-radius:15px; } .goal, .battle .goal { font-size:16px; } .battle .rungs { display:none; }
- .arcade-welcome { min-height:0; padding-block:8px 8px; } .arcade-welcome .trainer-badge, #welcome-copy, .arcade #trainer-status { display:none; } #welcome-heading { font-size:22px; } .arcade-welcome .g-btn { min-height:48px; font-size:21px; }
+ .game-copy { padding:8px 10px 14px; gap:3px; } .game h2 img, .battle h2 img { width:min(100%,84cqi,110cqb); } .game .play, .battle .play { min-height:48px; font-size:22px; padding:0 16px 4px; width:min(100%,190px); } .goal, .battle .goal { font-size:13.5px; } .battle .rungs { display:none; }
+ .arcade-welcome { min-height:0; padding-block:8px 8px; } .arcade-welcome .trainer-badge, #welcome-copy, .arcade #trainer-status { display:none; } #welcome-heading { font-size:18px; } .arcade-welcome .g-btn { min-height:48px; font-size:17px; }
 }
-@media (max-width:559px) { .arcade #trainer-button { max-width:33vw; } }
-@media (max-width:379px) { .brand img { width:44vw; } .arcade-welcome .g-btn { font-size:19px; padding-inline:8px; } }
+@media (max-width:379px) { .brand img { width:44vw; } .arcade-welcome .g-btn { font-size:15.5px; padding-inline:10px; } }
 .asleep *, .asleep *::before, .asleep *::after { animation-play-state:paused !important; }
 .still *, .still *::before, .still *::after { animation:none !important; }
 @media (prefers-reduced-motion:reduce) { .arcade *, .arcade *::before, .arcade *::after { animation:none !important; transition:none !important; } }
