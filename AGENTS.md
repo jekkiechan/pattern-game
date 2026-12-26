@@ -62,6 +62,8 @@ current player experience, controls and detailed validation results.
 - Support phones and iPads held either way, then desktop. Keep touch controls in
   thumb reach (48 px or more), clear of safe areas, with the arena, dialogue and
   warnings unobscured. Never rely on hover, and hide keyboard hints on touch.
+- Anything that slides in from the side must be clipped (`main` does it): a phone zooms the
+  whole page out to fit it. Check headers signed in with a long trainer name at 320 px.
 - An iPad calls itself a Mac: detect touch with `pointer:coarse`, not the user agent.
   Safari needs `-webkit-` prefixes, `playsinline muted` H.264 video and no
   `ctx.filter` or WebP encoding. Two-thumb controls act on `pointerdown`, because a

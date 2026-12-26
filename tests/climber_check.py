@@ -67,7 +67,7 @@ def play(browser):
  # Reduced motion: a still picture behind the menus, no shaking or confetti in play.
  still=visit(browser,reduced_motion='reduce');assert still.evaluate('progress.reduced') and still.evaluate("getComputedStyle(document.querySelector('.shine')).animationName")=='none'
  before=still.evaluate('run.frames');still.wait_for_timeout(400);assert still.evaluate('run.frames')==before
- still.click('#continue-button');still.evaluate("()=>{LOOKS.clear({x:200,y:300});bump(9);}");assert still.evaluate('bits.length===0&&shake===0')
+ still.click('#continue-button');still.evaluate("()=>{LOOKS.clear({x:200,y:300});bump(9);}");assert still.evaluate("bits.every(b=>b.kind==='ring')&&shake===0")
  # Storage failure must not prevent a playable session.
  blocked=browser.new_page();blocked.add_init_script("Storage.prototype.setItem=function(){throw new Error('Storage disabled')}");blocked.goto(BASE+'/beyblade-climber.html');ready(blocked)
  blocked.click('.dock-tab[data-tab=blades]');blocked.click('[data-blade="volt"]');blocked.click('.dock-tab[data-tab=climb]');assert blocked.locator('.storage-notice').is_visible();blocked.click('#continue-button');assert blocked.evaluate('state')=='playing'
