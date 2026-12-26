@@ -44,7 +44,7 @@
 .tier-plate.t-novice, .tier-plate.t-apprentice, .tier-plate.t-advanced { background:none; color:var(--tc); padding-left:0; -webkit-clip-path:none; clip-path:none; }
 .role-chip { display:inline-flex; align-items:center; gap:6px; font:600 17px/1 var(--font-display); text-transform:uppercase; letter-spacing:.03em; }
 .role-mark { width:1em; height:1em; flex:none; }
-.holo-text, .screen-top h2, .card-words b, .card-words strong, .node-words strong, .tier-group > h3 { -webkit-text-stroke:var(--line-w,.13em) var(--outline); paint-order:stroke fill; }
+.holo-text, .screen-top h2, .node-words strong, .tier-group > h3 { -webkit-text-stroke:var(--line-w,.13em) var(--outline); paint-order:stroke fill; }
 .holo-text{ position:relative; color:#fff; text-shadow:0 .05em 0 var(--outline),0 .1em .3em #000a; }
 /* The God tier's letters are a second layer of light over the outlined ones. */
 @supports ((-webkit-background-clip:text) or (background-clip:text)) {
@@ -70,6 +70,7 @@
 .screen-top { display:flex; align-items:center; gap:12px; padding:10px var(--edge-r) 10px var(--edge); }
 .screen-top h2{ font:italic 800 32px/.95 var(--font-display); text-transform:uppercase; }
 .mode-tag { font:600 14px/1 var(--font-display); letter-spacing:.08em; text-transform:uppercase; color:var(--gold); }
+
 
 .blade-card:active, .league-node:active { transform:scale(.97); }
 
@@ -100,8 +101,6 @@
 .move-label { font:600 15px/1 var(--font-display); letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
 .move-card h4 { font:italic 800 25px/1 var(--font-display); text-transform:uppercase; margin-top:4px; }
 .move-card > p { font-size:15px; margin-top:4px; color:#dfeaf9; }
-.blade-details summary { min-height:48px; display:flex; align-items:center; cursor:pointer; font-size:14px; color:#a9d8ff; }
-.blade-details p { font-size:14px; line-height:1.5; color:#c9d8ee; margin:0 0 10px; }
 
 .collection { padding:0 var(--edge-r) 0 var(--edge); min-width:0; display:flex; flex-direction:column; }
 .collection > * { flex:none; }
@@ -127,31 +126,9 @@
 .tier-group > h3::after { content:''; flex:1; height:3px; background:linear-gradient(90deg,var(--tc,#3df0b4),transparent); transform:skewX(-30deg); }
 .tier-group > h3 small { font:600 16px/1 var(--font-display); color:#b9cae2; }
 .tier-group > p { margin:-4px 0 10px; font-size:15px; color:#c9d8ee; }
-.cards { --min:104px; --tall:138px; display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min)),1fr)); }
-.t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:150px; --tall:196px; }
-.t-god .cards, .t-unknown .cards { grid-template-columns:1fr; --tall:176px; } .t-god .cards { --tall:232px; }
-.blade-card { position:relative; height:var(--tall); padding:0; border:0; background:none; border-radius:12px; text-align:left; color:#fff; }
-.blade-card .tier-frame { height:100%; }
-.card-words { position:absolute; z-index:3; left:12px; right:10px; bottom:12px; pointer-events:none; }
-.card-words b { display:block; font:italic 800 17px/.94 var(--font-display); text-transform:uppercase; text-shadow:0 1px 3px #000; }
-.card-words span { display:flex; align-items:center; gap:5px; margin-top:4px; font:600 14px/1 var(--font-display); text-transform:uppercase; }
-.card-tier { position:absolute; z-index:3; left:10px; top:10px; color:var(--tc); pointer-events:none; }
-.card-tier .tier-mark { display:block; width:22px; height:22px; filter:drop-shadow(0 1px 2px #000); }
-.t-legendary .card-words b, .t-mythical .card-words b, .t-transcendent .card-words b { font-size:23px; }
-.t-legendary .card-words, .t-mythical .card-words, .t-transcendent .card-words { left:16px; bottom:15px; }
-.t-legendary .card-tier .tier-mark, .t-mythical .card-tier .tier-mark, .t-transcendent .card-tier .tier-mark { width:30px; height:30px; }
-.t-unknown .blade-card .tier-face .spirit, .throne .tier-face .spirit { left:70%; top:0; height:88%; width:60%; }
-.t-unknown .blade-card .tier-face .blade, .throne .tier-face .blade { left:70%; width:44%; height:52%; bottom:0; }
-.t-unknown .blade-card .tier-face::after, .throne .tier-face::after { inset:0; background:linear-gradient(90deg,#080c22e0 18%,transparent 70%); }
-.t-unknown .card-words, .throne .card-words { left:20px; right:44%; bottom:20px; }
-.t-unknown .card-words b { font-size:36px; } .throne .card-words b { font-size:clamp(44px,13vw,60px); line-height:.84; }
-.throne .card-words strong { display:block; margin:6px 0; font:italic 800 18px/1 var(--font-display); text-transform:uppercase; color:#ffe27a; }
-.t-unknown .card-tier .tier-mark, .throne .card-tier .tier-mark { width:40px; height:40px; margin:6px 0 0 6px; }
-.blade-card[aria-pressed=true] { box-shadow:0 0 0 3px #070b16,0 0 0 7px #fff; }
-.blade-card[aria-pressed=true]::after { content:''; position:absolute; z-index:4; right:-6px; top:-6px; width:32px; height:32px; border-radius:9px; transform:skewX(-10deg); background:var(--tick) center/24px no-repeat,var(--gold-body); box-shadow:0 0 0 2.5px var(--ink); }
 #empty-search { padding:40px 0; font-size:16px; color:#dfeaf9; text-align:center; }
 
-@media (max-width:699px) { .t-legendary .cards > :last-child:nth-child(odd), .t-mythical .cards > :last-child:nth-child(odd), .t-transcendent .cards > :last-child:nth-child(odd) { grid-column:1/-1; } .node-words .tier-plate i, #rival-tier i { display:none; } }
+@media (max-width:699px) { .node-words .tier-plate i, #rival-tier i { display:none; } }
 /* Stadium and difficulty open over the page from the title row, so the cards keep their space. */
 .setup-screen .screen-top { position:relative; z-index:14; }
 .match-settings { position:static; margin-left:auto; min-width:0; }
@@ -177,7 +154,8 @@
 .setup-footer { position:fixed; z-index:23; left:0; right:0; bottom:0; display:flex; align-items:center; gap:12px; min-height:var(--foot); padding:8px var(--edge-r) calc(8px + var(--safe)) var(--edge); background:#0a1122; border-top:2px solid #2b4a7e; }
 .rival-preview { display:flex; align-items:center; gap:10px; flex:1; min-width:0; }
 .rival-preview .tier-frame { --c:8px; --fw:3px; flex:none; width:58px; height:58px; } .rival-preview .tier-face .blade { width:106%; height:90%; }
-.rival-preview div { min-width:0; } .rival-preview div > * { display:block; }
+.rival-card { display:flex; align-items:center; gap:10px; flex:0 1 auto; min-width:0; min-height:56px; padding:0; border:0; background:none; color:#fff; text-align:left; cursor:pointer; touch-action:manipulation; } .rival-card:active { transform:translateY(2px); }
+.rival-words { min-width:0; } .rival-words > * { display:block; }
 #rival-caption { font:600 13px/1 var(--font-display); letter-spacing:.05em; color:#ffb491; }
 #rival-name { font:italic 800 17px/.95 var(--font-display); text-transform:uppercase; margin:3px 0; }
 #rival-tier { display:flex; align-items:center; gap:4px; white-space:nowrap; font:600 13px/1 var(--font-display); text-transform:uppercase; color:var(--tc); } #rival-tier i { margin-left:-4px; font-style:normal; }
@@ -232,11 +210,8 @@
 
  .setup-screen { --stage:300px; }
  .blade-stage { --at:73%; padding-top:20px; } .blade-stage .stage-copy { gap:10px; width:50%; max-width:380px; } .blade-stage h3 { font-size:60px; } .blade-stage h3[data-long=true] { font-size:44px; } .blade-stage .stat-bars { width:100%; gap:8px; } .stage-facts, .stage-facts .role-chip { font-size:18px; }
- .cards { --min:138px; --tall:166px; gap:14px; } .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:210px; --tall:250px; } .t-god .cards { --tall:300px; } .t-unknown .cards { --tall:220px; }
- .card-words b { font-size:20px; } .card-words span { font-size:15px; } .throne .card-words b { font-size:84px; } .throne .card-words strong { font-size:24px; } .t-unknown .card-words b { font-size:56px; }
- .throne .card-words, .t-unknown .card-words { left:30px; bottom:28px; } .throne .card-tier .tier-mark { width:58px; height:58px; margin:14px; }
  .filters button { padding:0 12px; } .search-field { flex:1 0 130px; } .search-field input { width:100%; }
- .move-card { grid-template-columns:auto 1fr; column-gap:28px; } .move-card > p { grid-area:1/2/3/3; align-self:center; font-size:18px; } .blade-details { grid-column:1/-1; }
+ .move-card { grid-template-columns:auto 1fr; column-gap:28px; } .move-card > p { grid-area:1/2/3/3; align-self:center; font-size:18px; }
  #settings-summary b { font-size:19px; } .match-settings { position:relative; } .match-settings-body { left:auto; right:0; width:460px; }
  .rival-preview .tier-frame { width:66px; height:66px; } #rival-name { font-size:23px; } #rival-tier, #rival-caption { font-size:15px; }
  .league-map { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; gap:14px; min-height:calc(100vh - 250px); min-height:calc(100svh - 250px); } .league-node:last-child { grid-column:1/-1; min-height:150px; } .league-node:last-child .node-art { width:300px; } .league-node:last-child .node-words strong { font-size:36px; }
@@ -271,8 +246,6 @@
  .blade-stage { grid-area:1/1/3/2; top:0; --at:70%; height:calc(100vh - var(--foot)); height:calc(100svh - var(--foot) - var(--safe)); max-height:330px; border:0; box-shadow:none; padding-top:12px; } .blade-stage .still-spirit { left:77%; max-width:46%; } .blade-stage .stage-copy { width:58%; gap:7px; } .blade-stage h3 { font-size:44px; } .blade-stage h3[data-long=true] { font-size:30px; }
  .move-card { grid-area:1/2; padding:4px var(--edge-r) 0 16px; } .collection { grid-area:2/2; padding-left:16px; }
  .tier-jump { margin-left:-16px; padding-left:16px; }
- .cards { --min:104px; --tall:132px; } .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:140px; --tall:180px; } .t-god .cards { --tall:190px; } .t-unknown .cards { --tall:160px; }
- .throne .card-words b { font-size:52px; } .throne .card-words strong { font-size:17px; } .t-unknown .card-words b { font-size:36px; } .throne .card-words, .t-unknown .card-words { left:20px; bottom:18px; } .throne .card-tier .tier-mark { width:38px; height:38px; margin:6px; }
  .setup-footer { padding-top:4px; padding-bottom:calc(4px + var(--safe)); } .rival-preview .tier-frame { width:54px; height:54px; } #rival-name { font-size:19px; }  .match-settings-body { max-height:calc(100vh - 130px); overflow:auto; }
 
 }
@@ -286,7 +259,7 @@
 @media (max-width:360px) {
  .league-node { gap:10px; padding-right:10px; } .league-node .node-art { width:88px; } .node-words strong { font-size:18px; } .node-words .tier-plate { font-size:15px; }
  .rival-preview .tier-frame { display:none; } .segmented button { font-size:15px; }
- .blade-stage .stat-bar { grid-template-columns:58px 1fr 18px; gap:6px; }
+ .blade-stage .stat-bar { grid-template-columns:58px 1fr 18px; gap:6px; } .blade-stage h3 { font-size:30px; } .blade-stage h3[data-long=true] { font-size:24px; }
 }
 
 /* --- movement: only what is chosen, touched or the best --------------------- */
@@ -304,7 +277,6 @@ body:not(.reduced-motion):not(.performance-mode) .hero-light i { animation:rays 
 .offstage *, .offstage *::before, .offstage *::after { animation-play-state:paused !important; }
 @media (hover:hover) {
  .blade-card:hover, .league-node:not(:disabled):hover { transform:translateY(-3px); }
- body:not(.reduced-motion):not(.performance-mode) .blade-card:hover > .tier-frame::after { animation:sweep 1.4s ease-out; }
   .tier-jump button:hover:not(:disabled) { background:#2a3d69; color:#fff; } .tier-jump .t-god:hover { color:#0a1226; background:#fff6cf; }
 }
 @media (prefers-reduced-motion:reduce) { .hero-light i, .tier-frame::before, .tier-frame::after, .play-now::before, .tier-face .spirit { animation:none !important; } }

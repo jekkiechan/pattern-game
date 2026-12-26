@@ -35,6 +35,14 @@ def touch_layouts(browser):
   except Exception:raise AssertionError((at,'jump lands under the chips',page.evaluate(under)))
   small=page.evaluate("()=>[...document.querySelectorAll('.setup-screen button,.setup-screen summary')].filter(b=>b.offsetParent&&(b.offsetWidth<48||b.offsetHeight<48)&&!b.closest('.match-settings-body')).map(b=>b.id||b.className||b.textContent)");assert not small,(at,small)
   page.screenshot(path=str(OUT/f'touch-setup-{at}.png'))
+  # The big card fits whole, both sides, with everything on it inside its edges.
+  page.tap('#see-card');inside(page,['#card-pick','#card-flip','#card-prev','#card-next','#card-dialog .dialog-close'],48,at+' card');inside(page,['.card-space'],190,at+' card')
+  page.tap('.card-turn');assert page.locator('.card-turn.over').count()==1,(at,'a tap turns the card')
+  page.evaluate("document.getAnimations().forEach(a=>a.effect.getComputedTiming().endTime===Infinity||a.finish())")
+  for _ in range(33):
+   spill=page.evaluate("()=>{const i=document.querySelector('.bc-info');return i.scrollHeight-i.clientHeight}");assert spill<=1,(at,'words run off the card',page.locator('.bc-info h3').text_content(),spill)
+   page.evaluate("document.getElementById('card-next').click()")
+  page.screenshot(path=str(OUT/f'touch-card-{at}.png'));page.tap('#card-dialog .dialog-close')
   page.tap('#start-match')
   inside(page,['#first-try','#first-watch','#first-skip'],44,at+' first battle');page.screenshot(path=str(OUT/f'touch-first-{at}.png'))
   page.tap('#first-skip');page.tap('#skip-intro');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
@@ -92,10 +100,13 @@ def prestige(browser):
  page.locator('[data-jump="GOD"]').click();cards.first.click()
  assert page.locator('#special-line').is_visible() and page.locator('#special-line').inner_text(),'the special is explained without opening details'
  assert [page.locator('#blade-stats .stat-bar').nth(i).get_attribute('aria-label') for i in range(3)]==['Attack 8 out of 10','Defense 7 out of 10','Stamina 7 out of 10']
+ # Every card prints the true combat numbers, and no score of its own.
+ printed=page.evaluate("()=>[...document.querySelectorAll('.blade-card')].map(c=>[+c.dataset.id,[...c.querySelectorAll('.bc-stats b')].map(b=>+b.textContent)])")
+ assert printed==page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.BY_PRESTIGE.map(c=>[c.id,r.bladeStats(c)])}")
  page.click('[data-filter="attack"]');assert page.evaluate("[...document.querySelectorAll('.blade-card')].every(c=>c.getAttribute('aria-label').includes('Attack'))")
  page.click('[data-filter="starters"]');assert cards.count()==4;page.click('[data-filter="all"]')
  # Prestige holds still, and stays distinct, when motion or graphics are turned down.
- moving="()=>[...document.querySelectorAll('#blade-stage .hero-light i,#blade-grid .tier-frame')].some(e=>[null,'::before','::after'].some(p=>getComputedStyle(e,p).animationName!=='none'))"
+ moving="()=>[...document.querySelectorAll('#blade-stage .hero-light i,#blade-grid .tier-frame,#blade-grid .bc-star,#blade-grid .bc-foil')].some(e=>[null,'::before','::after'].some(p=>getComputedStyle(e,p).animationName!=='none'))"
  assert page.evaluate(moving)
  for setting in ['motion-setting','quality-setting']:
   page.click('#settings-button');page.locator('#'+setting).check();page.locator('#settings-dialog .dialog-close').click();assert not page.evaluate(moving),setting

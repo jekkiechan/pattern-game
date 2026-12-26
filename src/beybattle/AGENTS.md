@@ -10,6 +10,7 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `engine.js` | Deterministic simulation; no DOM or Three.js dependency |
 | `roster.js` | Blade roles, visual motifs, normalized specials, tier ladder, stat bars and arena rules |
 | `tiers.js` | Tier insignia, plates, frames and stat bars as markup |
+| `cards.js` | The collector card, its back and the big card you turn over |
 | `app.js` | Screens, input, persistence and battle integration |
 | `../shared/accounts.js` | Arcade-wide trainer UI, isolated saves, cloud queue and conflict resolution |
 | `progression.js` | League unlocks, skill goals and saved best stars |
@@ -40,7 +41,7 @@ Buttons, tiles, dialogs, slabs, counters and the dock are `css/game-ui.css`, sha
 pages; `css/lobby.css` is the home screen and the bar on every menu; `css/league.css` is only resets
 and notices. `css/match.css` owns the scoreboard, action buttons, launch, clash, results and
 bracket at every size; `css/beybattle-arena.css` the 3D view, words over it and the entrance;
-`css/beybattle-roster.css` blade select and league;
+`css/beybattle-roster.css` tier frames, blade select and league; `css/cards.css` the collector cards;
 `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
 special banners. `css/journey.css` is the story; only its
 narrator and journal use Noto Serif. The build entry is `app.js`; generated output is
@@ -59,6 +60,12 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   him to rank first in every arena and still stay under 60%.
 - `TIER_ORDER` is the only tier ladder. Lists run strongest first through `BY_PRESTIGE`;
   a tier always shows its shape and its name, never colour alone.
+- A collector card (`beyCard()`) has no overall score: blades of one role share their numbers
+  and a tier is not strength, so the tier's emblem stands there. Its text and sizes are in `cqw`:
+  check a new spot at its real width, because a card under 150 px drops words, and one under about 95 px its numbers too.
+- Card spectacle climbs with the tier and must stay obvious at 110 px: plain metal up to Champion,
+  gold rings and a spirit outside the frame from Legendary, foil, glow and stars from Mythical, and
+  the golden sunburst for THE PATTERN alone. Spirits need a darker face than their own colour.
 - `Match.drill()` exists for guided practice only and does nothing in a real match.
 - The engine only knows x/z. Never read rendered positions, camera state or
   `timeScale` back into it; slow motion feeds it less time, never different rules.

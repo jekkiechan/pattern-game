@@ -17,9 +17,10 @@
 <link rel="stylesheet" href="css/journey.css?v=4">
 <link rel="stylesheet" href="css/beybattle-arena.css?v=4">
 <link rel="stylesheet" href="css/game-ui.css?v=2">
-<link rel="stylesheet" href="css/beybattle-roster.css?v=3">
+<link rel="stylesheet" href="css/beybattle-roster.css?v=4">
+<link rel="stylesheet" href="css/cards.css?v=1">
 <link rel="stylesheet" href="css/lobby.css?v=2">
-<link rel="stylesheet" href="css/match.css?v=1">
+<link rel="stylesheet" href="css/match.css?v=2">
 <link rel="stylesheet" href="css/lessons.css?v=3">
 <link rel="stylesheet" href="css/beybattle-specials.css?v=1">
 <link rel="stylesheet" href="css/accounts.css?v=5">
@@ -67,8 +68,8 @@
  <div class="screen-top"><button class="back-button back-home" aria-label="Back to home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#back"/></svg></button><div><p id="setup-mode" class="mode-tag">QUICK DUEL</p><h2>Pick your blade</h2></div><details class="match-settings" id="match-settings"><summary><span id="settings-summary">Bey Stadium · Rookie</span><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#plus"/></svg></summary><div class="match-settings-body"><fieldset><legend>How tough is your rival?</legend><div class="segmented" id="difficulty-options"><button data-difficulty="rookie">Rookie</button><button data-difficulty="challenger">Challenger</button><button data-difficulty="expert">Expert</button></div><p id="difficulty-desc"></p></fieldset><fieldset><legend>Where will you battle?</legend><div id="arena-options" class="arena-options"></div><p id="arena-desc"></p></fieldset></div></details></div>
  <div class="picker">
   <div class="picker-side">
-   <aside id="blade-stage" class="blade-stage" aria-label="Your blade"><div class="hero-light" aria-hidden="true"><i></i></div><img id="stage-spirit" class="still-spirit" alt="" hidden><div id="setup-view" class="studio-view"></div><div class="stage-copy"><div id="blade-tier"></div><h3 id="blade-name" class="holo-text"></h3><p class="stage-facts"><span id="blade-role" class="role-chip"></span><span id="blade-number"></span></p><div id="blade-stats" class="stat-bars"></div></div></aside>
-   <div class="move-card"><span class="move-label">Special move</span><h4 id="special-name"></h4><p id="special-line"></p><details class="blade-details"><summary>More about this blade</summary><p id="blade-desc"></p><p id="special-desc"></p><p id="role-tip"></p></details></div>
+   <aside id="blade-stage" class="blade-stage" aria-label="Your blade"><div class="hero-light" aria-hidden="true"><i></i></div><img id="stage-spirit" class="still-spirit" alt="" hidden><div id="setup-view" class="studio-view"></div><div class="stage-copy"><div id="blade-tier"></div><h3 id="blade-name" class="holo-text"></h3><p class="stage-facts"><span id="blade-role" class="role-chip"></span><span id="blade-number"></span></p><div id="blade-stats" class="stat-bars"></div></div><button id="see-card" class="see-card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#card"/></svg>See card</button></aside>
+   <div class="move-card"><span class="move-label">Special move</span><h4 id="special-name"></h4><p id="special-line"></p></div>
   </div>
   <div class="collection" id="collection">
    <div id="league-context" class="league-context" hidden><b id="league-context-title"></b><p id="league-context-copy"></p><div id="league-goals"></div></div>
@@ -77,7 +78,7 @@
    <div id="blade-grid" role="group" aria-label="Choose your blade"></div><div id="empty-search" hidden>No blade with that name. Try another word.</div>
   </div>
  </div>
- <div class="setup-footer"><div class="rival-preview"><span id="rival-frame" class="tier-frame"><span class="tier-face"><img id="rival-portrait" class="blade" alt=""></span></span><div><span id="rival-caption">YOUR RIVAL</span><b id="rival-name"></b><small id="rival-tier"></small></div><button id="change-rival" aria-label="Change rival"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#shuffle"/></svg></button></div><button class="g-btn go-button" id="start-match"><b>Battle!</b></button></div>
+ <div class="setup-footer"><div class="rival-preview"><button id="rival-card" class="rival-card"><span id="rival-frame" class="tier-frame"><span class="tier-face"><img id="rival-portrait" class="blade" alt=""></span></span><span class="rival-words"><span id="rival-caption">YOUR RIVAL</span><b id="rival-name"></b><small id="rival-tier"></small></span></button><button id="change-rival" aria-label="Change rival"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#shuffle"/></svg></button></div><button class="g-btn go-button" id="start-match"><b>Battle!</b></button></div>
 </section>
 <section id="battle-screen" class="screen battle-screen" hidden>
  <div class="match-topline"><button id="pause-button" class="g-square" aria-label="Pause"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#pause"/></svg></button><span id="match-label">DUEL · ROUND 1</span><span id="arena-label">BEY STADIUM</span></div>
@@ -100,6 +101,13 @@
 </main>
 <dialog id="trainer-dialog" aria-label="Trainer account"></dialog>
 <dialog id="settings-dialog" aria-labelledby="settings-title"><form method="dialog"><button class="dialog-close" aria-label="Close settings"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form><h2 id="settings-title">Settings</h2><label class="setting-row"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#sound"/></svg><span><b>Sound effects</b><small>Clashes, launches and special moves</small></span><input id="sound-setting" type="checkbox" checked></label><label class="setting-row"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#music"/></svg><span><b>Music</b><small>Battle themes and menu tunes</small></span><input id="music-setting" type="checkbox" checked></label><label class="setting-row"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#film"/></svg><span><b>Entrance scenes</b><small>Meet your rival before each duel</small></span><input id="intro-setting" type="checkbox" checked></label><label class="setting-row"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#motion"/></svg><span><b>Reduced motion</b><small>Calmer previews and battle effects</small></span><input id="motion-setting" type="checkbox"></label><label class="setting-row"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#gauge"/></svg><span><b>Performance mode</b><small>Simpler graphics for older devices</small></span><input id="quality-setting" type="checkbox"></label><p class="dialog-note">Settings save on this device. No account needed.</p></dialog>
+<dialog id="card-dialog" class="card-dialog" aria-labelledby="card-name">
+ <form method="dialog"><button class="dialog-close" aria-label="Close card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form>
+ <h2 class="sr-only" id="card-name" aria-live="polite"></h2>
+ <div class="card-count" id="card-count"></div>
+ <div class="card-space"><div class="card-turn"><div class="card-side card-front"></div><div class="card-side card-back"></div></div></div>
+ <div class="card-actions"><button type="button" class="g-square" id="card-prev" aria-label="Card before"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#back"/></svg></button><button type="button" class="text-button" id="card-flip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg>Turn over</button><button type="button" class="g-square" id="card-next" aria-label="Next card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#next"/></svg></button><button type="button" class="g-btn" id="card-pick" autofocus><b>Use this blade</b></button></div>
+</dialog>
 <dialog id="help-dialog" aria-labelledby="lesson-title">
  <form method="dialog"><button class="dialog-close" aria-label="Close how to play"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form>
  <div class="lesson-stage"><div id="lesson-clip"></div></div>
@@ -126,5 +134,5 @@
 </nav>
 <div id="toast" role="status" hidden></div>
 <noscript>This game needs JavaScript enabled. <a href="index.html">Return to Pattern Arcade</a>.</noscript>
-<script src="assets/accounts.js?v=9"></script><script type="module" src="assets/beybattle.js?v=17"></script>
+<script src="assets/accounts.js?v=9"></script><script type="module" src="assets/beybattle.js?v=18"></script>
 </body></html>

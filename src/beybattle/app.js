@@ -1,5 +1,6 @@
-import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,abilityDescription,moveLine} from './roster.js';
+import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,moveLine} from './roster.js';
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
+import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
 import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
@@ -49,7 +50,6 @@ function startJourneyBattle(chapter,starter){
  newRound();
 }
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,2700);}
-const title=name=>name.toLowerCase().replace(/(^|[\s:-])\w/g,c=>c.toUpperCase());
 // Touch players never see keyboard hints. In landscape their controls sit in the bottom corners;
 // css/beybattle-roster.css uses the same query.
 const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px)');
@@ -157,13 +157,13 @@ function updateInspector(){
  $('blade-stats').innerHTML=statBars(c);
  $('stage-spirit').hidden=!spiritArt(c.id)||live();if(!$('stage-spirit').hidden)$('stage-spirit').src=spiritArt(c.id);
  $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);
- $('blade-desc').textContent=c.description;$('special-desc').textContent=abilityDescription(c);$('role-tip').textContent=role.tip;
 }
 function selectBlade(id){pick(id);display.select(id);updateInspector();updateRival();frameStage();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
 const filters=[['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance'],['starters','New? Start here']];
+// A tier with one blade shows its card beside a word about it.
 function bladeCard(c){
- const best=isStrongest(c.id);
- return `<button class="blade-card ${tierClass(c.tier)} ${best?'throne':''}" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${title(c.name)}, ${ROLES[c.role].label}, ${tierName(c.tier)}${best?'. The strongest blade in the game':''}">${framed(c.id)}<span class="card-words"><b>${title(c.name)}</b>${best?'<strong>The strongest blade in the game</strong>':''}<span style="color:${ROLES[c.role].color}">${roleMark(c.role)}${ROLES[c.role].label}</span></span><span class="card-tier">${tierMark(c.tier)}</span></button>`;
+ const best=isStrongest(c.id),solo=best||c.tier==='UNKNOWN';
+ return `<button class="blade-card ${tierClass(c.tier)} ${solo?'solo':''} ${best?'throne':''}" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${title(c.name)}, ${ROLES[c.role].label}, ${tierName(c.tier)}${best?'. The strongest blade in the game':''}">${beyCard(c.id)}${solo?`<span class="solo-words">${best?'The strongest blade in the game':moveLine(c)}${best?`<small>${moveLine(c)}</small>`:''}</span>`:''}</button>`;
 }
 // Strongest tier first, one labelled group per tier.
 function renderCollection(){
@@ -377,7 +377,7 @@ function finishRound(){
  $('result-screen').classList.toggle('celebrate',mode==='practice'||match.winner===0);const good=mode==='practice'||match.winner===0;sound.play(good?'win':'lose');sound.scene(good?'victory':'defeat');if($('result-reward').querySelector('.earned'))sound.play('star');show('result');
 }
 function showBracket(){
- $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':i<session.stage?'beaten':''}"><small>${['Opening duel','Semi-final','Final'][i]}</small>${framed(id)}${tierPlate(ROSTER[id].tier)}<b>${title(ROSTER[id].name)}</b><span>${i<session.stage?icon('check')+'Won':i===session.stage?'Up next':'Waiting'}</span></div>`).join('');show('bracket');
+ $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':i<session.stage?'beaten':''}"><small>${['Opening duel','Semi-final','Final'][i]}</small>${beyCard(id)}${tierPlate(ROSTER[id].tier)}<span>${i<session.stage?icon('check')+'Won':i===session.stage?'Up next':'Waiting'}</span></div>`).join('');show('bracket');
 }
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 function openDialog(id,move){if(screen==='battle')setPaused(true);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();if(id==='help-dialog')tutorial.show(Math.max(0,LESSONS.indexOf(lesson(move))));}
@@ -396,7 +396,12 @@ $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if
 $('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)selectBlade(+button.dataset.id);};
 $('difficulty-options').onclick=e=>{const b=e.target.closest('[data-difficulty]');if(b){options.difficulty=b.dataset.difficulty;updateSettings();}};
 $('arena-options').onclick=e=>{const b=e.target.closest('[data-arena]');if(b){arena=b.dataset.arena;updateSettings();}};
-$('change-rival').onclick=chooseRival;$('start-match').onclick=startSession;$('bracket-next').onclick=newRound;
+$('change-rival').onclick=chooseRival;
+// The arrows on the big card leaf through whatever the collection is showing.
+const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:selectBlade,sound});
+$('see-card').onclick=()=>cards.open(selected,{list:[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>+b.dataset.id)});
+$('rival-card').onclick=()=>cards.open(rival,{rival:true});
+$('start-match').onclick=startSession;$('bracket-next').onclick=newRound;
 $('launch-button').onclick=()=>launch();$('auto-launch').onclick=()=>launch(true);
 // Act on the press: while one thumb holds the arena to steer, a second finger never sends a click.
 // Clicks that follow a press are ignored; keyboards and assistive tech still use them.
