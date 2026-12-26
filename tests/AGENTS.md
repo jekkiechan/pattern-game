@@ -25,7 +25,8 @@ follow the current workflow for additional suites as the project evolves.
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
 `npm test` runs engine, journey, islands, Skybound climb, auto-merge policy and the default
-balance gate. `journey_check`, `field_check`, `climber_check` and `lessons_check` run their parts side by side;
+balance gate. `journey_check`, `field_check`, `climber_check`, `touch_check` and
+`lessons_check` run their parts side by side;
 name a part to run it alone.
 Suites are split so each stays well under its 15-minute CI job; shared helpers are in
 `tests/browser_common.py`. Install dependencies with `npm ci`. CI checks that rebuilding leaves

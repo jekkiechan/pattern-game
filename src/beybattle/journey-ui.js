@@ -56,7 +56,7 @@ export class TrainerJourney {
   if(awake&&this.field.sim.rival.id===id)lines[0].offer=true;this.say(lines);
  }
  meet(){this.keep(visitChapter(this.state,this.state.place));this.field&&(this.field.talking=true);this.sound.play('gasp',{power:.4});this.talk(true);}
- leave(){this.keep(leaveIsland(this.state));this.tab='map';this.render(true);}
+ leave(){clearTimeout(this.pause);this.chat=null;this.keep(leaveIsland(this.state));this.tab='map';this.render(true);}
  // --- talking ----------------------------------------------------------------
  say(lines,then){this.chat={lines,line:0,then};this.talk(true);}
  lines(){const s=this.state.scene;return this.chat?this.chat.lines:s?CHAPTERS[s.chapter][s.part]:null;}
@@ -70,7 +70,7 @@ export class TrainerJourney {
   const html=`<div class="talk ${scene?.part||'chat'} ${narrator?'told':''}" style="--region:${c.color}">
    ${narrator?'':this.portrait(speaker,'scene-avatar '+(speaker==='trainer'?'mine':''))}
    ${scene?.part==='after'?`<div class="scene-seal"><img src="assets/ui/seal.webp" alt=""><b class="inked">${c.seal} seal!</b></div>`:''}
-   <button class="skip g-btn navy" data-journey="skip">Skip</button>
+   ${this.field?'':'<button class="g-square leave-talk" data-journey="leave-field" aria-label="Back to the map"><img src="assets/ui/map.webp" alt=""></button>'}<button class="skip g-btn navy" data-journey="skip">Skip</button>
    <div class="dialogue-panel" style="--speaker:${who.color}"><div class="name-plate"><b>${this.text(who.name)}</b>${who.role?`<span>${who.role}</span>`:''}</div>
     ${choice?`<p class="chosen-line">You: ${escape(choice.label)}</p>`:''}<p class="dialogue-text ${choice?'dialogue-reply':''}" data-story-focus tabindex="-1" aria-label="${this.text(said)}">${words}</p>
     ${picks?`<div class="dialogue-choices" role="group" aria-label="Your reply">${picks.join('')}</div>`:action?`<button class="g-btn ${scene.part==='before'?'red':''} dialogue-next big" data-journey="next">${action}</button>`:'<button class="dialogue-next" data-journey="next" aria-label="Next"><i></i></button>'}</div></div>`;

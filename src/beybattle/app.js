@@ -106,7 +106,7 @@ function updateRecord(){
  $('league-cta').textContent=complete?'Play again':stars?'Continue':'Start';
  // The bar on top: who you are and how far you have come.
  const road=journey.state,seals=road?.completed||0;
- $('plate-name').textContent=accounts.user?.name||road?.name||'Trainer';$('plate-rank').textContent=complete?'League legend':tier.name+' league';
+ $('plate-name').textContent=accounts.user?.name||road?.name||'Trainer';if(accounts.user&&!$('trainer-button').closest('.player-plate'))document.querySelector('.player-plate').append($('trainer-button'));$('plate-rank').textContent=complete?'League legend':tier.name+' league';
  $('plate-fill').style.setProperty('--k',(stars/27).toFixed(3));$('plate-blade').innerHTML=framed(options.player);
  $('count-stars').textContent=stars;$('count-cups').textContent=options.trophies;$('count-seals').textContent=seals;
  $('road-line').textContent=!road?.name?'Story adventure':seals>5?'The wind is free!':'Chapter '+(seals+1);

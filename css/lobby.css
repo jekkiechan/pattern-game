@@ -11,6 +11,9 @@ body:not(.in-battle) .app-header { height:var(--hud); padding:0 var(--edge-r) 0 
 .app-header .icon-button { min-width:48px; min-height:48px; border:0; border-radius:14px; background:var(--navy-body); }
 .app-header nav { gap:14px; } .app-header #trainer-button { border:0; border-radius:14px; padding:4px 16px 8px; background:var(--blue-body); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #ffffff80,inset 0 -5px 0 #0f4fae,0 4px 0 2px var(--ink); font:italic 800 20px/1 var(--font-display); -webkit-text-stroke:3px #0a2b66; paint-order:stroke fill; }
 .no-accounts #trainer-button { display:none; }
+/* Signed in, the name plate itself opens your trainer: one name on the bar, not two. */
+.player-plate #trainer-button#trainer-button { position:absolute; z-index:2; inset:-3px; width:auto; max-width:none; min-height:0; padding:0; background:none; box-shadow:none; color:transparent; -webkit-text-stroke:0; }
+.player-plate:has(#trainer-button:active) { transform:translateY(2px); }
 .counters { display:flex; gap:6px; margin-left:auto; } .app-header nav { flex:none; }
 
 /* Who you are: your blade, your name, how far up the league. */
