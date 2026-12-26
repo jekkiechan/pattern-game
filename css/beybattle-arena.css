@@ -23,7 +23,7 @@ body.in-battle { overflow:hidden; }
 .battle-announcement[data-tone=danger], .battle-announcement[data-tone=lose] { color:#ff9a72; }
 .popup { position:absolute; z-index:2; left:0; top:0; pointer-events:none; font:italic 800 32px/1 var(--match); color:#fff; -webkit-text-stroke:5px #0a1226; paint-order:stroke fill; will-change:transform; }
 .popup.mine { color:#ff8d8d; } .popup.big { font-size:50px; color:var(--gold); } .popup.big.mine { color:#ff6464; } .popup.weak { font-size:24px; color:#a9d9ff; }
-.popup.word { font-size:25px; } .popup.blue { color:#9bdcff; } .popup.gold { color:var(--gold); font-size:34px; }
+.popup.word { font-size:25px; } .popup.heal { font-size:30px; color:#7dffb0; } .popup.blue { color:#9bdcff; } .popup.gold { color:var(--gold); font-size:34px; }
 /* A rush is coming: a slab across the arena, orange while it winds up, red when it is time to guard. */
 .warning-label { position:absolute; z-index:3; isolation:isolate; left:50%; bottom:calc(24% + 6px); transform:translateX(-50%); padding:11px 26px; font:italic 800 19px/1 var(--match); color:#fff; white-space:nowrap; }
 .warning-label::before { content:''; position:absolute; z-index:-1; inset:0; transform:skewX(var(--slant)); border-radius:9px; background:linear-gradient(180deg,#e2762f,#b9480f); box-shadow:0 0 0 3px #071130,inset 0 2px 0 #ffd0a6; }

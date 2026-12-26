@@ -1,4 +1,4 @@
-import {SPECIALS, BLADE_TIERS} from './roster.js';
+import {SPECIALS, SPECIAL_NOW, BLADE_TIERS} from './roster.js';
 import {signatureOf, RANK} from './signatures.js';
 import {FLAT} from './signatures-canvas.js';
 import {icon} from '../shared/icons.js';
@@ -66,7 +66,7 @@ export class SpecialEffects {
    el.querySelector('.special-crest').innerHTML = icon(CRESTS[e.kind]);
    el.querySelector('small').textContent = e.i ? 'RIVAL · SPECIAL MOVE' : 'YOU · SPECIAL MOVE';
    el.querySelector('strong').textContent = e.name;
-   el.querySelector('.special-kind').textContent = SPECIALS[e.kind].label;
+   el.querySelector('.special-kind').textContent = SPECIAL_NOW[e.kind].line[e.i];
    el.hidden = false;
    this.grand(this.active[e.i], el, e.i, blade.cfg);
   }
@@ -87,7 +87,7 @@ export class SpecialEffects {
   // Every letter is its own tile, so the title can assemble; readers get the whole name.
   title.setAttribute('role', 'img'); title.setAttribute('aria-label', title.textContent);
   title.replaceChildren(...title.textContent.split(' ').flatMap((word, w) => { const box = document.createElement('span'); for (const [n, ch] of [...word].entries()) { const l = document.createElement('b'); l.textContent = ch; l.style.setProperty('--n', n+w*4); box.append(l); } return w ? [' ', box] : [box]; }));
-  if (cfg.special === 'chaos' && this.options.motion) { s.secret = SPECIALS[s.kind].label; el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
+  if (cfg.special === 'chaos' && this.options.motion) { s.secret = SPECIAL_NOW[s.kind].line[i]; el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
   this.place(s, el, i); this.cutIn(true);
  }
  place(s, el, i) {

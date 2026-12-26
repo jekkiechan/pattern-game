@@ -1,4 +1,4 @@
-import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,abilityDescription,moveLine} from './roster.js';
+import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,abilityDescription,moveLine,SPECIAL_NOW} from './roster.js';
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {icon,starRow} from '../shared/icons.js';
 import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
@@ -300,25 +300,27 @@ function offerLessons(){
  openDialog('first-dialog');firstClip.show(lesson('goal'));firstClip.auto();return true;
 }
 function startFirst(){trained();const go=firstBattle;closeDialogs();go?.();}
+// The scoreboard word while a special lasts; shields count down.
+function specialStatus(b){const now=SPECIAL_NOW[b.specialType];return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.status;}
 function updateHUD(){
  if(!match)return;const [a,b]=match.blades;
  if($('player-name').textContent!==a.cfg.name)$('player-name').textContent=a.cfg.name;if($('opponent-name').textContent!==b.cfg.name)$('opponent-name').textContent=b.cfg.name;
  [['player',a],['opponent',b]].forEach(([pre,x])=>{const img=$(pre+'-portrait');if(+img.dataset.id!==x.id){img.dataset.id=x.id;img.src=bladeArt(x.id);img.parentElement.className='fighter-portrait '+tierClass(x.cfg.tier);$(pre+'-tier').className='fighter-tier '+tierClass(x.cfg.tier);$(pre+'-tier').innerHTML=tierMark(x.cfg.tier)+`<span class="sr-only">${tierName(x.cfg.tier)}</span>`;}});
- [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');$(pre+'-spin-number').textContent=Math.ceil(blade.spin);$(pre+'-status').textContent=blade.guard>0?'GUARDING':blade.specialTime>0?'SPECIAL':blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING';});
+ [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');$(pre+'-spin-number').textContent=Math.ceil(blade.spin);$(pre+'-status').textContent=blade.guard>0?'GUARDING':blade.specialTime>0?specialStatus(blade):blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING';});
  $('player-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[0]?'won':''}"></i>`).join('');$('opponent-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[1]?'won':''}"></i>`).join('');
  $('round-time').textContent=`0:${String(Math.floor(match.time)).padStart(2,'0')}`;
  const ready=match.state==='playing'&&!paused;
  for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Now!':'Attack'],['guard',a.guardCD,COOLDOWN.guard,'Block']]){
   $(name+'-button').disabled=!ready||cd>0;$(name+'-status').textContent=cd>0?cd.toFixed(1)+' s':label;$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
  }
- $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);$('special-status').textContent=a.energy>=100?'Ready!':Math.floor(a.energy)+'%';$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
+ $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);$('special-status').textContent=a.energy>=100?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%';$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
  const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4;
  if(match.lock){$('clash-fill').style.transform=`scaleX(${.5+match.lockLead()*.5})`;}
  const warned=incoming&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');$('rival-warning').textContent=urgent?'RUSH! · GUARD NOW':b.rush>0?'RIVAL RUSHING · GET READY':'RIVAL WINDING UP…';$('rival-warning').classList.toggle('urgent',urgent);
  $('guard-button').classList.toggle('incoming',urgent&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);
  $('dash-button').querySelector('b').textContent=a.counterReady>0?'COUNTER':'DASH';
  const danger=x=>x.spin<GATE_SPIN&&match.time<32&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
- $('battle-hint').textContent=match.lock?'Spin clash! Tap as fast as you can.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?'Your signature move is ready. Tap Special.':b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.';
+ $('battle-hint').textContent=match.lock?'Spin clash! Tap as fast as you can.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.';
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
   setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);
@@ -473,6 +475,9 @@ function present(e,due=false){
  if(!['launch','win','lose'].includes(e.type)&&!(move&&e.type==='special'))sound.play(e.type,{power,pan});
  switch(e.type){
  case 'clash':e.taken?.forEach((n,i)=>{if(n>=1.5)popups.hit(match.blades[i],n,i===0?'mine':'');});break;
+ case 'heal':popups.word(b,`+${Math.round(e.amount)} SPIN`,'heal');break;
+ case 'absorb':if(e.amount>=1)popups.word(b,`SAVED ${Math.round(e.amount)}`,'blue');break;
+ case 'rush-miss':popups.word(b,'MISSED!','blue');break;
  case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0?'mine ':'')+(e.blocked?'weak':'big'));break;
  case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
  case 'block':if(mine&&b.counterReady<=0)announce('NICE GUARD!',.7);popups.word(b,'BLOCK','blue');break;

@@ -57,11 +57,13 @@ export class Match {
   b.specialType=type;b.specialTime=SPECIALS[type].duration;b.specialHit=false;
   this.emit('special',{i,name:b.cfg.specialName,kind:type});
   if(type==='rush'){b.rush=1.5;b.recoil=0;const d=Math.hypot(foe.x-b.x,foe.z-b.z)||1;b.vx=(foe.x-b.x)/d*12;b.vz=(foe.z-b.z)/d*12;}
+  const before=b.spin;
   if(type==='wave'){this.damage(1-i,14*b.specialPower,i,'special');this.push(1-i,b,7);}
   if(type==='guard')b.spin=Math.min(100,b.spin+7*b.specialPower);
   if(type==='counter')b.spin=Math.min(100,b.spin+4*b.specialPower);
   if(type==='mend')b.spin=Math.min(100,b.spin+15*b.specialPower);
   if(type==='drain'){const taken=this.damage(1-i,8*b.specialPower,i,'special');b.spin=Math.min(100,b.spin+taken);}
+  if(b.spin-before>=.5)this.emit('heal',{i,amount:b.spin-before});   // for the eye: the number over the blade
   return true;
  }
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
@@ -81,8 +83,10 @@ export class Match {
     b.energy=clamp(b.energy+12,0,100);b.stats.perfects++;this.emit('perfect',{i});
    }
   }
+  const unshielded=value;
   if(b.specialTime>0&&b.specialType==='guard')value*=1-.65*b.specialPower;
   if(b.specialTime>0&&b.specialType==='counter'){value*=1-.35*b.specialPower;const reflected=Math.min(attacker.spin,value*.2*b.specialPower);attacker.spin=Math.max(0,attacker.spin-value*.2*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
+  const saved=Math.min(b.spin,unshielded)-Math.min(b.spin,value);if(saved>=.5)this.emit('absorb',{i,amount:saved});
   value=Math.min(b.spin,value);b.spin=Math.max(0,b.spin-value);b.hitFlash=.16;
   if(b.spin<=0&&(kind!=='hit'||attacker.rush>0))b.finishBurst=true;
   attacker.stats.damage+=value;attacker.energy=clamp(attacker.energy+value*.6,0,100);b.energy=clamp(b.energy+value*.35,0,100);
@@ -233,7 +237,9 @@ export class Match {
   else{
    this.lockCD=Math.max(0,this.lockCD-dt);
    this.blades.forEach((b,i)=>{
+    const rushing=b.specialTime>0&&b.specialType==='rush'&&!b.specialHit;
     for(const k of TIMERS)b[k]=Math.max(0,b[k]-dt);
+    if(rushing&&b.specialTime<=0)this.emit('rush-miss',{i});
     b.angle+=dt*(8+Math.max(0,b.spin)*.075)*b.cfg.spin;
     b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&Math.hypot(b.x,b.z)<1.4?1.8:0)),0,100);
     b.burst=Math.max(0,b.burst-dt*2.5);
