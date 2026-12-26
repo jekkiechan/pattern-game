@@ -1,7 +1,7 @@
 // What each lesson says, and the clip player the game and the picture guide share.
 // scripts/capture-lessons.py records <id>.mp4, <id>.webm, <id>.webp (poster) and
 // <id>-steps.webp (three key moments, shown whenever a clip should not or cannot move).
-const VERSION=3,FOLDER='assets/lessons/';
+const VERSION=4,FOLDER='assets/lessons/';
 const file=name=>`${FOLDER}${name}?v=${VERSION}`;
 export const HAND=file('hand.svg');
 

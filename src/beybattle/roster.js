@@ -455,14 +455,15 @@ export const SPECIALS = {
  chaos:{label:'Wild card',text:'Unleash a rush, shield, recovery or shockwave. Each has the same power budget.',duration:1.5}
 };
 // What the move is doing right now, said at the moment it is used: [yours, the rival's], the
-// Special button's ready word, and the scoreboard word while it lasts (with seconds if it shields).
+// Special button's ready word, and the scoreboard word for moves still to pay off: a rush until it
+// hits, a shield while it counts down. "Bounce", not "Counter": the counter-dash owns that word.
 export const SPECIAL_NOW = {
- rush:{line:['Charging a big hit!','Charging at you!'],ready:'Charge!',status:'CHARGING'},
- wave:{line:['Blasts the rival back!','Blasting you back!'],ready:'Blast!',status:'SHOCKWAVE'},
+ rush:{line:['Rushing in for a big hit!','Big hit coming. Guard!'],ready:'Rush!',status:'RUSHING'},
+ wave:{line:['Blasts the rival back!','Blasting you back!'],ready:'Blast!'},
  guard:{line:['Heal + shield','Heal + shield'],ready:'Shield!',status:'SHIELD',timed:true},
- mend:{line:['Healing spin','Healing spin'],ready:'Heal!',status:'HEALING'},
- drain:{line:['Stealing spin!','Stealing your spin!'],ready:'Steal!',status:'STEALING'},
- counter:{line:['Shield that hits back','Shield that hits back'],ready:'Counter!',status:'COUNTER',timed:true},
+ mend:{line:['Healing spin','Healing spin'],ready:'Heal!'},
+ drain:{line:['Stealing spin!','Stealing your spin!'],ready:'Steal!'},
+ counter:{line:['Shield that hits back','Shield that hits back'],ready:'Bounce!',status:'BOUNCE',timed:true},
  chaos:{ready:'Surprise!'}
 };
 export const ARENAS = [

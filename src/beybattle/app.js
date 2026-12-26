@@ -58,7 +58,7 @@ function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{
 function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
 function show(next){
  specialEffects.clear();
- entrance.cancel();popups.clear();late.length=0;if(next!=='battle')drill.stop();if(next==='home')after=null;
+ entrance.cancel();popups.clear();late.length=veiled.length=0;if(next!=='battle')drill.stop();if(next==='home')after=null;
  screen=next;document.querySelectorAll('main>.screen').forEach(el=>el.hidden=el.id!==next+'-screen');
  document.body.classList.toggle('in-battle',next==='battle');document.body.classList.toggle('in-practice',next==='battle'&&mode==='practice');document.body.dataset.screen=next;keys.clear();cancelPointer();
  if(!['battle','result'].includes(next))sound.scene(next==='journey'?'story':'menu');
@@ -300,13 +300,13 @@ function offerLessons(){
  openDialog('first-dialog');firstClip.show(lesson('goal'));firstClip.auto();return true;
 }
 function startFirst(){trained();const go=firstBattle;closeDialogs();go?.();}
-// The scoreboard word while a special lasts; shields count down.
-function specialStatus(b){const now=SPECIAL_NOW[b.specialType];return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.status;}
+// The scoreboard word while a special has yet to pay off; shields count down. The wild card stays secret.
+function specialStatus(b,i){if(specialEffects.active[i]?.secret)return 'WILD CARD';const now=SPECIAL_NOW[b.specialType];if(!now.status||b.specialType==='rush'&&b.specialHit)return '';return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.status;}
 function updateHUD(){
  if(!match)return;const [a,b]=match.blades;
  if($('player-name').textContent!==a.cfg.name)$('player-name').textContent=a.cfg.name;if($('opponent-name').textContent!==b.cfg.name)$('opponent-name').textContent=b.cfg.name;
  [['player',a],['opponent',b]].forEach(([pre,x])=>{const img=$(pre+'-portrait');if(+img.dataset.id!==x.id){img.dataset.id=x.id;img.src=bladeArt(x.id);img.parentElement.className='fighter-portrait '+tierClass(x.cfg.tier);$(pre+'-tier').className='fighter-tier '+tierClass(x.cfg.tier);$(pre+'-tier').innerHTML=tierMark(x.cfg.tier)+`<span class="sr-only">${tierName(x.cfg.tier)}</span>`;}});
- [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');$(pre+'-spin-number').textContent=Math.ceil(blade.spin);$(pre+'-status').textContent=blade.guard>0?'GUARDING':blade.specialTime>0?specialStatus(blade):blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING';});
+ [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');$(pre+'-spin-number').textContent=Math.ceil(blade.spin);$(pre+'-status').textContent=blade.guard>0?'GUARDING':blade.specialTime>0&&specialStatus(blade,i)||(blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING');});
  $('player-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[0]?'won':''}"></i>`).join('');$('opponent-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[1]?'won':''}"></i>`).join('');
  $('round-time').textContent=`0:${String(Math.floor(match.time)).padStart(2,'0')}`;
  const ready=match.state==='playing'&&!paused;
@@ -463,25 +463,42 @@ let frameCount=0;
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('Graphics interrupted. Your battle is paused.');});
 $('scene').addEventListener('webglcontextrestored',()=>{display.restore();if(screen==='journey')journey.open();toast('Graphics restored. Resume when you’re ready.');});
 // One place turns simulation events into picture, sound and words.
-const late=[];
-function landLate(dt){for(const q of late)q.wait-=dt;while(late[0]?.wait<=0)present(late.shift().e,true);}
+const late=[],veiled=[];
+function landLate(dt){
+ for(const q of late)q.wait-=dt;
+ for(let k=0;k<late.length;)if(late[k].wait<=0)present(late.splice(k,1)[0].e,true);else k++;
+ // A wild card's healing waits for its name card to say which move it drew.
+ for(let k=0;k<veiled.length;)if(!specialEffects.active[veiled[k].i]?.secret)present(veiled.splice(k,1)[0],true);else k++;
+}
+// A winding-up signature shows its hit late; what that hit gives or a shield saves waits with it.
+function strikeDelay(e){
+ if(!['special-impact','heal','absorb'].includes(e.type)||!display.is3D||!options.motion)return 0;
+ const by=e.type==='absorb'?e.source:e.i,move=e.kind&&signatureOf(match.blades[by].cfg,e.kind);
+ return move?strikeAt(move,e.kind)*(by===0?1:move.rival/move.hold):0;
+}
+// The healed stretch of the spin bar lights up green.
+function flashSpin(i,amount){
+ const flash=document.createElement('u'),now=match.blades[i].spin;
+ flash.className='spin-gain';flash.style[i?'right':'left']=Math.max(0,now-amount)+'%';flash.style.width=Math.min(now,amount)+'%';
+ flash.addEventListener('animationend',()=>flash.remove());$(i?'opponent-spin':'player-spin').parentElement.append(flash);
+}
 function present(e,due=false){
  if(!due){display.event(e);specialEffects.event(e);}
  const b=match.blades[e.i],mine=e.i===0,pan=Math.max(-.7,Math.min(.7,(e.x??b?.x??0)/7));
  const power={clash:Math.min(1,(e.power||0)/22),wall:Math.min(1,(e.power||0)/12),'special-impact':e.blocked?.3:1,'lock-tap':match.lock?Math.min(1,match.lock.push[e.i]/14):0}[e.type]??.7;
- // A signature wave or drain winds up before its hit is seen; the number and the bang wait for it.
- const move=e.type==='special'||e.type==='special-impact'?signatureOf(b.cfg,e.kind):null,wait=!due&&e.type==='special-impact'&&move&&display.is3D&&options.motion?strikeAt(move,e.kind)*(mine?1:move.rival/move.hold):0;
- if(wait){late.push({e,wait});return;}if(e.type==='finish')landLate(9);
+ const move=e.type==='special'||e.type==='special-impact'?signatureOf(b.cfg,e.kind):null,wait=due?0:strikeDelay(e);
+ if(wait){late.push({e,wait});return;}
+ if(!due&&e.type==='heal'&&specialEffects.active[e.i]?.secret){veiled.push(e);return;}if(e.type==='finish')landLate(9);
  if(!['launch','win','lose'].includes(e.type)&&!(move&&e.type==='special'))sound.play(e.type,{power,pan});
  switch(e.type){
  case 'clash':e.taken?.forEach((n,i)=>{if(n>=1.5)popups.hit(match.blades[i],n,i===0?'mine':'');});break;
- case 'heal':popups.word(b,`+${Math.round(e.amount)} SPIN`,'heal');break;
- case 'absorb':if(e.amount>=1)popups.word(b,`SAVED ${Math.round(e.amount)}`,'blue');break;
+ case 'heal':if(e.amount<1){popups.word(b,'SPIN FULL!','heal');break;}popups.word(b,`+${Math.round(e.amount)} SPIN`,'heal');flashSpin(e.i,e.amount);break;
+ case 'absorb':popups.saved(b,e.i,e.amount);break;
  case 'rush-miss':popups.word(b,'MISSED!','blue');break;
  case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0?'mine ':'')+(e.blocked?'weak':'big'));break;
  case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
- case 'block':if(mine&&b.counterReady<=0)announce('NICE GUARD!',.7);popups.word(b,'BLOCK','blue');break;
- case 'perfect':if(mine)announce('PERFECT GUARD!',1,'gold','Counter now');popups.word(b,'PERFECT!','gold');break;
+ case 'block':if(mine&&b.counterReady<=0)announce('NICE GUARD!',.7);popups.word(b,'BLOCK','blue',-40);break;
+ case 'perfect':if(mine)announce('PERFECT GUARD!',1,'gold','Counter now');popups.word(b,'PERFECT!','gold',-72);break;
  case 'counter':if(mine)announce('COUNTER STRIKE!',.8,'gold');break;
  case 'rail':if(mine)announce('RAIL RUSH!',.7,'hype');break;
  case 'finalspin':announce('FINAL SPIN!',1.5,'danger','The ring is closing');sound.scene('final');break;

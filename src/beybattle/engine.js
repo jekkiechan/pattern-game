@@ -63,7 +63,8 @@ export class Match {
   if(type==='counter')b.spin=Math.min(100,b.spin+4*b.specialPower);
   if(type==='mend')b.spin=Math.min(100,b.spin+15*b.specialPower);
   if(type==='drain'){const taken=this.damage(1-i,8*b.specialPower,i,'special');b.spin=Math.min(100,b.spin+taken);}
-  if(b.spin-before>=.5)this.emit('heal',{i,amount:b.spin-before});   // for the eye: the number over the blade
+  // For the eye: the number over the blade. Zero means the spin was already full.
+  if(['guard','counter','mend','drain'].includes(type))this.emit('heal',{i,amount:b.spin-before,kind:type});
   return true;
  }
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
@@ -86,7 +87,7 @@ export class Match {
   const unshielded=value;
   if(b.specialTime>0&&b.specialType==='guard')value*=1-.65*b.specialPower;
   if(b.specialTime>0&&b.specialType==='counter'){value*=1-.35*b.specialPower;const reflected=Math.min(attacker.spin,value*.2*b.specialPower);attacker.spin=Math.max(0,attacker.spin-value*.2*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
-  const saved=Math.min(b.spin,unshielded)-Math.min(b.spin,value);if(saved>=.5)this.emit('absorb',{i,amount:saved});
+  const saved=Math.min(b.spin,unshielded)-Math.min(b.spin,value);if(saved>=.5)this.emit('absorb',{i,amount:saved,source,kind:kind==='special'?attacker.specialType:''});
   value=Math.min(b.spin,value);b.spin=Math.max(0,b.spin-value);b.hitFlash=.16;
   if(b.spin<=0&&(kind!=='hit'||attacker.rush>0))b.finishBurst=true;
   attacker.stats.damage+=value;attacker.energy=clamp(attacker.energy+value*.6,0,100);b.energy=clamp(b.energy+value*.35,0,100);

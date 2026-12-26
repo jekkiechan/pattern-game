@@ -81,7 +81,7 @@ export class SpecialEffects {
  grand(s, el, i, cfg) {
   const rank = s.spec ? RANK[cfg.tier] || 1 : 0, art = el.querySelector('.special-portrait'), title = el.querySelector('strong');
   s.rank = rank; el.classList.toggle('grand', rank > 0); el.classList.toggle('god', rank > 2); el.dataset.rank = rank; el.dataset.tier = rank ? cfg.tier : ''; art.hidden = !rank; title.removeAttribute('role'); title.removeAttribute('aria-label');
-  if (!rank) { for (const k of ['left', 'right', 'top', 'width']) el.style[k] = ''; this.cutIn(this.active.some((a, k) => k !== i && a?.rank)); return; }
+  if (!rank) { for (const k of ['left', 'right', 'width']) el.style[k] = ''; this.under(s, el); this.cutIn(this.active.some((a, k) => k !== i && a?.rank)); return; }
   s.life = this.options.motion ? (this.flat ? 1.3 : i ? s.spec.rival : s.spec.hold) : 1.6; s.duration = Math.max(s.duration, s.life);
   art.src = `assets/blades/${cfg.id}.webp`; el.querySelector('small').textContent = `${BLADE_TIERS[cfg.tier]?.label || ''} tier · ${i ? 'rival' : 'you'}`;
   // Every letter is its own tile, so the title can assemble; readers get the whole name.
@@ -89,6 +89,11 @@ export class SpecialEffects {
   title.replaceChildren(...title.textContent.split(' ').flatMap((word, w) => { const box = document.createElement('span'); for (const [n, ch] of [...word].entries()) { const l = document.createElement('b'); l.textContent = ch; l.style.setProperty('--n', n+w*4); box.append(l); } return w ? [' ', box] : [box]; }));
   if (cfg.special === 'chaos' && this.options.motion) { s.secret = SPECIAL_NOW[s.kind].line[i]; el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
   this.place(s, el, i); this.cutIn(true);
+ }
+ // The small card hangs under the scoreboard, so the spin it talks about stays readable.
+ under(s, el) {
+  const board = document.getElementById('scoreboard').getBoundingClientRect();
+  el.style.top = board.bottom-el.parentElement.getBoundingClientRect().top+8+'px'; s.at = this.shape(el);
  }
  place(s, el, i) {
   const box = n => n?.getBoundingClientRect(), view = box(el.parentElement), board = box(document.getElementById('scoreboard')), buttons = [...document.querySelectorAll('#action-bar .action')].map(box).filter(r => r.width).sort((a, b) => a.left-b.left);
@@ -183,6 +188,7 @@ export class SpecialEffects {
    if (s.rank && s.age >= s.life && !el.hidden) this.cutIn(this.active.some((a, k) => k !== i && a?.rank && a.age < a.life));
    el.hidden = s.age >= s.life;
    if (s.rank) { if (!el.hidden) this.card(s, el, i, motion); } else {
+   if (this.display.width && s.at !== this.shape(el)) this.under(s, el);
    el.style.opacity = motion ? bannerLife : 1;
    el.style.transform = motion ? `translateX(${(i ? 1 : -1) * 18 * (1-clamp(s.age/.16))}px)` : 'none';
    el.querySelector('i').style.transform = `scaleX(${clamp(1-s.age/1.35)})`; }
