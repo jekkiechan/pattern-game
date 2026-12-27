@@ -29,9 +29,9 @@ Story progress, your place on the island and dialogue save on this device, separ
 
 Blades are listed strongest tier first: **God, Unknown, Transcendent, Mythical, Legendary, Champion, Elite, Advanced, Apprentice, Novice**. Each tier has its own name plate, badge shape and card frame, and higher tiers get bigger cards with their spirit on them. Tap a tier to jump to it, or search for one.
 
-Every blade is a collector card: its tier emblem and role, its picture, its name and special move, and its Attack, Defense and Stamina out of 10, with the best number in its role's colour. The better the tier, the richer the card: from Legendary up the spirit climbs out of a gold-ringed frame, from Mythical up the card is foil with stars, and THE PATTERN alone stands in a golden sunburst. **See card** opens it full size. Tap to turn it over for what the move does and how to win with it, drag to tilt it in the light, and use the arrows to leaf through the collection. Tap your rival to read their card before a duel. There is no overall score, because blades of one role have equal numbers and a tier is not strength.
+Every blade is a collector card: its tier emblem and role, its picture, its name and special move, and its Attack, Defense and Stamina out of 10, with the best number in its role's colour. The better the tier, the richer the card: from Legendary up the spirit climbs out of a gold-ringed frame, from Mythical up the card is foil with stars, and THE PATTERN alone stands in a golden sunburst. The home screen deals the top cards in a row and keeps your own card beside the podium. Tap that card, the blade on the stage, or a chosen card a second time to pick it up. Drag to spin it all the way round, flick it to send it whirling, or tap to turn it over, and use the arrows to leaf through the collection. The back shows the special move as numbers: the spin it takes or gives out of 100, the share of a hit it blocks or bounces back, how long a shield lasts and the best time to use it. Effects wear the same marks as the stats: a sword takes spin, a shield blocks, a loop heals. Tap your rival to read their card before a duel. There is no overall score, because blades of one role have equal numbers and a tier is not strength.
 
-A tier says how rare and spectacular a blade is. It does not change its strength, with one open exception: THE PATTERN hits a little harder, takes a little less damage and has the strongest counter. The gold part of his stat bars is that edge. In automated matches between equal players he wins 57–59% and ranks first in all six arenas; every blade stays between 40% and 60%.
+A tier says how rare and spectacular a blade is. It does not change its strength, with one open exception: next to other Balance blades, THE PATTERN hits a little harder, takes a little less damage and loses spin a little slower. The gold part of his stat bars is that edge. In automated matches between equal players he wins 57–59% and ranks first in all six arenas; every blade stays between 40% and 60%.
 
 The eight blades of Mythical tier and above have a special move nobody else has:
 
@@ -70,7 +70,8 @@ other open game tabs. Pending saves stay in that trainer's local storage.
 
 Account saves sync automatically and restore on another signed-in device. Offline
 play queues saves locally; keep the device's browser data until syncing finishes.
-The status below the home menu shows whether saves reached the cloud. Concurrent
+The trainer window shows whether saves reached the cloud, and a notice under the
+logo appears when something needs an answer; tap it to open that window. Concurrent
 device edits require choosing **this device** or **cloud save** in Trainer before
 sync resumes. League, story and Skybound saves resolve separately; keeping one version
 replaces the other. A session that expires must sign in again to upload pending

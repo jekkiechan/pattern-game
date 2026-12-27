@@ -48,7 +48,7 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    assert page.evaluate(drawn)==0,'menu transition must clear effects'
    page.click('[data-filter="all"]',force=True)
    page.fill('#blade-search',page.evaluate('(id)=>__bey.roster[id].name',blade))
-   page.click(f'#blade-grid [data-id="{blade}"]',force=True)
+   if page.evaluate('__bey.selected')!=blade:page.click(f'#blade-grid [data-id="{blade}"]',force=True)   # a second tap would open its card
    if rival is not None:page.evaluate(PICK,rival)
    page.click('#start-match',force=True);page.click('#auto-launch',force=True)
    advance(1000)

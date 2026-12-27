@@ -1,6 +1,6 @@
 // Tier insignia and frames as markup. Every tier has its own shape, so colour is never the
 // only clue: a bar, one to three chevrons, a pinned chevron, gems, a broken hexagon, a crown.
-import {ROSTER,BLADE_TIERS,STAT_NAMES,THE_PATTERN,bladeStats,tierRank} from './roster.js';
+import {ROSTER,ROLES,BLADE_TIERS,STAT_NAMES,THE_PATTERN,bladeStats,factNumber,moveFacts,moveTime,tierRank} from './roster.js';
 const chevron=y=>`<path d="M12 ${y} 21 ${y+5.4}v3.8L12 ${y+3.8} 3 ${y+9.2}V${y+5.4}z"/>`;
 const wing=(s,d)=>`<path d="${d}"${s<0?' transform="matrix(-1 0 0 1 24 0)"':''}/>`;
 const wings=d=>wing(1,d)+wing(-1,d);
@@ -35,6 +35,11 @@ export const bladeArt=id=>`assets/blades/${id}.webp`;
 export function statBars(cfg){
  const normal=bladeStats({role:cfg.role});
  return bladeStats(cfg).map((n,i)=>`<div class="stat-bar" role="img" aria-label="${STAT_NAMES[i]} ${n} out of 10"><span>${STAT_NAMES[i]}</span><i style="--n:${n};--base:${Math.min(n,normal[i])}"><b></b><u></u></i><em>${n}</em></div>`).join('');
+}
+// A special in two or three chips, each in its stat's mark and colour: a sword takes spin, a shield blocks, a loop heals.
+export function moveChips(cfg){
+ const time=moveTime(cfg.special),facts=moveFacts(cfg);
+ return (facts.length?facts.map(f=>`<span class="move-chip" style="--rc:${ROLES[f.stat].color}">${roleMark(f.stat)}${f.word}${f.n===undefined?'':` <b>${factNumber(f)}</b>`}${time&&f.kind==='block'?` for ${time}s`:''}</span>`).join(''):['attack','defense','stamina'].map(r=>`<span class="move-chip" style="--rc:${ROLES[r].color}">${roleMark(r)}${{attack:'Hit',defense:'Block',stamina:'Heal'}[r]}?</span>`).join(''));
 }
 export const isStrongest=id=>id===THE_PATTERN;
 // A blade picture in its tier's frame. Used by cards, the home rail, the league map and brackets.

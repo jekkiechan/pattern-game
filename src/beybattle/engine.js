@@ -1,4 +1,4 @@
-import {ROSTER, SPECIALS, abilityPower, combatProfile} from './roster.js';
+import {ROSTER, SPECIALS, WILD, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, abilityPower, combatProfile} from './roster.js';
 import {surfaceSlope} from './surface.js';
 export const STEP=1/120;
 export const LOCK_TIME=1.7;
@@ -53,7 +53,7 @@ export class Match {
  special(i) {
   const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock||b.energy<100)return false;
   b.energy=0;b.stats.specials++;
-  const type=b.cfg.special==='chaos'?['rush','wave','guard','mend'][Math.floor(b.random()*4)]:b.cfg.special;
+  const type=b.cfg.special==='chaos'?WILD[Math.floor(b.random()*4)]:b.cfg.special;
   b.specialType=type;b.specialTime=SPECIALS[type].duration;b.specialHit=false;
   this.emit('special',{i,name:b.cfg.specialName,kind:type});
   if(type==='rush'){b.rush=1.5;b.recoil=0;const d=Math.hypot(foe.x-b.x,foe.z-b.z)||1;b.vx=(foe.x-b.x)/d*12;b.vz=(foe.z-b.z)/d*12;}
@@ -85,8 +85,8 @@ export class Match {
    }
   }
   const unshielded=value;
-  if(b.specialTime>0&&b.specialType==='guard')value*=1-.65*b.specialPower;
-  if(b.specialTime>0&&b.specialType==='counter'){value*=1-.35*b.specialPower;const reflected=Math.min(attacker.spin,value*.2*b.specialPower);attacker.spin=Math.max(0,attacker.spin-value*.2*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
+  if(b.specialTime>0&&b.specialType==='guard')value*=1-MOVE_GUARD*b.specialPower;
+  if(b.specialTime>0&&b.specialType==='counter'){value*=1-MOVE_COUNTER*b.specialPower;const reflected=Math.min(attacker.spin,value*MOVE_REFLECT*b.specialPower);attacker.spin=Math.max(0,attacker.spin-value*MOVE_REFLECT*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
   const saved=Math.min(b.spin,unshielded)-Math.min(b.spin,value);if(saved>=.5)this.emit('absorb',{i,amount:saved,source,kind:kind==='special'?attacker.specialType:''});
   value=Math.min(b.spin,value);b.spin=Math.max(0,b.spin-value);b.hitFlash=.16;
   if(b.spin<=0&&(kind!=='hit'||attacker.rush>0))b.finishBurst=true;
