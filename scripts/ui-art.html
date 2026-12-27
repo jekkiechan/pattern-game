@@ -66,18 +66,23 @@ window.renderIcon=async name=>{
  return sticker(small,N,N,5).toDataURL('image/png');
 };
 const TONES={gold:[['#fff7c2','#ffcf1a','#ff8a00'],'#a03c00'],ice:[['#ffffff','#d6edff','#6fb4ff'],'#1b48c4'],mint:[['#eafff4','#4ff7b6','#08b57c'],'#06705a']};
-window.renderLogo=(parts,name)=>{
+// Pattern Arcade is the one stacked logo: its fight on the left, two lines of name beside it.
+const STACK={size:.72,drop:-1035,gap:190,beside:.8};
+window.renderLogo=async(parts,name)=>{
+ const stacked=name==='arcade';
  const scene=new T.Scene();lit(scene);scene.environmentIntensity=.42;const all=new T.Group();scene.add(all);let x=0;const K=.01;
  parts.forEach(([glyphs,tone],part)=>{
-  const [[a,b,c],side]=TONES[tone],ramp=[a,b,c].map(v=>new T.Color(v));if(part)x+=name==='windroad'||name==='arcade'?70:-4;
+  const [[a,b,c],side]=TONES[tone],ramp=[a,b,c].map(v=>new T.Color(v));if(part)x+=name==='windroad'?70:-4;
+  // The second line ends under the first and leaves its left to the blades.
+  const low=stacked&&part;if(low)x-=(glyphs.reduce((sum,[,adv])=>sum+adv+STACK.gap,-STACK.gap))*STACK.size+14;
   for(const [d,adv] of glyphs){
    for(const path of new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths)for(const shape of SVGLoader.createShapes(path)){
     const g=new T.ExtrudeGeometry(shape,{depth:120,bevelEnabled:true,bevelThickness:26,bevelSize:15,bevelOffset:-3,bevelSegments:5,curveSegments:10}),p=g.attributes.position,col=new Float32Array(p.count*3),t=new T.Color();
     for(let i=0;i<p.count;i++){const v=T.MathUtils.clamp(p.getY(i)/700,0,1);v>.5?t.lerpColors(ramp[1],ramp[0],(v-.5)*2):t.lerpColors(ramp[2],ramp[1],v*2);col.set([t.r,t.g,t.b],i*3);}
     g.setAttribute('color',new T.BufferAttribute(col,3));
-    const m=mesh(g,[mat('#ffffff',{vertexColors:true,roughness:.3,clearcoat:.5}),mat(side,{roughness:.4})],x,0,0);all.add(m);
+    const m=mesh(g,[mat('#ffffff',{vertexColors:true,roughness:.3,clearcoat:.5}),mat(side,{roughness:.4})],x,low?STACK.drop:0,0);if(low)m.scale.setScalar(STACK.size);all.add(m);
    }
-   x+=adv+14;
+   x+=low?(adv+STACK.gap)*STACK.size:adv+14;
   }
  });
  all.scale.set(K,K*1.32,K);const box=new T.Box3().setFromObject(all),mid=box.getCenter(new T.Vector3());all.position.sub(mid);
@@ -87,8 +92,33 @@ window.renderLogo=(parts,name)=>{
  const size=box.getSize(new T.Vector3()),W=1500,H=Math.round(W*(size.y*1.16+size.x*.05+3)/(size.x*1.12+3)),cam=new T.PerspectiveCamera(20,W/H,.1,900),dist=(size.x*1.12+3)/2/Math.tan(T.MathUtils.degToRad(10))/(W/H);
  cam.position.set(0,0,dist);cam.lookAt(0,0,0);r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0,0);r.render(scene,cam);
  const c=Object.assign(document.createElement('canvas'),{width:W,height:H}),g=c.getContext('2d');g.drawImage(r.domElement,0,0);
+ if(stacked)return (await lockup(c)).toDataURL('image/png');
  const done=sticker(c,W,H,13,{ink:'#0a1140',shadow:.5,glow:name==='skybound'?'#ffffff':'#4cc4ff'});
  const out=Object.assign(document.createElement('canvas'),{width:1000,height:Math.round(1000*H/W)}),o=out.getContext('2d');o.imageSmoothingQuality='high';o.drawImage(done,0,0,out.width,out.height);return out.toDataURL('image/png');
 };
+// Closes the slivers and notches of sky a sticker line would leave between letters: on a phone they read as dirt.
+// Grow the shape, keep what the outside cannot reach, then let the outside grow back by as much.
+function plug(c,reach,ink){
+ const {width:W,height:H}=c,grow=from=>{const o=Object.assign(document.createElement('canvas'),{width:W,height:H}),q=o.getContext('2d');for(let r=reach;r>0;r-=6)for(let i=0;i<64;i++){const a=i/64*Math.PI*2;q.drawImage(from,Math.cos(a)*r,Math.sin(a)*r);}q.drawImage(from,0,0);return o;};
+ const p=grow(c).getContext('2d').getImageData(0,0,W,H).data,seen=new Uint8Array(W*H),todo=[0];seen[0]=1;
+ while(todo.length){const at=todo.pop(),x=at%W;for(const n of [x?at-1:-1,x<W-1?at+1:-1,at-W,at+W])if(n>=0&&n<W*H&&!seen[n]&&p[n*4+3]<128){seen[n]=1;todo.push(n);}}
+ const sky=Object.assign(document.createElement('canvas'),{width:W,height:H}),k=sky.getContext('2d'),image=k.createImageData(W,H);for(let i=0;i<W*H;i++)if(seen[i])image.data[i*4+3]=255;k.putImageData(image,0,0);
+ const solid=Object.assign(document.createElement('canvas'),{width:W,height:H}),f=solid.getContext('2d');f.fillStyle=ink;f.fillRect(0,0,W,H);f.globalCompositeOperation='destination-out';f.drawImage(grow(sky),0,0);
+ const g=c.getContext('2d');g.save();g.globalCompositeOperation='destination-over';g.drawImage(solid,0,0);g.restore();
+}
+// One sticker line goes round the blades and the words together, so they read as a single badge.
+async function lockup(words){
+ const art=new Image();art.src='/scripts/art/clash.webp';await art.decode();
+ const g0=words.getContext('2d').getImageData(0,0,words.width,words.height),p=g0.data;let x0=words.width,y0=words.height,x1=0,y1=0;
+ for(let y=0;y<words.height;y++)for(let x=0;x<words.width;x++)if(p[(y*words.width+x)*4+3]>20){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+ const w=x1-x0,h=y1-y0,mark=h*1.12,pad=48,W=Math.round(mark*STACK.beside+w+pad*2),H=Math.round(mark+pad*2),c=Object.assign(document.createElement('canvas'),{width:W,height:H}),g=c.getContext('2d');
+ const line=13,x=pad+mark*STACK.beside,y=(H-h)/2+h*.02;g.imageSmoothingQuality='high';g.drawImage(art,pad,pad,mark,mark);
+ // The words sit in front, so they carry their own ink where they cross the blades.
+ const ink=Object.assign(document.createElement('canvas'),{width:w,height:h}),i=ink.getContext('2d');i.drawImage(words,x0,y0,w,h,0,0,w,h);i.globalCompositeOperation='source-in';i.fillStyle='#0a1140';i.fillRect(0,0,w,h);
+ for(let k=0;k<40;k++){const a=k/40*Math.PI*2;g.drawImage(ink,x+Math.cos(a)*line,y+Math.sin(a)*line);}
+ g.drawImage(words,x0,y0,w,h,x,y,w,h);
+ plug(c,34,'#0a1140');
+ const done=sticker(c,W,H,line,{ink:'#0a1140',shadow:.5,glow:'#4cc4ff'}),out=Object.assign(document.createElement('canvas'),{width:1000,height:Math.round(1000*H/W)}),o=out.getContext('2d');o.imageSmoothingQuality='high';o.drawImage(done,0,0,out.width,out.height);return out;
+}
 window.uiReady=true;
 </script>
