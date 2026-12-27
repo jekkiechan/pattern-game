@@ -11,6 +11,8 @@ def observe(page):
  # second and the game's clock slows with it, so a short limit fails moves that are still playing.
  page.set_default_timeout(120000)
  page.on('pageerror',lambda e:errors.append(str(e)))
+ # A shader that fails to build is only a console message: the thing it paints is simply missing.
+ page.on('console',lambda m:errors.append(m.text[:400]) if m.type=='error' and 'THREE.WebGLProgram' in m.text else None)
  page.on('response',lambda r:bad.append(r.url) if r.status>=400 else None)
 def load(page,path='beybattle.html'):
  page.goto(BASE+'/'+path)

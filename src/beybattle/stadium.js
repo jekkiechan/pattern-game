@@ -33,13 +33,13 @@ export function createStadium(arena, {tier=2, motion=true}={}) {
  const u = {uTime:{value:0}, uMotion:{value:motion ? 1 : 0}, uExcite:{value:0}, uCheer:{value:0}, uFlash:{value:new T.Color(0, 0, 0)}, uFog:{value:linear(look.fog[0])}, uFogK:{value:look.fog[1]}, uDim:{value:1}, uNoise:{value:noise},
   uRadius:{value:baseRadius}, uClose:{value:0}, uHeat:{value:0}, uWarn:{value:0}};
  const kit = new Kit(arena, look, {tier, motion}, u);
- const {key, pulse} = buildLights(kit), dome = kit.sky(look.sky), {fence, flames} = buildBowl(kit);
+ const {key, pulse} = buildLights(kit), dome = kit.sky(look.sky), {fence, flames, wear} = buildBowl(kit);
  WORLDS[arena.id](kit);
  const environment = buildEnvironment(kit, dome);
  let flashLevel = 0, cheerLevel = 0; const lamps = kit.group.children.filter(o => o.isLight && o !== pulse), levels = lamps.map(l => l.intensity);
 
  return {
-  group:kit.group, environment, background:null, fog:null, exposure:look.exposure, keyLight:key,
+  group:kit.group, paint:wear.paint, environment, background:null, fog:null, exposure:look.exposure, keyLight:key,
   update(dt, {time=0, radius=baseRadius, playing=true, motion:moving=motion, excitement=0}={}) {
    u.uMotion.value = moving ? 1 : 0;
    if (moving) { u.uTime.value = (u.uTime.value+dt)%3600; for (let i = 0; i < kit.spinners.length; i++) kit.spinners[i].rotation.y += kit.spinners[i].userData.turn*dt; }
@@ -61,7 +61,7 @@ export function createStadium(arena, {tier=2, motion=true}={}) {
   // Drops the decorative transparent layers and reflections when frames run long.
   setLowProfile(low) { for (const mesh of kit.extras) mesh.visible = !low; },
   dispose() {
-   const owned = new Set([noise]);
+   const owned = new Set([noise, wear]);
    for (const root of [kit.group, environment]) root.traverse(o => { if (o.geometry) owned.add(o.geometry); if (o.material) { owned.add(o.material); if (o.material.uniforms?.uAtlas) owned.add(o.material.uniforms.uAtlas.value); } if (o.isLight) o.dispose?.(); });
    owned.forEach(resource => resource.dispose()); kit.group.removeFromParent();
   }

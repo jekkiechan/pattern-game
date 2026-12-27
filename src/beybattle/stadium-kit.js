@@ -125,7 +125,7 @@ export class Kit {
     #include <colorspace_fragment>
    }`, {side:T.BackSide, depthWrite:false});
   material.defines.DETAIL = this.tier;
-  return this.add(new T.Mesh(new T.SphereGeometry(190, 32, 20), material), {order:-5});
+  return this.add(new T.Mesh(new T.SphereGeometry(190, 32, 20), material), {order:5});   // after everything solid, so only the sky you can see is painted
  }
  // Instanced spectators. spots: flat [x,y,z,...] of their feet. style: 0 people, 1 holograms.
  crowd(spots, {style=0, sticks=['#4fc4ff', '#ff9a3d'], light=1}={}) {

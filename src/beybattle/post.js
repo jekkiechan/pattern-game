@@ -1,5 +1,6 @@
 // HDR frame: MSAA scene target -> mip-chain bloom -> graded, tone-mapped output.
 // Anything brighter than 1.0 in linear light glows. Tier 0 skips all of this.
+// Tablets run out of memory bandwidth before anything else, so every byte per pixel counts here: see `format`.
 import * as T from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 
@@ -8,8 +9,9 @@ const pass = (uniforms, fragmentShader, extra={}) => new T.ShaderMaterial({unifo
 const LEVELS = 5;
 
 export class Post {
- constructor(renderer, tier=2) {
-  this.renderer = renderer;
+ // `samples` smooths edges: 4 is right for ordinary screens, 2 is enough on dense ones.
+ constructor(renderer, tier=2, samples=4) {
+  this.renderer = renderer; this.samples = samples; this.solid = false;
   this.quad = new FullScreenQuad();
   this.bloom = .55;       // overall glow
   this.vignette = .32;
@@ -53,24 +55,36 @@ export class Post {
   // Glow needs a float frame buffer. Without one, draw straight to the screen like tier 0.
   const float = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => this.renderer.extensions.has(name));
   this.tier = float ? tier : 0;
+  const gl = this.renderer.getContext(), packed = float && this.renderer.extensions.has('EXT_color_buffer_float') && gl.getInternalformatParameter(gl.RENDERBUFFER, gl.R11F_G11F_B10F, gl.SAMPLES);
+  this.compact = packed?.[0] >= this.samples;
   this.release();
-  if (this.w) this.resize(this.w, this.h);
+  if (this.w) this.resize(this.w, this.h, this.solid);
  }
  release() { this.main?.dispose(); this.mips?.forEach(m => m.dispose()); this.main = this.mips = null; }
- // Size in physical pixels.
- resize(w, h) {
+ // Four bytes a pixel instead of eight where nothing behind the picture shows through.
+ format(solid) { return solid && this.compact ? {format:T.RGBFormat, type:T.UnsignedInt101111Type} : {type:T.HalfFloatType}; }
+ // Size in physical pixels. `solid`: the scene covers the whole canvas, so it needs no alpha.
+ resize(w, h, solid=false) {
   this.w = w = Math.max(2, Math.round(w)); this.h = h = Math.max(2, Math.round(h));
   if (this.tier <= 0) return this.release();
-  if (this.main) { this.main.setSize(w, h); }
-  else this.main = new T.WebGLRenderTarget(w, h, {type:T.HalfFloatType, samples:4});
+  if (this.solid !== solid) { this.main?.dispose(); this.main = null; this.solid = solid; }
+  if (this.main) this.main.setSize(w, h);
+  else this.main = new T.WebGLRenderTarget(w, h, {...this.format(solid), samples:this.samples, resolveDepthBuffer:false});   // only its colour is read
   const size = i => [Math.max(2, w >> i+1), Math.max(2, h >> i+1)];
   if (this.mips) this.mips.forEach((m, i) => m.setSize(...size(i)));
-  else this.mips = Array.from({length:LEVELS}, (_, i) => new T.WebGLRenderTarget(...size(i), {type:T.HalfFloatType, depthBuffer:false}));
+  else this.mips = Array.from({length:LEVELS}, (_, i) => new T.WebGLRenderTarget(...size(i), {...this.format(true), depthBuffer:false}));
  }
- // Build every shader the scene needs now, as drawn here, so none compiles mid-fight.
- prepare(scene, camera) {
-  const r = this.renderer, hdr = this.tier > 0 && this.main;
-  r.toneMapping = hdr ? T.NoToneMapping : T.ACESFilmicToneMapping; r.setRenderTarget(hdr ? this.main : null); r.compile(scene, camera); r.setRenderTarget(null);
+ // Build every shader the scene needs, then draw it all once, four pixels wide: a graphics chip
+ // finishes shaders, textures and shapes only when they are first drawn, which must not be mid-fight.
+ // Without a graphics chip that draw takes seconds, so such a computer skips it.
+ prepare(scene, camera, draw=true) {
+  const r = this.renderer, main = this.tier > 0 && this.main || null, view = main ? main.viewport : r.getViewport(new T.Vector4()), whole = view.clone();
+  r.toneMapping = main ? T.NoToneMapping : T.ACESFilmicToneMapping; r.setRenderTarget(main); r.compile(scene, camera);
+  if (!draw) return r.setRenderTarget(null);
+  if (main) view.set(0, 0, 4, 4); else r.setViewport(0, 0, 4, 4);
+  r.setRenderTarget(main); r.render(scene, camera);
+  if (main) view.copy(whole); else r.setViewport(whole);
+  r.setRenderTarget(null);
  }
  blit(material, target) { this.quad.material = material; this.renderer.setRenderTarget(target); this.quad.render(this.renderer); }
  // `exposure` is read from renderer.toneMappingExposure so both paths match.

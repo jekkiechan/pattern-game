@@ -24,7 +24,7 @@ follow the current workflow for additional suites as the project evolves.
 | Accounts/persistence | `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/accounts_check.py`; also Beybattle, journey and Skybound suites |
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
-`npm test` runs engine, journey, islands, Skybound climb, auto-merge policy and the default
+`npm test` runs engine, frame governor, journey, islands, Skybound climb, auto-merge policy and the default
 balance gate. `journey_check`, `field_check`, `climber_check`, `touch_check` and
 `lessons_check` run their parts side by side;
 name a part to run it alone.
