@@ -1,10 +1,12 @@
 """Renders the interface's 3D artwork in code: game logos and chunky icons. Output: assets/ui/.
 
 Serve the repository (after npm ci), then:  python scripts/ui-art.py [logos] [icons]
-Needs the tests' Playwright plus fonttools, brotli and Pillow. GAME_URL and CHROMIUM_PATH
-work as in the browser suites. Letter shapes come from the self-hosted Pattern Display.
+Needs the tests' Playwright plus fonttools, brotli, skia-pathops and Pillow. GAME_URL and CHROMIUM_PATH
+work as in the browser suites. The Pattern Arcade logo wears scripts/art/clash.webp: run
+scripts/arcade-art.py icons first if that changes. Letter shapes come from the self-hosted Pattern Display.
 """
 import base64, io, json, os, sys
+import pathops # overlapping strokes would show as a seam inside a letter
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -15,7 +17,7 @@ BASE=os.environ.get('GAME_URL','http://127.0.0.1:8000')
 def letters(text):
  font=TTFont(ROOT/'assets/fonts/pattern-display.woff2');glyphs,cmap=font.getGlyphSet(),font.getBestCmap();out=[]
  for ch in text:
-  name=cmap[ord(ch)];pen=SVGPathPen(glyphs);glyphs[name].draw(pen);out.append([pen.getCommands(),glyphs[name].width])
+  name=cmap[ord(ch)];pen=SVGPathPen(glyphs);outline=pathops.Path();glyphs[name].draw(outline.getPen(glyphSet=glyphs));outline.simplify();outline.draw(pen);out.append([pen.getCommands(),glyphs[name].width])
  return out
 want=sys.argv[1:] or ['logos','icons']
 LOGOS={'beybattle':[['BEY','ice'],['BATTLE','gold']],'skybound':[['SKY','ice'],['BOUND','mint']],'windroad':[['WIND','mint'],['ROAD','gold']],'arcade':[['PATTERN','gold'],['ARCADE','ice']]}
