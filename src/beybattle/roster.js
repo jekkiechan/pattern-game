@@ -474,7 +474,6 @@ export const ARENAS = [
  {id:'cyber',name:'Circuit Core',tag:'CONTROL THE CENTER',color:'#83dfab',description:'Holding the small center circle charges your special a little faster.'},
  {id:'void',name:'Lunar Vault',tag:'CLOSE ENCOUNTERS',color:'#bd9ae8',description:'A smaller stadium brings more clashes. Guard timing matters here.'}
 ];
-export const STARTERS = [0,6,9,17];
 
 // One prestige ladder for every screen, strongest first. A tier says how rare and spectacular
 // a blade is; it never multiplies its numbers (see combatProfile for the one open exception).

@@ -61,7 +61,8 @@ current player experience, controls and detailed validation results.
 - Controls and marks use `assets/ui/icons.svg` (`icon()` in `src/shared/icons.js`), never emoji or
   arrow, star and tick characters: fonts draw those differently on every device.
 - THE PATTERN (blade 31) is the game's namesake and its strongest blade. Keep him first
-  on every screen that shows blades, and first in every balance run.
+  on every screen that shows blades, and first in every balance run. He is also the last league
+  prize: shown locked, never lent or given to new players.
 - Menus feel like a game, not a web page: each home is one full screen with a live scene,
   one big Play button and the dock. Show numbers and pictures before sentences.
 - Complete the player flow: entry, selection, learning, play, results, retry/replay
@@ -91,6 +92,8 @@ current player experience, controls and detailed validation results.
   and pixel density; reuse and cull artwork/geometry to keep frame work bounded.
 - Keep Canvas fallback playable. Self-host runtime assets, fonts and dependencies;
   retain licenses and attribution. Do not introduce runtime CDN dependencies.
+- Good blades are won, not given: four plain starters, the rest from the League Run
+  (`prize` in `progression.js`). Every locked blade says how to win it, on a button that goes there.
 - Preserve earned unlocks, best results and achievements on losses/replays.
   Migrate existing saves when necessary. Blocked storage must leave play working
   for the visit with a clear persistence notice.

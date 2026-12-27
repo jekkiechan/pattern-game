@@ -1,10 +1,11 @@
 """UI regression for the Beybattle game flow; serve repository on port 8000."""
 from browser_common import *
 def body(browser):
- page=browser.new_page(viewport={'width':1440,'height':1000});observe(page);load(page)
+ page=browser.new_page(viewport={'width':1440,'height':1000});observe(page)
+ page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({player:31,league:%s}))}"%json.dumps(ALL_WON));load(page)
  page.screenshot(path=str(OUT/'desktop-home.png'))
  print('Roster and duel flow',flush=True)
- page.click('#play-duel');assert page.locator('.blade-card').count()==33
+ page.click('#play-duel');page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==33
  assert not page.locator('#special-desc').is_visible()
  # The big card: a tap turns it over to the exact numbers, the arrows leaf through the collection, and closing it changes nothing.
  was=page.evaluate('__bey.selected');page.click('#see-card');front=page.locator('.card-front .bey-card');assert front.is_visible() and 'THE PATTERN' in front.inner_text()
@@ -138,7 +139,7 @@ def body(browser):
  compat.goto(BASE+'/how-to-play.html');compat.click('#dash a.move-try');compat.wait_for_function("window.__bey&&__bey.screen==='battle'");assert coached(compat)==['dash'],'the coach works without 3D too'
  # New tier run persists its first unlock; existing modes remain playable.
  print('League progression',flush=True)
- page.evaluate("()=>{const saved=JSON.parse(localStorage.getItem('beybattleLeague'));saved.trained=false;localStorage.setItem('beybattleLeague',JSON.stringify(saved));}")
+ page.evaluate("()=>{const saved=JSON.parse(localStorage.getItem('beybattleLeague'));saved.trained=false;saved.league=null;localStorage.setItem('beybattleLeague',JSON.stringify(saved));}")
  load(page);page.click('#play-league');assert page.locator('[data-tier]:not([disabled])').count()==1
  page.screenshot(path=str(OUT/'league-map.png'));page.click('[data-tier="0"]');page.click('#start-match')
  # Trying the moves first leads straight into the battle that was started.
@@ -150,12 +151,20 @@ def body(browser):
   if rnd==0:page.click('#result-next')
  assert page.locator('#result-title').text_content()=='Novice conquered!'
  assert page.evaluate('__bey.league.medals[0]')>=1
- page.reload();page.wait_for_function('window.__bey');page.click('#play-league');assert page.locator('[data-tier]:not([disabled])').count()==2
+ # The win brings its blade, one tap makes it yours, and it is still there after a reload. Winning again brings nothing new.
+ assert page.locator('#unlock-dialog').is_visible() and page.locator('#unlock-cards .blade-card').count()==1;page.screenshot(path=str(OUT/'new-blade.png'))
+ page.click('#unlock-cards [data-id="4"]');page.click('#unlock-done');page.click('#result-next');assert page.evaluate('[__bey.screen,__bey.selected]')==['setup',4] and not page.locator('#blade-grid [data-id="4"].locked').count()
+ page.locator('#setup-screen .back-home').click();page.click('#play-league');page.click('[data-tier="0"]');page.click('#start-match')
+ for rnd in range(2):
+  launch(page);finish(page,0)
+  if rnd==0:page.click('#result-next')
+ assert page.evaluate('__bey.league.medals[0]')>=1 and not page.locator('#unlock-dialog').is_visible()
+ page.reload();page.wait_for_function('window.__bey');assert page.evaluate('__bey.selected')==4;page.click('#play-league');assert page.locator('[data-tier]:not([disabled])').count()==2
  # A league rival shows its tier on the way in.
  page.click('[data-tier="1"]');assert page.locator('#setup-mode').inner_text()=='APPRENTICE TIER' and 'TIER' in page.locator('#rival-tier').inner_text().upper()
  # Climber has its own real-input route suite in climber_check.py.
  climber={'suite':'tests/climber_check.py','stages':10}
  for path in ['index.html','how-to-play.html','beyblade-climber.html']:
   load(mobile,path);assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth');mobile.screenshot(path=str(OUT/(path+'.png')))
- return ['first battle offer','help and practice return to the same battle','entrance scene/skip/short rounds/off switch','spin clash by button, keys and arena taps','flick dash','over finish','optional blade details','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','Climber responsive navigation'],{'renderer':render,'climber':climber}
+ return ['first battle offer','help and practice return to the same battle','entrance scene/skip/short rounds/off switch','spin clash by button, keys and arena taps','flick dash','over finish','optional blade details','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','blades won in the league','Climber responsive navigation'],{'renderer':render,'climber':climber}
 run('tests/browser_check.py',body)

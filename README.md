@@ -2,7 +2,7 @@
 
 [Play Beybattle](https://pattern-games.vercel.app/beybattle.html) · [Pattern Arcade](https://pattern-games.vercel.app/) · [Skybound](https://pattern-games.vercel.app/beyblade-climber.html)
 
-Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. THE PATTERN is the strongest blade in the game and greets new players in the lobby: one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. All 33 blades are playable from the start. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
+Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. The lobby is one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. You start with four blades and win the other 29 in the League Run; THE PATTERN, the strongest blade in the game, is the prize for beating him in God tier. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
 
 ## Skybound
 
@@ -24,6 +24,23 @@ The story has six chapters on six sky islands: Hoshimi Village, Whispering Cedar
 On a touch screen, one thumb walks (or tap where you want to go) and the other launches. On a keyboard, use the arrows or WASD, and Space to launch or talk. The cast has illustrated portraits, and the same characters walk the islands as small 3D figures.
 
 Story progress, your place on the island and dialogue save on this device, separately from League Run and Skybound. Losses and replays keep earned seals. Starting over asks first and resets only the story. If storage is unavailable, a notice says that progress lasts for the visit. Battles use the normal rules; opponents become more tactical along the route. In the Canvas view without 3D graphics the islands are skipped and the story goes from talk to battle.
+
+## Winning blades
+
+Everyone starts with one blade of each style: Storm Pegasus (Attack), Draciel Shell (Defense), Wizard Arrow (Stamina) and Phoenix Blaze (Balance). Beating a League Run tier wins its blades, and one star is enough:
+
+| Beat | Win |
+| --- | --- |
+| Novice, Apprentice, Advanced | Samurai Saber, Shark Edge, Tyranno Beat (one each) |
+| Elite | 7 Elite blades |
+| Champion | 6 Champion blades |
+| Legendary | 5 Legendary blades |
+| Mythical | 3 Mythical blades |
+| Transcendent | 3 Transcendent blades |
+| God | THE PATTERN |
+| All 27 stars | THE UNKNOWN |
+
+Locked blades can be looked at, on the stage and as a full card, and the big button says how to win them. **My blades** shows what you own and the next prize. New blades appear on their cards after the win; tap one to use it next. Rivals and the Wind Road partners can be any blade, locked or not. What you own follows from your league medals, so league wins from before blades had to be won still count. A saved blade that is not won yet is swapped for Storm Pegasus.
 
 ## Tiers and THE PATTERN
 
@@ -213,7 +230,7 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.9–59.4%; every other blade falls between 44.2% and 55.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
 
-With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
+With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 
 `src/beybattle/journey.js` owns the authored chapters and validated save transitions; `journey-ui.js` renders the partner choice, sky map, talking scenes, finale and journal. `app.js` connects story encounters to the existing battle engine. `python tests/journey_check.py` checks the six-chapter ending, losses/retries, choices, reloads, locked routes, journal, confirmed reset, four responsive layouts, local fonts, and blocked storage with Canvas fallback. `python tests/field_check.py` explores with two real touches, tap to walk and keys, and checks saved steps, focus loss, reduced motion and performance mode. Battle outcomes are forced through the existing inspection surface to test progression; engine/tactics tests cover battle mechanics.
 

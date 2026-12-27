@@ -13,8 +13,8 @@ Keep signup to trainer name + password, optional guest play, downloadable recove
 codes, and a visible active trainer in each game. Account switching reloads the
 page. Preserve existing usernames, cookies, guest keys and per-account local keys.
 Guest imports select individual saves and never automatically replace a trainer.
-New trainers start with THE PATTERN; `picked` marks a blade the player chose, so older
-saves keep theirs.
+New trainers start with the first of `STARTERS`. Beybattle, not this layer, swaps a saved blade
+that is not won yet.
 
 `save-data.js` validates League, story and Skybound slots on client and server, and
 drops any field it does not know. Skybound saves without `best` are from before Storm Run.
