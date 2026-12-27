@@ -93,6 +93,7 @@
 .blade-stage .still-spirit { top:0; height:84%; max-width:52%; }
 .blade-stage h3 { font:italic 800 36px/.86 var(--font-display); text-transform:uppercase; padding-right:.08em; }
 .blade-stage h3[data-long=true] { font-size:27px; }
+@media (max-width:699px) { .blade-stage h3[data-wide=true] { font-size:27px; } }   /* a second line would push the stats out */
 .stage-facts { display:flex; flex-wrap:wrap; gap:4px 12px; font:600 15px/1 var(--font-display); text-transform:uppercase; color:#c9d8ee; }
 .stage-facts .role-chip { font-size:15px; }
 .t-god .stage-facts #blade-number { color:#ffe27a; }
@@ -117,7 +118,6 @@
 .filters button { flex:none; display:inline-flex; align-items:center; gap:7px; min-height:48px; padding:0 14px; border:0; border-radius:8px 3px; font:600 18px/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; background:#13203c; }
 .filters button[aria-pressed=true] { color:#06101f; background:#8fd6ff; }
 .filters button:active { background:#2f5a9c; }
-.filters [data-filter=starters] { background:#0f4a3e; color:#a6ffe0; } .filters [data-filter=starters][aria-pressed=true] { background:#3df0b4; color:#04231a; }
 .search-field { position:relative; flex:none; padding-right:var(--edge-r); }
 .search-field input { width:168px; min-height:48px; padding:0 14px; font-size:16px; color:#fff; background:#0c172c; border:2px solid #35558a; border-radius:8px 3px; }
 .search-field input::placeholder { color:#9fb6d6; }
@@ -259,7 +259,7 @@
 @media (max-width:360px) {
  .league-node { gap:10px; padding-right:10px; } .league-node .node-art { width:88px; } .node-words strong { font-size:18px; } .node-words .tier-plate { font-size:15px; }
  .rival-preview .tier-frame { display:none; } .segmented button { font-size:15px; }
- .blade-stage .stat-bar { grid-template-columns:58px 1fr 18px; gap:6px; } .blade-stage h3 { font-size:30px; } .blade-stage h3[data-long=true] { font-size:24px; }
+ .blade-stage .stat-bar { grid-template-columns:58px 1fr 18px; gap:6px; } .blade-stage h3 { font-size:30px; } .blade-stage h3[data-wide=true] { font-size:21px; }
 }
 
 /* --- movement: only what is chosen, touched or the best --------------------- */
@@ -280,3 +280,5 @@ body:not(.reduced-motion):not(.performance-mode) .hero-light i { animation:rays 
   .tier-jump button:hover:not(:disabled) { background:#2a3d69; color:#fff; } .tier-jump .t-god:hover { color:#0a1226; background:#fff6cf; }
 }
 @media (prefers-reduced-motion:reduce) { .hero-light i, .tier-frame::before, .tier-frame::after, .play-now::before, .tier-face .spirit { animation:none !important; } }
+/* The smallest phones show the numbers and leave the sentence to the card, so the filters stay in reach. */
+@media (orientation:portrait) and (max-height:600px) { .move-card { padding-block:7px 2px; } .move-card h4 { margin-top:2px; } .move-card #special-line { display:none; } .move-card > .move-chips { margin-top:5px; } }

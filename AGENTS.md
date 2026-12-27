@@ -25,10 +25,20 @@ current player experience, controls and detailed validation results.
 - Build Beybattle: `npm run build`.
 - Run the core checks: `npm test`.
 - Browser setup and change-specific checks: [tests/AGENTS.md](tests/AGENTS.md).
-- No build or install is needed to play the committed site. GitHub Pages serves
-  the repository root of `main`; keep direct links and relative asset paths working.
+- No build or install is needed to play the committed site; keep direct links and
+  relative asset paths working.
 - Entry points: `index.html` (arcade), `beybattle.html`,
   `beyblade-climber.html` (Skybound), `how-to-play.html` (field guide).
+
+## Where the game is live
+
+- The live game is on **Vercel**: https://pattern-games.vercel.app (Beybattle is
+  `/beybattle.html`). Give players and the owner this address, never a `github.io` one.
+- A merge to `main` deploys to Vercel production by itself. Before calling a change live,
+  check that the merge commit's `Vercel` status passed and that the page above serves the
+  new asset versions. A finished GitHub Pages build does not prove it.
+- GitHub Pages still publishes a second copy of `main`, without trainer accounts. Keep it
+  working: guests may have saves there that only that address can export.
 
 ## Product principles
 
@@ -51,7 +61,8 @@ current player experience, controls and detailed validation results.
 - Controls and marks use `assets/ui/icons.svg` (`icon()` in `src/shared/icons.js`), never emoji or
   arrow, star and tick characters: fonts draw those differently on every device.
 - THE PATTERN (blade 31) is the game's namesake and its strongest blade. Keep him first
-  on every screen that shows blades, and first in every balance run.
+  on every screen that shows blades, and first in every balance run. He is also the last league
+  prize: shown locked, never lent or given to new players.
 - Menus feel like a game, not a web page: each home is one full screen with a live scene,
   one big Play button and the dock. Show numbers and pictures before sentences.
 - Complete the player flow: entry, selection, learning, play, results, retry/replay
@@ -81,6 +92,8 @@ current player experience, controls and detailed validation results.
   and pixel density; reuse and cull artwork/geometry to keep frame work bounded.
 - Keep Canvas fallback playable. Self-host runtime assets, fonts and dependencies;
   retain licenses and attribution. Do not introduce runtime CDN dependencies.
+- Good blades are won, not given: four plain starters, the rest from the League Run
+  (`prize` in `progression.js`). Every locked blade says how to win it, on a button that goes there.
 - Preserve earned unlocks, best results and achievements on losses/replays.
   Migrate existing saves when necessary. Blocked storage must leave play working
   for the visit with a clear persistence notice.
@@ -105,7 +118,7 @@ current player experience, controls and detailed validation results.
   code; rerun their scripts (`scripts/`) when what they show changes.
   Treat code on `main` as shipped; an open PR is not evidence of a released feature.
 - Use the existing CI-gated PR workflow for code changes. Preserve merge-policy,
-  current-head checks, branch rules and the explicit Pages rebuild after merging.
+  current-head checks, branch rules and the explicit Pages rebuild (for the second copy) after merging.
   Failed/skipped jobs and stale-head protection must not be bypassed. A draft PR
   prevents automatic merging.
 - Report the concrete result, checks run and remaining limitations. Desktop

@@ -1,0 +1,35 @@
+/* Locked blades and the prize for a league win. Loads after cards.css and lobby.css; the card itself is not touched,
+   so a new card design keeps working: a locked one is only dimmed, stilled and given a padlock. */
+.lock-mark { position:absolute; z-index:6; pointer-events:none; color:#fff; filter:drop-shadow(0 0 2px var(--ink)) drop-shadow(0 2px 3px #000); }
+.locked, .locked *, .locked *::before, .locked *::after { animation:none !important; }
+
+/* --- in the collection ----- */
+.card-spot { position:relative; display:block; }
+.blade-card.locked .bey-card { filter:saturate(.45) brightness(.5); }
+.blade-card.locked[aria-pressed=true] .bey-card { filter:saturate(.8) brightness(.78); }
+.card-spot > .lock-mark { left:50%; top:34%; width:clamp(34px,30%,56px); height:auto; aspect-ratio:1; transform:translate(-50%,-50%); }
+.tier-group > .lock-line { display:flex; align-items:center; gap:8px; margin:-2px 0 12px; font:600 17px/1.15 var(--font-display); color:#ffe08a; }
+.lock-line .ico { flex:none; width:20px; height:20px; }
+
+/* --- the button that leads to the league ----- */
+#start-match { flex-direction:column; gap:1px; } #start-match small { font:600 14px/1 var(--font-display); }
+@media (max-width:429px) { #start-match small { font-size:12px; } }
+
+/* --- on the lobby rail and the league map ----- */
+.rail-tile.locked .bey-card { filter:saturate(.5) brightness(.5); } .rail-tile.locked[aria-pressed=true] .bey-card { filter:saturate(.85) brightness(.78) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #7fd0ff); }
+.rail-tile > .lock-mark { left:50%; top:50%; width:46%; height:46%; transform:translate(-50%,-50%); }
+.node-words .node-prize { display:flex; align-items:center; gap:5px; color:#ffe08a; } .node-prize .ico { flex:none; width:16px; height:16px; }
+@media (max-width:360px) { .node-prize .ico { display:none; } }
+
+/* --- the blades just won ----- */
+.unlock-dialog { max-width:760px; text-align:center; }
+.unlock-dialog h2 { margin:0 0 18px; } .unlock-dialog > p { margin:18px 0 14px; } .unlock-dialog .g-btn { width:min(300px,100%); margin:0 auto; }
+.unlock-cards { display:flex; flex-wrap:wrap; justify-content:center; gap:18px 14px; padding:10px 6px 4px; }
+.unlock-cards .blade-card { flex:none; width:min(150px,calc((100% - 28px)/3)); } .unlock-cards[data-count='1'] .blade-card { width:min(240px,64%); padding:14px 0; }
+@media (orientation:landscape) and (max-height:540px) {
+ .unlock-dialog h2 { margin-bottom:6px; } .unlock-dialog > p { margin:8px 0; }
+ .unlock-cards { gap:10px; padding:4px 6px; } .unlock-cards .blade-card { width:min(104px,calc((100% - 70px)/7)); } .unlock-cards[data-count='1'] .blade-card { width:116px; padding:8px 0; }
+}
+@keyframes prize { from { opacity:0; transform:translateY(30px) scale(.7) rotate(-8deg); } }
+body:not(.reduced-motion) .unlock-dialog[open] .blade-card { animation:prize .42s calc(var(--i)*.09s + .1s) cubic-bezier(.2,1.4,.4,1) backwards; }
+@media (prefers-reduced-motion:reduce) { .unlock-dialog .blade-card { animation:none !important; } }

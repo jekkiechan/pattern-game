@@ -39,10 +39,11 @@ def touch_layouts(browser):
   touch=context.new_cdp_session(page);y=box['y']+box['height']*.7
   touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':mid,'y':y}]})
   for i in range(1,6):touch.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':mid,'y':y-i*12}]})
-  touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});page.wait_for_timeout(60);assert not page.locator('#card-dialog').is_visible(),(at,'a swipe is not a tap')
+  # It stops before it lifts: Chromium ignores a tap that lands while a flick is still coasting.
+  page.wait_for_timeout(250);touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});page.wait_for_timeout(60);assert not page.locator('#card-dialog').is_visible(),(at,'a swipe is not a tap')
   page.tap('#play-league');fits(page,at+' league');assert page.locator('.league-node').first.bounding_box()['height']>=48
   page.screenshot(path=str(OUT/f'touch-league-{at}.png'));page.locator('#league-screen .back-home').tap()
-  page.tap('#play-duel');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
+  page.tap('#play-duel');page.tap('[data-filter="all"]');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
   # No card in the grid lets its numbers cover its name.
   cover=page.evaluate("()=>[...document.querySelectorAll('#blade-grid .bey-card')].filter(c=>{const w=c.querySelector('.bc-words'),s=c.querySelector('.bc-stats');return s.offsetHeight&&w.offsetTop+w.offsetHeight>s.offsetTop+.5}).map(c=>c.innerText)");assert not cover,(at,'numbers cover a name',cover)
   # The longest tier name must still fit beside the shuffle button.
@@ -70,6 +71,10 @@ def touch_layouts(browser):
    spill=page.evaluate("()=>{const i=document.querySelector('.bc-info');return i.scrollHeight-i.clientHeight}");assert spill<=1,(at,'words run off the card',page.locator('.bc-info h3').text_content(),spill)
    page.evaluate("document.getElementById('card-next').click()")
   page.screenshot(path=str(OUT/f'touch-card-{at}.png'));page.tap('#card-dialog .dialog-close')
+  # A locked blade says how to win it on the button that leads there, and never goes into battle.
+  page.locator('#tier-jump [data-jump="TRANSCENDENT"]').tap();page.locator('#tier-transcendent .blade-card').first.tap();inside(page,['#start-match'],48,at+' locked')
+  assert page.locator('#start-match').inner_text().upper().split()==['WIN','IT!','BEAT','TRANSCENDENT','TIER'],at
+  page.screenshot(path=str(OUT/f'touch-locked-{at}.png'));page.evaluate("document.querySelector('#blade-grid [data-id=\"16\"]').click()")
   page.tap('#start-match')
   inside(page,['#first-try','#first-watch','#first-skip'],44,at+' first battle');page.screenshot(path=str(OUT/f'touch-first-{at}.png'))
   page.tap('#first-skip');page.tap('#skip-intro');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
@@ -92,31 +97,47 @@ def saved_blade(browser,save):
  context=browser.new_context(viewport={'width':1180,'height':820});page=context.new_page();observe(page)
  if save is not None:page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',%s)}"%json.dumps(json.dumps(save)))
  load(page);return context,page
+# What the game has said since it opened, a few frames in. The words stay in the page after the message hides, however slow the machine.
+SAID="()=>new Promise(done=>{let n=4;const f=()=>n--?requestAnimationFrame(f):done(document.getElementById('toast').textContent);f();})"
 def prestige(browser):
- # A new player starts on THE PATTERN: on stage, first in the rail and ready to play.
+ # A new player starts with a plain blade. THE PATTERN leads the rail as the one to win: he takes the stage, and the big button shows the way.
  context,page=saved_blade(browser,None)
- assert page.evaluate('[__bey.selected,__bey.featured]')==[31,31]
+ assert page.evaluate('[__bey.selected,__bey.featured]')==[16,16] and 'STORM PEGASUS' in page.locator('#play-now').inner_text().upper()
+ rail=page.locator('.rail-tile');assert rail.first.get_attribute('aria-label')=='The Pattern, God tier. The strongest blade. Locked. Beat God tier'
+ assert page.evaluate("[...document.querySelectorAll('.rail-tile')].map(b=>+b.dataset.id)")[:3]==[31,16,32]
+ rail.first.click();assert page.evaluate('[__bey.selected,__bey.featured]')==[16,31]
  assert page.locator('#featured-name').inner_text()=='THE PATTERN' and 'STRONGEST BLADE' in page.locator('#featured-claim').inner_text().upper() and 'GOD TIER' in page.locator('#featured-tier').inner_text().upper()
- rail=page.locator('.rail-tile');assert rail.first.get_attribute('aria-label')=='The Pattern, God tier. The strongest blade. Your blade'
- assert page.evaluate("[...document.querySelectorAll('.rail-tile')].map(b=>+b.dataset.id)")[:2]==[31,32]
+ assert page.locator('#play-now').inner_text().upper().split()==['WIN','IT!','BEAT','GOD','TIER'];page.click('#play-now');assert page.evaluate('[__bey.screen,__bey.match]')==['league',None]
+ # My blades: the four starters, then the next prize. A tier chip opens the whole collection.
+ page.locator('#league-screen .back-home').click();page.click('#play-duel');mine="[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>[+b.dataset.id,b.classList.contains('locked')])"
+ assert page.evaluate(mine)==[[11,False],[17,False],[16,False],[15,False],[4,True]] and 'BEAT NOVICE TIER' in page.locator('.next-prize .lock-line').inner_text().upper()
+ page.click('[data-jump="GOD"]');assert page.locator('.blade-card').count()==33 and page.locator('.blade-card.locked').count()==29
+ page.locator('.blade-card').first.click();page.click('#see-card');assert page.locator('#card-pick').inner_text().upper()=='BEAT GOD TIER';page.click('#card-pick');assert page.evaluate('__bey.screen')=='league'
+ assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).player")==16
+ # Links to practice never lend a locked blade either.
+ page.click('#play-duel');page.locator('#tier-god .blade-card').click();page.click('#help-button');page.click('#help-practice');assert page.evaluate('[__bey.session.mode,__bey.session.player]')==['practice',16];context.close()
+ # With every blade won, THE PATTERN is ready to play from the lobby.
+ context,page=saved_blade(browser,{'player':31,'trained':False,'league':ALL_WON});rail=page.locator('.rail-tile')
  # Tapping a featured blade makes it yours, and Play now goes straight into a duel with it.
  rail.nth(2).click();chosen=int(rail.nth(2).get_attribute('data-id'));assert page.evaluate('[__bey.selected,__bey.featured]')==[chosen]*2 and rail.nth(2).get_attribute('aria-pressed')=='true'
  page.click('#play-now');page.click('#first-skip');assert page.evaluate('[__bey.screen,__bey.match.blades[0].id]')==['battle',chosen]
  page.reload();page.wait_for_function('window.__bey');assert page.evaluate('[__bey.selected,__bey.featured]')==[chosen]*2,'the choice is saved';context.close()
- # Saves from before this update keep their blade, and still meet THE PATTERN on the home stage.
- context,page=saved_blade(browser,{'player':4,'wins':7});assert page.evaluate('[__bey.selected,__bey.featured]')==[4,31]
+ # Saves from when every blade was free keep what their league wins have earned, and swap a locked blade for a starter, once, with a word about it.
+ context,page=saved_blade(browser,{'player':31,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[16,16] and page.evaluate(SAID)=='New! Win blades in the League. You have 5 so far.'
+ page.reload();page.wait_for_function('window.__bey');assert page.evaluate(SAID)==''
+ context.close();context,page=saved_blade(browser,{'player':4,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[4,4] and page.evaluate(SAID)==''
  assert page.locator('.rail-tile[data-id="4"] > em').inner_text().upper()=='YOUR BLADE';page.click('#play-duel');assert page.locator('#blade-grid [aria-pressed="true"]').get_attribute('data-id')=='4'
  assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).wins")==7;context.close()
  # The arcade links straight to a blade. It takes the stage, but the saved blade stays until this one is played.
  context=browser.new_context(viewport={'width':820,'height':1180});page=context.new_page();observe(page)
- page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({player:4,picked:true,trained:true}))}")
+ page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({player:4,trained:true,league:%s}))}"%json.dumps(ALL_WON))
  load(page,'beybattle.html#blade-30');stored="JSON.parse(localStorage.getItem('beybattleLeague')).player"
  assert page.evaluate('[__bey.screen,__bey.selected,__bey.featured]')==['home',30,30] and page.evaluate(stored)==4 and 'L-DRAGO' in page.locator('#play-now').inner_text().upper()
  for link,blade in [('blade-7',7),('blade-33',7),('blade-x',7),('blade-31',31)]:
   page.evaluate('(h)=>{location.hash=h}',link);page.wait_for_timeout(80);assert page.evaluate('[__bey.selected,__bey.featured]')==[blade]*2,link
  assert page.evaluate(stored)==4;page.click('#play-now');assert page.evaluate(stored)==31 and page.evaluate('__bey.match.blades[0].id')==31 and '#' not in page.url;context.close()
  # Blade select: strongest tier first, in labelled groups that say the tier in words.
- context,page=saved_blade(browser,None);page.click('#play-duel')
+ context,page=saved_blade(browser,{'league':ALL_WON});page.click('#play-duel');page.click('[data-filter="all"]')
  order=page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.TIER_ORDER.map(t=>[t,r.ROSTER.filter(c=>c.tier===t).length])}")
  assert page.evaluate("[...document.querySelectorAll('.tier-group')].map(g=>[g.dataset.group,g.querySelectorAll('.blade-card').length])")==order
  cards=page.locator('.blade-card');assert cards.count()==33 and cards.first.get_attribute('data-id')=='31' and cards.first.get_attribute('aria-label')=='The Pattern, Balance, God tier. The strongest blade in the game'
@@ -131,7 +152,7 @@ def prestige(browser):
  printed=page.evaluate("()=>[...document.querySelectorAll('.blade-card')].map(c=>[+c.dataset.id,[...c.querySelectorAll('.bc-stats b')].map(b=>+b.textContent)])")
  assert printed==page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.BY_PRESTIGE.map(c=>[c.id,r.bladeStats(c)])}")
  page.click('[data-filter="attack"]');assert page.evaluate("[...document.querySelectorAll('.blade-card')].every(c=>c.getAttribute('aria-label').includes('Attack'))")
- page.click('[data-filter="starters"]');assert cards.count()==4;page.click('[data-filter="all"]')
+ page.click('[data-filter="mine"]');assert cards.count()==33 and page.locator('.next-prize').count()==0;page.click('[data-filter="all"]')
  # Prestige holds still, and stays distinct, when motion or graphics are turned down.
  moving="()=>[...document.querySelectorAll('#blade-stage .hero-light i,#blade-grid .tier-frame,#blade-grid .bc-star,#blade-grid .bc-foil')].some(e=>[null,'::before','::after'].some(p=>getComputedStyle(e,p).animationName!=='none'))"
  assert page.evaluate(moving)
@@ -143,7 +164,7 @@ def prestige(browser):
 def two_thumbs(browser):
  """One thumb steers on the arena while the other presses the moves, as on an iPad held in both hands."""
  context=browser.new_context(viewport={'width':1180,'height':820},is_mobile=True,has_touch=True);page=context.new_page();observe(page)
- page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({trained:true,intro:false,picked:true,player:31}))")
+ page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({trained:true,intro:false,player:31,league:%s}))"%json.dumps(ALL_WON))
  page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');page.tap('#play-now');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
  page.evaluate('()=>{const m=__bey.match,[a,b]=m.blades;m.lockCD=Infinity;b.decision=Infinity;b.warning=0;a.energy=100}')
  touch=context.new_cdp_session(page);send=lambda kind,points:touch.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
@@ -164,7 +185,7 @@ def body(browser):
  if PART=='play':
   print('Prestige',flush=True);prestige(browser)
   print('Two thumbs',flush=True);two_thumbs(browser)
-  return ['THE PATTERN first for new players','old saves keep their blade','arcade blade links','tier order, jump and labels','still prestige frames','steer with one thumb, press with the other'],{}
+  return ['four starters, THE PATTERN first and locked','old saves keep earned blades','arcade blade links','tier order, jump and labels','still prestige frames','steer with one thumb, press with the other'],{}
  print('Touch layouts: '+PART,flush=True);touch_layouts(browser)
  return [f'touch layouts: {PART}','first battle offer on every size'],{}
 run('tests/touch_check.py '+PART,body)

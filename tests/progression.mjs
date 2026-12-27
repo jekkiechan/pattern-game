@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from '../src/beybattle/progression.js';
+import {LEAGUE,STARTERS,STAR_PRIZE,ownedBlades,howToWin,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from '../src/beybattle/progression.js';
 import {ROSTER,ROLES,ARENAS,BLADE_TIERS,TIER_ORDER,BY_PRESTIGE,THE_PATTERN,tierRank,combatProfile,bladeStats,moveLine} from '../src/beybattle/roster.js';
 
 const fresh=readLeague(null);
@@ -33,13 +33,21 @@ for(const c of ROSTER)if(c.id!==THE_PATTERN)assert.deepEqual(combatProfile(c),{.
 const total=c=>bladeStats(c).reduce((a,b)=>a+b);
 assert.deepEqual(bladeStats(ROSTER[THE_PATTERN]),[8,7,7]);assert(ROSTER.every(c=>c.id===THE_PATTERN||total(c)<total(ROSTER[THE_PATTERN])));
 assert(ROSTER.every(c=>moveLine(c).length<=48),'one short line explains each special');assert.equal(new Set(ROSTER.map(moveLine)).size,33,'and no two blades share one');
+// Blades are won: four starters, one of each style, then every tier brings its own, and THE PATTERN only for beating him.
+assert.deepEqual(new Set(STARTERS.map(id=>ROSTER[id].role)),new Set(Object.keys(ROLES)));assert(STARTERS.every(id=>tierRank(ROSTER[id].tier)<=3&&!howToWin(id)));
+assert.deepEqual(ownedBlades(fresh),new Set(STARTERS));
+assert.deepEqual([...STARTERS,...LEAGUE.flatMap(t=>t.prize),STAR_PRIZE].sort((a,b)=>a-b),ROSTER.map(c=>c.id),'every blade is won exactly one way');
+LEAGUE.forEach((tier,i)=>{assert(tier.prize.length);if(i>2)assert.deepEqual(tier.prize,ROSTER.filter(c=>c.tier===tier.name.toUpperCase()).map(c=>c.id));});
+const won=n=>ownedBlades(readLeague({medals:Array(n).fill(1)}));for(let n=1;n<=9;n++)assert.equal(won(n).size,won(n-1).size+LEAGUE[n-1].prize.length,'one star is enough');
+assert(!won(8).has(THE_PATTERN)&&won(9).has(THE_PATTERN)&&!won(9).has(STAR_PRIZE));assert.equal(ownedBlades(complete).size,33);
+assert.deepEqual([howToWin(THE_PATTERN),howToWin(STAR_PRIZE)],['Beat God tier','Win all 27 stars']);
 console.log('League checks passed: legacy-safe saves, nine sequential unlocks, skill goals, best stars, loss protection, 33 historical blade tiers.');
 const {validateProgress}=await import('../src/shared/save-data.js');
 const saved=validateProgress('beybattleLeague',{music:false,intro:false,motion:false}),older=validateProgress('beybattleLeague',{sound:false});
 assert.deepEqual([saved.music,saved.intro,saved.motion],[false,false,false],'music and entrance settings survive account saves');
 assert.deepEqual([older.music,older.intro,older.sound],[true,true,false],'older saves start with music and entrances on');
-assert.deepEqual([older.player,older.picked],[31,false],'new trainers start with THE PATTERN');
+assert.deepEqual([older.player,older.picked],[STARTERS[0],undefined],'new trainers start with a starter blade');
 const sky=validateProgress('climberSkybound',{medals:[7,9],blade:'volt',sound:false}),storm=validateProgress('climberSkybound',{best:212.5,gems:40,trail:'petal',sound:false,blade:'x'});
 assert.deepEqual([sky.medals.slice(0,3),sky.blade,sky.sound,sky.best,sky.trail],[[7,7,0],'volt',true,0,'spark'],'a sky save from before Storm Run keeps its medals and Bey');
 assert.deepEqual([storm.best,storm.gems,storm.trail,storm.sound,storm.blade],[0,40,'petal',false,'pattern'],'a new sky save keeps what was chosen');
-const chosen=validateProgress('beybattleLeague',{player:4,picked:true});assert.deepEqual([chosen.player,chosen.picked],[4,true],'a chosen blade survives');
+const chosen=validateProgress('beybattleLeague',{player:4,picked:true});assert.equal(chosen.player,4,'a chosen blade survives');

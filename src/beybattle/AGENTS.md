@@ -13,7 +13,7 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `cards.js` | The collector card, its back and the big card you turn over |
 | `app.js` | Screens, input, persistence and battle integration |
 | `../shared/accounts.js` | Arcade-wide trainer UI, isolated saves, cloud queue and conflict resolution |
-| `progression.js` | League unlocks, skill goals and saved best stars |
+| `progression.js` | League unlocks, which blades are owned and how to win them, skill goals and saved best stars |
 | `surface.js` | Shape of the bowl; lifts the flat simulation into 3D |
 | `renderer.js` | Lobby, showroom, battle and island display: places blades, tiers, frame governor |
 | `podium.js` | The champion's podium under the blade in the menus |
@@ -41,7 +41,7 @@ Buttons, tiles, dialogs, slabs, counters and the dock are `css/game-ui.css`, sha
 pages; `css/lobby.css` is the home screen and the bar on every menu; `css/league.css` is only resets
 and notices. `css/match.css` owns the scoreboard, action buttons, launch, clash, results and
 bracket at every size; `css/beybattle-arena.css` the 3D view, words over it and the entrance;
-`css/beybattle-roster.css` tier frames, blade select and league; `css/cards.css` the collector cards;
+`css/beybattle-roster.css` tier frames, blade select and league; `css/cards.css` the collector cards; `css/unlocks.css` locked blades and the prize dialog;
 `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
 special banners. `css/journey.css` is the story; only its
 narrator and journal use Noto Serif. The build entry is `app.js`; generated output is
@@ -82,6 +82,10 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - Preserve the 120 Hz simulation and exported `STEP`. Balance comparisons use
   seeded, mirrored pairings and identical bot policies with the existing 40–60%
   win-rate gate. See [test guidance](../../tests/AGENTS.md) before tuning.
+- What a player owns is computed from league medals (`ownedBlades`), never saved. `selected` and
+  `featured` in `app.js` may be a locked blade on show; `options.player` is always owned, and
+  `useOwned()` runs before anything that starts a match. Wind Road partners and rivals ignore locks.
+- Prizes: every tier must win at least one blade, one star is enough, and each blade has one way to be won.
 - Preserve trophy/settings migrations, best stars and earned league unlocks.
 - Route Beybattle and journey persistence through the account storage interface.
   Guest keys must never become another trainer's defaults. Cloud writes carry

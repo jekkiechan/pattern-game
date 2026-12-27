@@ -50,8 +50,9 @@ function back(id){
 // A tap turns it over. It always comes to rest on its front or its back.
 const HALF=180,LEAN=16;
 export class CardViewer{
- constructor(dialog,{motion,pick,sound}){
-  this.dialog=dialog;this.motion=motion;this.pick=pick;this.sound=sound;this.list=[];this.angle=0;this.busy=0;this.spun=false;
+ // `action` names what the big button does with a blade: use it, or how to win it.
+ constructor(dialog,{motion,pick,sound,action}){
+  this.dialog=dialog;this.action=action;this.motion=motion;this.pick=pick;this.sound=sound;this.list=[];this.angle=0;this.busy=0;this.spun=false;
   const q=s=>dialog.querySelector(s);this.el={card:q('.card-turn'),space:q('.card-space'),front:q('.card-front'),back:q('.card-back'),flip:q('#card-flip'),prev:q('#card-prev'),next:q('#card-next'),pick:q('#card-pick'),name:q('#card-name'),count:q('#card-count')};
   this.el.flip.onclick=()=>this.turn();this.el.prev.onclick=()=>this.step(-1);this.el.next.onclick=()=>this.step(1);
   this.el.pick.onclick=()=>{const id=this.id,rival=this.rival;dialog.close();if(!rival)this.pick(id);};
@@ -117,7 +118,7 @@ export class CardViewer{
  // `list` is what the arrows leaf through. A rival's card is only to read.
  open(id,{list=[id],rival=false}={}){
   this.list=list.includes(id)?list:[id,...list];this.rival=rival;
-  this.dialog.classList.toggle('single',this.list.length<2);this.el.pick.querySelector('b').textContent=rival?'Got it!':'Use this blade';
+  this.dialog.classList.toggle('single',this.list.length<2);
   this.show(id);this.dialog.showModal();
   // It swings in, so you can see that it turns.
   if(this.motion())this.swing=this.el.card.animate([{transform:'rotateY(-96deg)'},{transform:'rotateY(20deg)',offset:.62},{transform:'rotateY(-6deg)',offset:.84},{transform:'rotateY(0deg)'}],{duration:720,easing:'ease-out'});
@@ -128,6 +129,7 @@ export class CardViewer{
   this.el.front.innerHTML=beyCard(id);this.el.back.innerHTML=back(id);
   const [attack,defense,stamina]=bladeStats(c);
   this.el.name.textContent=`${title(c.name)}. ${BLADE_TIERS[c.tier].label} tier, ${ROLES[c.role].label}. Attack ${attack}, Defense ${defense}, Stamina ${stamina}. Special move: ${c.specialName}. ${moveLine(c)}`;
+  this.el.pick.querySelector('b').textContent=this.rival?'Got it!':this.action(id);
   this.el.count.innerHTML=this.rival?'<b>Your rival</b>':this.spun?'':`<span>${icon('retry')}Drag to spin</span>`;
   this.swing?.cancel();this.pose(0,0);this.settle(0);
  }

@@ -4,6 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 BASE=os.environ.get('GAME_URL','http://127.0.0.1:8000')
 OUT=Path(os.environ.get('QA_OUTPUT','/tmp/pattern-league-qa'));OUT.mkdir(parents=True,exist_ok=True)
+ALL_WON={'medals':[3]*9}   # every league star, so every blade can be used
 errors=[];bad=[]
 def observe(page):
  # One limit for every wait, there only to stop a hung page: a slow runner draws a frame or two a
