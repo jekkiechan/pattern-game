@@ -63,6 +63,8 @@ current player experience, controls and detailed validation results.
 - THE PATTERN (blade 31) is the game's namesake and its strongest blade. Keep him first
   on every screen that shows blades, and first in every balance run. He is also the last league
   prize: shown locked, never lent or given to new players.
+- The arcade's mark is a fight: THE PATTERN smashing into Impact Drake, on the logo, the home-screen
+  icons and the browser tab. `crest.svg` is THE PATTERN's own badge, not the arcade's.
 - Menus feel like a game, not a web page: each home is one full screen with a live scene,
   one big Play button and the dock. Show numbers and pictures before sentences.
 - Complete the player flow: entry, selection, learning, play, results, retry/replay

@@ -2,6 +2,8 @@
 
 Serve the repository, then:  python scripts/arcade-art.py [part ...]
 Parts: pattern spirit stadium lobby sky icons (default: all). Output: assets/arcade/.
+'icons' also draws the clash in the logo (scripts/art/): rerun scripts/ui-art.py logos after it.
+assets/arcade/favicon.svg is the same clash drawn by hand, simple enough for a browser tab.
 Needs the tests' Playwright (GAME_URL and CHROMIUM_PATH work as in the browser suites).
 Run it again whenever THE PATTERN's model, his spirit, the stadium or Skybound's islands change.
 """
@@ -10,6 +12,8 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 BASE=os.environ.get('GAME_URL','http://127.0.0.1:8000')
 OUT=Path(__file__).resolve().parent.parent/'assets'/'arcade'
+# Art that only feeds another picture (ui-art.py puts the clash in the logo) stays out of the site.
+SOURCES=Path(__file__).resolve().parent/'art'
 HERO=31
 # The page's own loop must not redraw over a picture while it is being taken.
 HOLD='''const raf=requestAnimationFrame;window.artHold=false;window.requestAnimationFrame=f=>raf(t=>window.artHold?0:f(t));
@@ -68,30 +72,52 @@ SKY='''async()=>{
  return [game('sky-day.webp',620,500,2,()=>{camera=-260;drawSky(0);},.7),land('sky-land-1.webp','normal'),land('sky-land-2.webp','boost'),land('sky-land-3.webp','moving'),land('sky-gate.webp','finish'),
   game('sky-hush.webp',64,64,2,()=>cell(0,256,128,128,32,32,64,64)),game('sky-front.webp',620,170,2,()=>{for(const [i,x,y,s] of [[0,60,110,330],[1,330,125,300],[2,560,105,340],[1,180,150,320],[0,470,155,330]]){const c=cloud(1,i);ctx.drawImage(c,x-s/2,y-s*.3,s,s*c.height/c.width);}},.72)];}'''
 # Home-screen icons: the blade from above, inside the safe circle for the maskable one.
-ICONS='''()=>{const {art}=window;art.studio(31);art.size(1200,1200);art.cam([0,6,1.1],[0,.1,0],32);art.grade(.92,.4);const top=art.blur([()=>art.pose(.52,.12)]),box=art.bounds(top);
- return [['icon-192.png',192,.94],['icon-512.png',512,.94],['icon-maskable-512.png',512,.74],['apple-touch-icon.png',180,.86]].map(([name,size,fit])=>{const c=art.canvas(size,size),g=c.getContext('2d'),m=size/2,glow=g.createRadialGradient(m,m,0,m,m,size*.72);
-  glow.addColorStop(0,'#7a5cff');glow.addColorStop(.45,'#2b2380');glow.addColorStop(1,'#0a1030');g.fillStyle=glow;g.fillRect(0,0,size,size);
-  g.fillStyle='#ffffff14';for(let i=0;i<12;i++){const a=i*Math.PI/6;g.beginPath();g.moveTo(m,m);g.lineTo(m+Math.cos(a)*size,m+Math.sin(a)*size);g.lineTo(m+Math.cos(a+.2)*size,m+Math.sin(a+.2)*size);g.fill();}
-  const w=size*fit,blade=art.crop(top,box,Math.round(w));g.drawImage(blade,(size-blade.width)/2,(size-blade.height)/2);
+# The arcade's mark: THE PATTERN smashing into Impact Drake. Every edge is hard, so the logo can wear a sticker outline.
+CLASH='''()=>{const {art}=window,cut=(id,turn,tilt,from)=>{art.studio(id);art.size(1200,1200);art.cam(from,[0,.1,0],32);art.grade(id===31?1:1.12,.26);const c=art.blur([()=>art.pose(turn,tilt)]),q=c.getContext('2d'),image=q.getImageData(0,0,1200,1200),p=image.data;
+  // Bloom leaves a faint haze outside the metal; cut it, or the ink line follows the haze.
+  for(let i=3;i<p.length;i+=4)p[i]=Math.max(0,Math.min(255,(p[i]-170)*4));q.putImageData(image,0,0);return art.crop(c,art.bounds(c,90),900);};
+ const hero=cut(31,.52,.2,[0,5.2,3.2]),rival=cut(0,.35,.2,[0,5.2,3.2]);
+ const burst=(g,x,y,n,out,inn,color,turn=0)=>{g.beginPath();for(let i=0;i<n*2;i++){const a=turn+i*Math.PI/n,k=i%2?inn:out*(i%4?.78:1);g.lineTo(x+Math.cos(a)*k,y+Math.sin(a)*k);}g.closePath();g.fillStyle=color;g.fill();};
+ // Richer colour and an ink line round the shape: two busy blades must stay two shapes on a small icon.
+ const inked=(c,w,line,filter)=>{const h=Math.round(w*c.height/c.width),o=line*2,flat=art.canvas(w+o*2,h+o*2),f=flat.getContext('2d'),out=art.canvas(w+o*2,h+o*2),g=out.getContext('2d');f.imageSmoothingQuality=g.imageSmoothingQuality='high';
+  f.drawImage(c,o,o,w,h);f.globalCompositeOperation='source-in';f.fillStyle='#0a1140';f.fillRect(0,0,flat.width,flat.height);for(let i=0;i<48;i++){const a=i/48*Math.PI*2;g.drawImage(flat,Math.cos(a)*line,Math.sin(a)*line);}
+  g.filter=filter;g.drawImage(c,o,o,w,h);return out;};
+ const HERO=inked(hero,720,13,'saturate(1.5) contrast(1.12) brightness(1.04)'),RIVAL=inked(rival,620,13,'saturate(1.15) brightness(1.12)');
+ const blade=(g,c,x,y,lean)=>{g.save();g.translate(x,y);g.rotate(lean);g.imageSmoothingQuality='high';g.drawImage(c,-c.width/2,-c.height/2);g.restore();};
+ // Drawn on a 1000-unit square.
+ art.clash=(g,size,fit=1)=>{const k=size/1000;g.save();g.translate(size/2,size/2);g.scale(k*fit,k*fit);g.translate(-500,-500);
+  const X=596,Y=404;
+  burst(g,X,Y,12,480,235,'#ff7a00',.06);burst(g,X,Y,12,415,205,'#ffd21f',.06);burst(g,X,Y,12,330,170,'#fffbe0',.06);
+  blade(g,RIVAL,700,292,-.62);blade(g,HERO,372,634,-.62);
+  burst(g,X,Y,8,205,64,'#ff8a00',.2);burst(g,X,Y,8,175,56,'#ffe94d',.2);burst(g,X,Y,8,128,46,'#ffffff',.2);
+  g.restore();};
+ const mark=art.canvas(900,900);art.clash(mark.getContext('2d'),900,.93);
+ return [['clash.webp',mark.toDataURL('image/webp',.92)]];}'''
+ICONS='''()=>{const {art}=window;
+ return [['icon-192.png',192,.98],['icon-512.png',512,.98],['icon-maskable-512.png',512,.78],['apple-touch-icon.png',180,.96]].map(([name,size,fit])=>{const c=art.canvas(size,size),g=c.getContext('2d'),m=size/2,x=size*.57,y=size*.43,glow=g.createRadialGradient(x,y,0,m,m,size*.78);
+  glow.addColorStop(0,'#5fc4ff');glow.addColorStop(.42,'#1f56c8');glow.addColorStop(1,'#0a1445');g.fillStyle=glow;g.fillRect(0,0,size,size);
+  g.fillStyle='#ffffff1c';for(let i=0;i<12;i++){const a=i*Math.PI/6;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*size*1.5,y+Math.sin(a)*size*1.5);g.lineTo(x+Math.cos(a+.2)*size*1.5,y+Math.sin(a+.2)*size*1.5);g.fill();}
+  const mark=art.canvas(size,size);art.clash(mark.getContext('2d'),size,fit);
+  g.save();g.shadowColor='#050a1e';g.shadowBlur=size*.03;g.shadowOffsetY=size*.012;g.drawImage(mark,0,0);g.restore();
   // Fewer colour steps: a third of the PNG size, no visible change.
   const image=g.getImageData(0,0,size,size),p=image.data;for(let i=0;i<p.length;i++)if(i%4<3)p[i]=Math.round(p[i]/8.5)*8.5;g.putImageData(image,0,0);return [name,c.toDataURL('image/png')];});}'''
-def save(files):
+def save(files,out=OUT):
  for name,url in files:
-  data=base64.b64decode(url.split(',')[1]);(OUT/name).write_bytes(data);print(f'{name}: {len(data)/1024:.0f} KB',flush=True)
+  data=base64.b64decode(url.split(',')[1]);(out/name).write_bytes(data);print(f'{name}: {len(data)/1024:.0f} KB',flush=True)
 def beybattle(browser):
  page=browser.new_page(viewport={'width':1200,'height':800});page.on('pageerror',lambda e:print('Page error:',e));page.add_init_script(HOLD)
  page.goto(BASE+'/beybattle.html?quality=2');page.wait_for_function('window.__bey');page.wait_for_timeout(1000);return page
 def duel(page):
  page.evaluate("__bey.setup('duel')");page.click('#start-match',force=True);page.wait_for_function('__bey.match');page.wait_for_timeout(500);page.evaluate(KIT)
 if __name__=='__main__':
- OUT.mkdir(parents=True,exist_ok=True);want=sys.argv[1:] or ['pattern','spirit','stadium','lobby','sky','icons']
+ OUT.mkdir(parents=True,exist_ok=True);SOURCES.mkdir(exist_ok=True);want=sys.argv[1:] or ['pattern','spirit','stadium','lobby','sky','icons']
  with sync_playwright() as p:
   browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader'])
   if {'pattern','spirit','icons'}&set(want):
    page=beybattle(browser);page.evaluate(KIT)
    if 'pattern' in want:save(page.evaluate(PATTERN))
    if 'spirit' in want:save(page.evaluate(SPIRIT))
-   if 'icons' in want:save(page.evaluate(ICONS))
+   if 'icons' in want:save(page.evaluate(CLASH),SOURCES);save(page.evaluate(ICONS))
    page.close()
   for part,shot in (('stadium',STADIUM),('lobby',LOBBY)):
    if part in want:page=beybattle(browser);duel(page);save(page.evaluate(shot));page.close()
