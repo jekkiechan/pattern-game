@@ -3,7 +3,7 @@
 .special-callout.grand { --tone:var(--tier-legendary,#ffb52e); --deep:#1d1204; max-width:none; height:var(--tall); padding:0; gap:0; border:0; border-radius:0; background:none; box-shadow:none; overflow:visible; isolation:isolate; justify-content:center; text-align:left; transform-origin:50% 50%; will-change:transform,opacity; }
 .special-callout.grand[data-tier=MYTHICAL] { --tone:var(--tier-mythical,#ff5fc8); --deep:#2a0720; }
 .special-callout.grand[data-tier=TRANSCENDENT] { --tone:var(--tier-transcendent,#3fe6ff); --deep:#052a3a; }
-.special-callout.grand[data-tier=UNKNOWN] { --tone:var(--tier-unknown,#b48cff); --deep:#1c0a3a; }
+.special-callout.grand[data-tier=UNKNOWN] { --tone:var(--tier-unknown,#d9d2ff); --deep:#05040a; }
 .special-callout.grand[data-tier=GOD] { --tone:#ffe3a3; --deep:#241043; }
 .special-callout.grand::before, .special-callout.grand::after { content:''; position:absolute; inset:0; z-index:-1; -webkit-clip-path:polygon(0 16%,100% 0,100% 84%,0 100%); clip-path:polygon(0 16%,100% 0,100% 84%,0 100%); }
 .special-callout.grand::before { background:var(--tone); }

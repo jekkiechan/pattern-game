@@ -1,4 +1,4 @@
-import {ROSTER, SPECIALS, WILD, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, abilityPower, combatProfile} from './roster.js';
+import {ROSTER, SPECIALS, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, MOVE_HOLE, abilityPower, combatProfile} from './roster.js';
 import {surfaceSlope} from './surface.js';
 import {sin,cos,atan2,exp,hypot} from './steady-math.js';
 export const STEP=1/120;
@@ -8,6 +8,12 @@ export const COOLDOWN={dash:3.2,guard:3.6};
 export const GATES=[Math.PI/2,Math.PI*7/6,Math.PI*11/6];
 export const GATE_HALF=.3;
 export const GATE_SPIN=24;
+// A black hole opens in the middle of the dish and pulls from anywhere in it. It bites once, when it
+// snaps shut, and only what is inside the ring by then. A guard is swallowed too: the way out is a dash.
+export const HOLE_R=2.1;
+const HOLE_PULL=25;
+// A dash inside the last this many seconds always outlasts the pull. Screens say "now" from here.
+export const HOLE_EXIT=.8;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TIMERS=['dashCD','guardCD','guard','rush','specialTime','hitFlash','railCD','counterReady','counterRush','recoil','thrown'];
 // Spin-clash button speed per rival, in presses per second. A human reaches 5-8.
@@ -57,7 +63,7 @@ export class Match {
  special(i) {
   const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock||b.energy<100)return false;
   b.energy=0;b.stats.specials++;
-  const type=b.cfg.special==='chaos'?WILD[Math.floor(b.random()*4)]:b.cfg.special;
+  const type=b.cfg.special;
   b.specialType=type;b.specialTime=SPECIALS[type].duration;b.specialHit=false;
   this.emit('special',{i,name:b.cfg.specialName,kind:type});
   if(type==='rush'){b.rush=1.5;b.recoil=0;const d=hypot(foe.x-b.x,foe.z-b.z)||1;b.vx=(foe.x-b.x)/d*12;b.vz=(foe.z-b.z)/d*12;}
@@ -70,6 +76,19 @@ export class Match {
   // For the eye: the number over the blade. Zero means the spin was already full.
   if(['guard','counter','mend','drain'].includes(type))this.emit('heal',{i,amount:b.spin-before,kind:type});
   return true;
+ }
+ // Seconds until the black hole around blade i snaps shut; 0 when its rival has none open.
+ holeOn(i){const foe=this.blades[1-i];return foe.specialType==='hole'?foe.specialTime:0;}
+ inHole(i){const b=this.blades[i];return hypot(b.x,b.z)<HOLE_R;}
+ // A dash tears loose for as long as it lasts, so one spent too early is dragged back in.
+ drag(b,dt){
+  const r=hypot(b.x,b.z),grip=HOLE_PULL*(b.rush>0?.2:1)*Math.min(1,r/.8)*dt/(r||1);
+  b.vx-=b.x*grip;b.vz-=b.z*grip;
+ }
+ collapse(i){
+  const b=this.blades[i],foe=this.blades[1-i];
+  if(!this.inHole(1-i)){this.emit('hole-miss',{i});return;}
+  b.specialHit=true;foe.guard=0;this.damage(1-i,MOVE_HOLE*b.specialPower,i,'special');foe.vx*=.3;foe.vz*=.3;
  }
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
  push(i,from,speed){
@@ -109,9 +128,14 @@ export class Match {
   const rookie=!this.bots&&this.difficulty==='rookie',expert=!this.bots&&['expert','master'].includes(this.difficulty),master=!this.bots&&this.difficulty==='master';
   b.decision=(rookie?.65:expert?.25:.4)+b.random()*.25;
   const distance=hypot(foe.x-b.x,foe.z-b.z);
-  if(foe.rush>.1&&distance<3.7&&b.random()<(rookie?.3:master?.9:expert?.7:.65))this.guard(i);
+  // The same nerve decides both: guard a rush about to land, or dash out of a black hole about to shut.
+  const hole=this.holeOn(i),nerve=rookie?.3:master?.9:expert?.7:.65;
+  if(foe.rush>.1&&distance<3.7&&b.random()<nerve)this.guard(i);
+  if(hole>0&&hole<.5&&this.inHole(i)&&b.random()<nerve)this.dash(i);
   if(b.energy>=100&&b.spin<82&&(!master||foe.guard<=0||['mend','guard','counter'].includes(b.cfg.special)))this.special(i);
   if(master&&b.counterReady>0&&b.dashCD<=0&&foe.guard<=0){this.dash(i);return;}
+  // Inside it, save the dash to get out. Outside, let it feed: a hit would knock the rival clear.
+  if(hole>0||this.holeOn(1-i)>0)return;
   if(b.dashCD<=0&&b.warning<=0&&b.random()<(rookie?.55:.8)){
    if(master&&foe.guard>0)return;
    b.warning=rookie?.8:expert?.42:.65;this.emit('warning',{i,duration:b.warning});
@@ -149,6 +173,9 @@ export class Match {
   if(b.steer)return b.steer;
   if(b.specialTime>0&&b.specialType==='rush'&&!b.specialHit||b.counterRush>0&&!b.counterHit)return foe;
   const r=hypot(b.x,b.z);
+  if(b.specialTime>0&&b.specialType==='hole'){   // circle the black hole while it works, wide enough to leave a dash room to get out
+   const a=atan2(b.z,b.x)+b.orbit*.75;return {x:cos(a)*(HOLE_R+1.8),z:sin(a)*(HOLE_R+1.8)};
+  }
   if(b.recoil>0){
    const a=atan2(b.z,b.x)+b.orbit*.75,ride=Math.min(this.radius*.8,b.role.ride);
    return {x:cos(a)*ride,z:sin(a)*ride};
@@ -166,6 +193,7 @@ export class Match {
   if(mark){   // glide to a drill's mark and wait there
    const go=Math.min(6.5,d*3)/d,k=1-exp(-dt*8);b.vx+=(dx*go-b.vx)*k;b.vz+=(dz*go-b.vz)*k;
   }else this.drive(b,dx/d,dz/d,dt);
+  if(this.holeOn(i)>0)this.drag(b,dt);
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   this.wall(b,i);
   if(this.arena==='volcano'&&this.time%10>8&&hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
@@ -190,7 +218,7 @@ export class Match {
   const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=hypot(dx,dz),min=1.32;if(dist>=min)return;
   const nx=dist>1e-6?dx/dist:1,nz=dist>1e-6?dz/dist:0,over=(min-dist)/2;a.x-=nx*over;a.z-=nz*over;b.x+=nx*over;b.z+=nz*over;
   const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel>=0)return;
-  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!(x.specialTime>0&&x.specialType==='rush')&&x.counterRush<=0)){this.startLock(nx,nz);return;}
+  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!(x.specialTime>0&&['rush','hole'].includes(x.specialType))&&x.counterRush<=0)){this.startLock(nx,nz);return;}
   const impulse=-rel*.98+(this.contact<=0?.9:0);a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
   if(this.contact>0)return;
   this.contact=.23;
@@ -242,9 +270,9 @@ export class Match {
   else{
    this.lockCD=Math.max(0,this.lockCD-dt);
    this.blades.forEach((b,i)=>{
-    const rushing=b.specialTime>0&&b.specialType==='rush'&&!b.specialHit;
+    const pending=b.specialTime>0&&!b.specialHit?b.specialType:'';
     for(const k of TIMERS)b[k]=Math.max(0,b[k]-dt);
-    if(rushing&&b.specialTime<=0)this.emit('rush-miss',{i});
+    if(b.specialTime<=0){if(pending==='rush')this.emit('rush-miss',{i});if(pending==='hole')this.collapse(i);}
     b.angle+=dt*(8+Math.max(0,b.spin)*.075)*b.cfg.spin;
     b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&hypot(b.x,b.z)<1.4?1.8:0)),0,100);
     b.burst=Math.max(0,b.burst-dt*2.5);

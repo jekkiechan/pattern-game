@@ -14,7 +14,7 @@ IMAGE = "document.getElementById('special-effects').toDataURL()"
 LIVE = '__bey.display.stats().effects'
 FRAME = "(()=>{const d=__bey.display;d.render(0,1,0);return d.canvas.toDataURL();})()"
 
-SIGNATURE = {19:'jaws',20:'void',21:'orbit',22:'drive',26:'thorns',30:'dragon',31:'pattern',32:'fate'}
+SIGNATURE = {19:'jaws',20:'void',21:'orbit',22:'drive',26:'thorns',30:'dragon',31:'pattern',32:'hole'}
 PICK = """(id) => {
  const next=document.getElementById('change-rival'),name=document.getElementById('rival-name');
  for(let i=0;i<4000&&name.textContent!==__bey.roster[id].name;i++)next.click();
@@ -55,13 +55,12 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    # Keep AI choices out of screenshot timing; the actual special input is tested.
    page.evaluate('__bey.match.blades[1].decision=100;__bey.match.blades[1].warning=0;__bey.match.blades[0].energy=100')
 
-  for blade,kind in [(0,'rush'),(3,'wave'),(6,'guard'),(9,'mend'),(2,'drain'),(4,'counter'),(32,'chaos')]:
+  for blade,kind in [(0,'rush'),(3,'wave'),(6,'guard'),(9,'mend'),(2,'drain'),(4,'counter'),(32,'hole')]:
    print(f'Special effect: {kind} / {"Canvas" if fallback else "WebGL"}',flush=True)
    begin(blade)
    page.keyboard.press('Space');advance(200)
    actual=page.evaluate('__bey.match.blades[0].specialType')
-   assert actual in ['rush','wave','guard','mend','drain','counter']
-   assert kind=='chaos' or actual==kind
+   assert actual==kind
    banner=page.locator('.special-callout.player')
    assert banner.is_visible() and banner.get_attribute('data-kind')==actual
    assert page.evaluate('__bey.match.blades[0].cfg.specialName') in banner.text_content()
@@ -178,7 +177,7 @@ def check_special_effects(browser, base, out, backends=(False, True)):
   if fallback:assert page.evaluate(PIXELS)==0
   context.close()
  assert not errors,errors
- print('Special effects: all six types + chaos, eight named signatures and their name cards, WebGL/Canvas, pause, cleanup, simultaneous moves, mobile, reduced motion, performance mode, finishing hit.',flush=True)
+ print('Special effects: all seven types, eight named signatures and their name cards, WebGL/Canvas, pause, cleanup, simultaneous moves, mobile, reduced motion, performance mode, finishing hit.',flush=True)
 
 
 if __name__=='__main__':

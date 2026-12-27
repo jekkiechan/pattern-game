@@ -1,5 +1,5 @@
 // The three mythical moves. HELL KERBECS: chained jaws close on the rival. DIABLO NEMESIS:
-// a black hole opens over it, then collapses. OBSIDIAN FANG: a crown of black glass thorns.
+// weight is switched off, rubble packs into a boulder over it and falls. OBSIDIAN FANG: a crown of black glass thorns.
 import * as T from 'three';
 import {Signature, TAU, clamp, lerp, hash, out3, inOut, back, span, lathe, claw, shape, lay} from './vfx-sig-kit.js';
 import {SPRITE} from './vfx-shaders.js';
@@ -146,75 +146,56 @@ export class JawsSignature extends Signature {
 
 // --- DIABLO NEMESIS · Zero-G Void ------------------------------------------------
 const SLATE = [.34, .33, .45], UMBRA = [.42, .16, .9], GLEAM = [.86, .72, 1];
-const SPACETIME = `
-uniform vec2 uPit;uniform float uMass,uWave;
+const LIFTED = `
+uniform vec2 uPit;uniform float uLift,uDrop,uWave;
 vec4 lay(vec2 p,float r){
  vec2 q=p-uPit;float d=length(q);
- // A ruled sheet dragged down a hole: lines bunch up and bend around the mass.
- vec2 w=p-q*uMass*1.25/(d*d+.55);w=turn(w-uPit,uMass*1.5/(1.+d*d))+uPit;
+ // A ruled sheet with the weight taken off it: it swells up and its lines drift apart.
+ vec2 w=p-q*uLift*.42*exp(-d*d*.10);w+=uLift*.10*vec2(sin(p.y*1.7+uTime*1.3),cos(p.x*1.5-uTime*1.1));
  float ripple=uWave>0.?sin((d-uWave*8.)*4.5)*exp(-abs(d-uWave*8.)*1.6)*exp(-uWave*2.):0.;w+=normalize(q+vec2(.0001))*ripple*.35;
  vec2 g=abs(fract(w*1.25)-.5),f=fwidth(w*1.25)+1e-4;float thin=max(inv(abs(.5-g.x)/f.x/1.3),inv(abs(.5-g.y)/f.y/1.3));
  vec2 G=abs(fract(w*.25+.5)-.5),F=fwidth(w*.25)+1e-4;float bold=max(inv(abs(.5-G.x)/F.x/2.2),inv(abs(.5-G.y)/F.y/2.2));
- float node=sstep(.16,.02,length(.5-g)),deep=sstep(2.6,.4,d)*uMass;
- float star=step(.985,hash2(floor(p*9.)))*(.5+.5*sin(uTime*3.+p.x*20.));
+ float node=sstep(.16,.02,length(.5-g)),star=step(.985,hash2(floor(p*9.)))*(.5+.5*sin(uTime*3.+p.x*20.));
  vec3 col=mix(vec3(.016,.014,.035),vec3(.045,.03,.095),noise(p*.16+uTime*.01).r)+vec3(.8,.8,1.)*star*.5;
- col+=mix(uB,uC,sstep(3.5,.8,d))*(thin*(.32+.9*exp(-d*.75))+bold*.5+node*.5*exp(-d*.4));
- col*=1.-deep*.75;col+=uC*uMass*exp(-abs(d-.95)*9.)*1.1;
+ col+=mix(uB,uC,sstep(4.5,.8,d))*(thin*(.32+.5*uLift*exp(-d*.4))+bold*.5+node*.6*exp(-d*.3));
+ // Slow rings float outward while things rise, then the shadow of what is about to land.
+ float up=abs(fract(d*.42-uTime*.55)-.5);col+=uB*uLift*(1.-uDrop)*sstep(.46,.5,up)*exp(-d*.35)*1.1;
+ float R=mix(2.3,1.05,uDrop),shade=sstep(R,R*.35,d)*uLift;col*=1.-shade*.8;col+=uC*uLift*line(d-R,.03+.03*uDrop)*(.5+1.3*uDrop);
  float front=uWave>0.?exp(-abs(d-uWave*8.)*2.2)*exp(-uWave*1.6):0.;col+=uC*front*1.8;
  float k=sstep(0.,1.,uAge*7.-d*.75);
  return vec4(col*k,.95*k);
 }`;
-const HOLE = `
-uniform float uSize,uCrush;
-vec4 draw(vec2 p){
- float r=length(p),ang=atan(p.y,p.x);vec3 col=vec3(0.);float a=0.;
- vec2 t=turn(p,-.30);
- // Far side of the disc, bent up and over the shadow by gravity.
- float sh=.245,arc=length(vec2(t.x,t.y*(t.y>0.?.92:1.25)));
- float n=noise(vec2(ang*.48+uTime*.10,arc*1.7-uTime*.12)).r,n2=noise(vec2(ang*.95-uTime*.3,arc*3.5)).g;
- float boost=1.+.42*(-t.x/(r+.05));
- float halo=sstep(sh*1.02,sh*1.16,arc)*exp(-(arc-sh)*11.)*(.35+1.5*n*n+.4*n2)*boost;
- float photon=exp(-abs(r-sh*1.08)*70.)*1.6;
- // Near side: a thin bright plate crossing in front.
- vec2 e=vec2(t.x,t.y/.17);float er=length(e),ea=atan(e.y,e.x)/TAU;
- float band=sstep(.30,.36,er)*sstep(.98,.42,er),flow=noise(vec2(ea*3.-uTime*.55/(er+.3),er*1.3)).r,wisps=noise(vec2(ea*6.-uTime*.9/(er+.3),er*4.)).b;
- float plate=band*(.25+1.6*flow*flow+.6*wisps)*boost*mix(.0,1.,max(step(t.y,.0),sstep(sh,sh*1.08,r)));
- vec3 warm=mix(uB,uC,clamp(plate+halo*.8,0.,1.));
- float shadow=sstep(sh*1.05,sh*.98,r);
- col=warm*halo*1.7+uC*photon+vec3(1.,.95,1.)*halo*halo*.5;col*=1.-shadow;
- col+=mix(uB*1.4,vec3(1.,.93,.98),sstep(.75,.35,er)*clamp(plate,0.,1.))*plate*1.9;
- float dark=max(shadow,sstep(.62,.18,r)*.72);a=max(dark,clamp(plate*1.4+halo+photon*.6,0.,.96));
- float edge=sstep(1.,.8,r);return vec4(col*edge,a*edge)*uSize;
-}`;
 const ROCK = `vec3 finish(vec3 N,vec3 V,vec3 tint){float nv=clamp(dot(N,V),0.,1.),f=pow(inv(nv),2.5);vec3 L=normalize(vec3(uAt.x-vW.x,2.2,uAt.z-vW.z)+vec3(.001));
- float k=clamp(dot(N,normalize(vec3(.3,.8,.4))),0.,1.);vec3 toHole=normalize(vec3(uFoe.x,uFoe.y+2.,uFoe.z)-vW+vec3(.001));
- return tint*(.10+.55*k)+uC*pow(clamp(dot(N,toHole),0.,1.),2.)*.8+uB*f*.9+uC*vT.w*(.4+f);}`;
+ float k=clamp(dot(N,normalize(vec3(.3,.8,.4))),0.,1.);vec3 below=normalize(vec3(uFoe.x,uFoe.y-.4,uFoe.z)-vW+vec3(.001));
+ return tint*(.08+.40*k)+uC*pow(clamp(dot(N,below),0.,1.),2.)*.45+uB*f*.9+uC*vT.w*(.4+f);}`;
 const rock = () => { const g = lathe([[0, .9, 0], [.62, .55, .3], [1, .05, 1], [.7, -.5, .3], [0, -.8, 0]], 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.round((Math.atan2(p.getZ(i), p.getX(i))+4)*3)+Math.round(p.getY(i)*7)*3; p.setXYZ(i, p.getX(i)*(.75+.5*hash(k)), p.getY(i)*(.8+.4*hash(k+3)), p.getZ(i)*(.75+.5*hash(k+6))); } return g; };
 export class VoidSignature extends Signature {
  constructor(fx, i, spec) {
-  super(fx, i, spec, [SLATE, UMBRA, GLEAM]); this.f = {uPit:{value:new T.Vector2()}, uMass:{value:0}, uWave:{value:0}}; this.floor(SPACETIME, {extra:this.f});
-  this.h = {uSize:{value:1}, uCrush:{value:0}}; this.hole = this.card(HOLE, {order:19, extra:this.h}); this.rocks = this.pieces(rock(), ROCK, {capacity:this.tier ? 46 : 24}); this.release = .8;
+  super(fx, i, spec, [SLATE, UMBRA, GLEAM]); const n = value => ({value}); this.f = {uPit:n(new T.Vector2()), uLift:n(0), uDrop:n(0), uWave:n(0)}; this.floor(LIFTED, {extra:this.f});
+  this.rocks = this.pieces(rock(), ROCK, {capacity:this.tier ? 46 : 24}); this.release = .8;
  }
- begin() { this.pit = null; this.fell = 0; }
+ begin() { this.pit = null; }
  frame(raw, me, foe) {
-  const {clock:c, time:t, still, strike} = this, cam = this.fx.camera, after = still ? -1 : c-strike; this.pit ??= {x:0, z:0}; if (after < 0) { this.pit.x = foe.pos.x; this.pit.z = foe.pos.z; }
-  const {x, z} = this.pit, y = floorAt(x, z), open = still ? .85 : out3(span(c, .1, .75)), crush = still ? 0 : inOut(span(c, strike-.14, strike+.02)), mass = open*(1-crush);
-  this.f.uPit.value.set(x, z); this.f.uMass.value = mass; this.f.uWave.value = Math.max(0, after);
-  const s = 3.1*open*(1-crush)*(still ? .62 : 1), h = y+2.35; this.hole.visible = s > .02; this.h.uSize.value = 1; m0.copy(cam.matrixWorld).setPosition(x, h, z); this.hole.matrix.copy(m0).scale(v.set(s*(1+crush*1.5), s*(1-crush*.7), 1)); this.hole.matrixWorld.copy(this.hole.matrix);
-  // Rubble lifts off, spirals in, and is thrown out when the hole collapses.
-  const n = this.rocks.capacity;
-  for (let j = 0; j < n; j++) {
-   const r0 = 1.5+hash(j)*3.1, a0 = hash(j+30)*TAU, rate = 2.3/r0**1.2, up = hash(j+60); let r, a, py, size = .11+.24*hash(j+90)**2;
-   if (still) { r = r0; a = a0; py = y+.5+up*2; }
-   else if (after < 0) { const u = c+.1; r = Math.max(.35, r0*(1-.16*u*u)); a = a0+u*rate*(1.1+u*.7); py = lerp(floorAt(x+Math.cos(a)*r, z+Math.sin(a)*r)-.15, y+.5+up*2.9, out3(span(c, .15+up*.3, 1))); }
-   else { const u = Math.min(after, .8), k = 1-(1-u/.8)**2; r = r0*.7+k*(2.2+3*hash(j+7)); a = a0+(strike+.1)*rate*(1.1+strike*.7); py = Math.max(0, lerp(y+.5+up*2.9, y+.3+up*2, k)+u*2.2-u*u*6.2); size *= 1-inOut(span(after, .5, .8)); }
-   const px = x+Math.cos(a)*r, pz = z+Math.sin(a)*r; if (size < .01) continue;
-   this.rocks.put(this.rocks.at(px, Math.max(floorAt(px, pz)-.1, py), pz, t*(1+hash(j))+j, t*.8+j*2, j, size, size*.8, size), SLATE, .05+.5*crush);
+  const {clock:c, time:t, still, strike} = this, after = still ? -1 : c-strike; this.pit ??= {x:0, z:0}; if (after < 0) { this.pit.x = foe.pos.x; this.pit.z = foe.pos.z; }
+  const {x, z} = this.pit, y = floorAt(x, z), drop = still ? 0 : span(c, strike-.17, strike)**2, lift = still ? 1 : out3(span(c, .06, .5))*(1-inOut(span(after, 0, .1)));
+  this.f.uPit.value.set(x, z); this.f.uLift.value = lift; this.f.uDrop.value = drop; this.f.uWave.value = Math.max(0, after);
+  // Everything loose floats up on its own, is packed into one boulder over the rival, and falls.
+  const n = this.rocks.capacity, gather = still ? 1 : inOut(span(c, .42, .8)), top = lerp(y+2.75, y+.75, drop), core = still ? .8 : .95*back(span(c, .5, .84), 1.2)*(1-inOut(span(after, 0, .07)));
+  if (core > .01) this.rocks.put(this.rocks.at(x, top, z, t*1.1, t*.7, .4, core, core, core), SLATE, .12+.9*drop);
+  for (let j = 1; j < n; j++) {
+   const r0 = 1+hash(j)*4, a0 = hash(j+30)*TAU, up = hash(j+60), size = .12+.24*hash(j+90)**2, tall = Math.acos(1-2*hash(j+11)), round = a0*3+t*.9, X = x+Math.cos(a0)*r0, Z = z+Math.sin(a0)*r0, free = Math.hypot(X, Z) < 5.9; let px, py, pz, k = 1;
+   const bx = x+Math.sin(tall)*Math.cos(round)*.98, by = top+Math.cos(tall)*.92, bz = z+Math.sin(tall)*Math.sin(round)*.98;
+   if (after < 0) {
+    const rise = still ? 1 : out3(span(c, .05+up*.22, .6)), late = still ? 1 : inOut(clamp(gather*1.5-hash(j+3)*.5, 0, 1)); if (!free && late < .05) continue;
+    px = lerp(X, bx, late); pz = lerp(Z, bz, late); py = lerp(lerp(floorAt(X, Z)-.2, y+.6+up*2.6+Math.sin(t*2+j)*.08, rise), by, late); if (!free) k = late;
+   } else { const u = Math.min(after, .8), out = 1-(1-u/.8)**2, r = .9+out*(1.6+3*hash(j+7)); px = x+Math.cos(round)*r; pz = z+Math.sin(round)*r; py = Math.max(floorAt(px, pz)+.05, y+.7+Math.cos(tall)*.5+u*(2+4*up)-u*u*9); k = 1-inOut(span(after, .5, .8)); if (Math.hypot(px, pz) > 6) k = 0; }
+   if (size*k < .01) continue;
+   this.rocks.put(this.rocks.at(px, py, pz, t*(.6+hash(j))+j, t*.5+j*2, j, size*k, size*.8*k, size*k), SLATE, .05+.6*drop);
   }
  }
  impact(e) {
   const {fx} = this, y = floorAt(e.x, e.z)+.5; this.hitAge = 0; const rgb = e.blocked ? [.5, .85, 1] : GLEAM;
-  fx.shake(e.blocked ? .35 : .85); fx.sprite(SPRITE.STAR, e.x, y+1.7, e.z, GLEAM, 2.6, .3, .16, 1); fx.ring(e.x, e.z, GLEAM, .2, 6.2, .7, 1.4); fx.ring(e.x, e.z, UMBRA, .2, 4.6, .8, 1.2, .1); fx.spray(ENERGY, e.x, y+.6, e.z, 130, 15, 4, .6, rgb, .035); fx.light(0, e.x, y+1.2, e.z, rgb, 65, .4);
-  if (e.blocked) fx.chips(SPRITE.HEXCHIP, e.x, y, e.z, 12, rgb, .18, 5);
+  fx.shake(e.blocked ? .4 : .95); fx.dust(e.x, e.z, 14, 1.4, [.3, .28, .42]); fx.ring(e.x, e.z, GLEAM, .2, 6.2, .7, 1.4); fx.ring(e.x, e.z, UMBRA, .2, 4.6, .8, 1.2, .1); fx.spray(ENERGY, e.x, y, e.z, 110, 13, 6, .6, rgb, .035); fx.light(0, e.x, y+1.2, e.z, rgb, 65, .4);
+  if (e.blocked) fx.chips(SPRITE.HEXCHIP, e.x, y, e.z, 12, rgb, .18, 5); else fx.crack(e.x, e.z, UMBRA, 2.6, 1.3);
  }
 }

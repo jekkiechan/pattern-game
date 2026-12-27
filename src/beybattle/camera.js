@@ -3,7 +3,7 @@
 import * as T from 'three';
 import {surfaceY} from './surface.js';
 const {lerp, clamp, smoothstep, damp} = T.MathUtils;
-const RIM_R = 6.7, RIM_TOP = 1.75;
+const RIM_R = 6.7, RIM_TOP = 1.75, CENTRE = new T.Vector3();
 const ease = t => t*t*(3-2*t);
 const out = t => 1-(1-t)**3;
 
@@ -128,7 +128,7 @@ export class Director {
    this.data.base = Math.atan2(dir.x, dir.z); this.data.hand = Math.sin(this.data.base) > 0 ? -1 : 1;   // swing past the player's side of the dish
   }
   let n = 0; while (n < shots.length-2 && c >= shots[n+1].at) n++;
-  const a = shots[n], b = shots[Math.min(n+1, shots.length-1)], k = ease(clamp((c-a.at)/Math.max(.01, b.at-a.at), 0, 1)), mid = this.side.addVectors(self, foe).multiplyScalar(.5), spot = on => on === 'foe' ? foe : on === 'mid' ? mid : self;
+  const a = shots[n], b = shots[Math.min(n+1, shots.length-1)], k = ease(clamp((c-a.at)/Math.max(.01, b.at-a.at), 0, 1)), mid = this.side.addVectors(self, foe).multiplyScalar(.5), spot = on => on === 'foe' ? foe : on === 'mid' ? mid : on === 'centre' ? CENTRE : self;
   const r = lerp(a.r, b.r, k), pitch = lerp(a.pitch, b.pitch, k), yaw = this.data.base+this.data.hand*lerp(a.yaw, b.yaw, k);
   this.goalLook.lerpVectors(spot(a.on), spot(b.on), k); this.goalLook.y += lerp(a.y, b.y, k); this.goalFov = this.portrait ? 50 : 40;
   const free = clamp(1-(this.insets.top+this.insets.bottom+this.band.below+this.band.above)/this.height, .3, 1), v = Math.tan(this.goalFov*Math.PI/360), d = r/Math.min(Math.sin(Math.atan(v*free)), Math.sin(Math.atan(v*this.aspect)));

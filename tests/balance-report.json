@@ -1,5 +1,5 @@
 {
-  "description": "THE PATTERN update: one blade has its own open stat profile and ranks first in every arena. Deterministic 120Hz mirrored pairings, 32 seeds per pair, six arenas plus independent standard holdout.",
+  "description": "THE UNKNOWN update: its special is the Black Hole, no longer a random move. Deterministic 120Hz mirrored pairings, 32 seeds per pair, six arenas plus independent standard holdout.",
   "reports": [
     {
       "simulationHz": 120,
@@ -7,13 +7,13 @@
       "seedBase": 145,
       "seeds": 32,
       "matches": 16896,
-      "draws": 381,
-      "averageSeconds": 26,
+      "draws": 372,
+      "averageSeconds": 25.9,
       "roles": {
         "attack": 49.3,
-        "balance": 51.5,
-        "defense": 50.1,
-        "stamina": 49.1
+        "balance": 51.6,
+        "defense": 50.2,
+        "stamina": 48.9
       },
       "roster": [
         {
@@ -21,119 +21,119 @@
           "name": "IMPACT DRAKE",
           "role": "attack",
           "special": "rush",
-          "winRate": 47.8
+          "winRate": 48.2
         },
         {
           "id": 1,
           "name": "DRAN SWORD",
           "role": "attack",
           "special": "rush",
-          "winRate": 46.9
+          "winRate": 47.2
         },
         {
           "id": 2,
           "name": "COBALT DRAGOON",
           "role": "attack",
           "special": "drain",
-          "winRate": 49.4
+          "winRate": 49
         },
         {
           "id": 3,
           "name": "CRIMSON GARUDA",
           "role": "balance",
           "special": "wave",
-          "winRate": 53
+          "winRate": 53.4
         },
         {
           "id": 4,
           "name": "SAMURAI SABER",
           "role": "attack",
           "special": "counter",
-          "winRate": 47.6
+          "winRate": 47.4
         },
         {
           "id": 5,
           "name": "HELLS CHAIN",
           "role": "defense",
           "special": "guard",
-          "winRate": 48.2
+          "winRate": 48.3
         },
         {
           "id": 6,
           "name": "KNIGHT SHIELD",
           "role": "defense",
           "special": "guard",
-          "winRate": 49.8
+          "winRate": 50.1
         },
         {
           "id": 7,
           "name": "SHARK EDGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.8
+          "winRate": 49.7
         },
         {
           "id": 8,
           "name": "LEON CLAW",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.8
+          "winRate": 52.9
         },
         {
           "id": 9,
           "name": "WYVERN GALE",
           "role": "stamina",
           "special": "mend",
-          "winRate": 49.7
+          "winRate": 48.8
         },
         {
           "id": 10,
           "name": "UNICORN STING",
           "role": "stamina",
           "special": "mend",
-          "winRate": 49.5
+          "winRate": 49.3
         },
         {
           "id": 11,
           "name": "WIZARD ARROW",
           "role": "stamina",
           "special": "counter",
-          "winRate": 51.2
+          "winRate": 51.3
         },
         {
           "id": 12,
           "name": "TYRANNO BEAT",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.7
+          "winRate": 52.8
         },
         {
           "id": 13,
           "name": "VIPER TAIL",
           "role": "attack",
           "special": "drain",
-          "winRate": 44.4
+          "winRate": 44.2
         },
         {
           "id": 14,
           "name": "ROCK BISON",
           "role": "defense",
           "special": "counter",
-          "winRate": 50.3
+          "winRate": 50.7
         },
         {
           "id": 15,
           "name": "DRACIEL SHELL",
           "role": "defense",
           "special": "guard",
-          "winRate": 51.9
+          "winRate": 51.7
         },
         {
           "id": 16,
           "name": "STORM PEGASUS",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.9
+          "winRate": 49.6
         },
         {
           "id": 17,
@@ -147,56 +147,56 @@
           "name": "WOLBORG ICE",
           "role": "defense",
           "special": "guard",
-          "winRate": 49.7
+          "winRate": 49.9
         },
         {
           "id": 19,
           "name": "HELL KERBECS",
           "role": "balance",
           "special": "wave",
-          "winRate": 53.3
+          "winRate": 53.8
         },
         {
           "id": 20,
           "name": "DIABLO NEMESIS",
           "role": "balance",
           "special": "wave",
-          "winRate": 53.6
+          "winRate": 53.7
         },
         {
           "id": 21,
           "name": "PHANTOM ORION",
           "role": "stamina",
           "special": "mend",
-          "winRate": 50.2
+          "winRate": 50
         },
         {
           "id": 22,
           "name": "BIG BANG PEGASIS F:D",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.2
+          "winRate": 49.3
         },
         {
           "id": 23,
           "name": "METEOR FORGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 47.3
+          "winRate": 47.5
         },
         {
           "id": 24,
           "name": "SERPENT COIL",
           "role": "stamina",
           "special": "drain",
-          "winRate": 46.7
+          "winRate": 46.3
         },
         {
           "id": 25,
           "name": "ORACLE EYE",
           "role": "balance",
           "special": "counter",
-          "winRate": 51.3
+          "winRate": 51.7
         },
         {
           "id": 26,
@@ -210,42 +210,42 @@
           "name": "VOID REAPER",
           "role": "balance",
           "special": "drain",
-          "winRate": 48.7
+          "winRate": 48.8
         },
         {
           "id": 28,
           "name": "INFERNO TITAN",
           "role": "attack",
           "special": "wave",
-          "winRate": 53.2
+          "winRate": 53.4
         },
         {
           "id": 29,
           "name": "ABYSS LEVIATHAN",
           "role": "stamina",
           "special": "drain",
-          "winRate": 47.4
+          "winRate": 47.5
         },
         {
           "id": 30,
           "name": "L-DRAGO DESTROY",
           "role": "balance",
           "special": "drain",
-          "winRate": 47.5
+          "winRate": 47.6
         },
         {
           "id": 31,
           "name": "THE PATTERN",
           "role": "balance",
           "special": "counter",
-          "winRate": 58.1
+          "winRate": 58.3
         },
         {
           "id": 32,
           "name": "THE UNKNOWN",
           "role": "balance",
-          "special": "chaos",
-          "winRate": 49.2
+          "special": "hole",
+          "winRate": 48
         }
       ]
     },
@@ -255,13 +255,13 @@
       "seedBase": 145,
       "seeds": 32,
       "matches": 16896,
-      "draws": 368,
-      "averageSeconds": 25.6,
+      "draws": 382,
+      "averageSeconds": 25.5,
       "roles": {
         "attack": 50.3,
-        "balance": 50.9,
-        "defense": 50.6,
-        "stamina": 47.5
+        "balance": 51.1,
+        "defense": 50.5,
+        "stamina": 47.4
       },
       "roster": [
         {
@@ -269,269 +269,21 @@
           "name": "IMPACT DRAKE",
           "role": "attack",
           "special": "rush",
-          "winRate": 48.5
+          "winRate": 48.7
         },
         {
           "id": 1,
           "name": "DRAN SWORD",
           "role": "attack",
           "special": "rush",
-          "winRate": 50.3
+          "winRate": 49.8
         },
         {
           "id": 2,
           "name": "COBALT DRAGOON",
           "role": "attack",
           "special": "drain",
-          "winRate": 46.4
-        },
-        {
-          "id": 3,
-          "name": "CRIMSON GARUDA",
-          "role": "balance",
-          "special": "wave",
-          "winRate": 53
-        },
-        {
-          "id": 4,
-          "name": "SAMURAI SABER",
-          "role": "attack",
-          "special": "counter",
-          "winRate": 49
-        },
-        {
-          "id": 5,
-          "name": "HELLS CHAIN",
-          "role": "defense",
-          "special": "guard",
-          "winRate": 51.6
-        },
-        {
-          "id": 6,
-          "name": "KNIGHT SHIELD",
-          "role": "defense",
-          "special": "guard",
-          "winRate": 51.1
-        },
-        {
-          "id": 7,
-          "name": "SHARK EDGE",
-          "role": "attack",
-          "special": "rush",
-          "winRate": 51.3
-        },
-        {
-          "id": 8,
-          "name": "LEON CLAW",
-          "role": "attack",
-          "special": "wave",
-          "winRate": 54.3
-        },
-        {
-          "id": 9,
-          "name": "WYVERN GALE",
-          "role": "stamina",
-          "special": "mend",
-          "winRate": 46.6
-        },
-        {
-          "id": 10,
-          "name": "UNICORN STING",
-          "role": "stamina",
-          "special": "mend",
-          "winRate": 50.7
-        },
-        {
-          "id": 11,
-          "name": "WIZARD ARROW",
-          "role": "stamina",
-          "special": "counter",
-          "winRate": 46.6
-        },
-        {
-          "id": 12,
-          "name": "TYRANNO BEAT",
-          "role": "attack",
-          "special": "wave",
-          "winRate": 54.6
-        },
-        {
-          "id": 13,
-          "name": "VIPER TAIL",
-          "role": "attack",
-          "special": "drain",
-          "winRate": 47.4
-        },
-        {
-          "id": 14,
-          "name": "ROCK BISON",
-          "role": "defense",
-          "special": "counter",
-          "winRate": 49.6
-        },
-        {
-          "id": 15,
-          "name": "DRACIEL SHELL",
-          "role": "defense",
-          "special": "guard",
-          "winRate": 49.5
-        },
-        {
-          "id": 16,
-          "name": "STORM PEGASUS",
-          "role": "attack",
-          "special": "rush",
-          "winRate": 50.1
-        },
-        {
-          "id": 17,
-          "name": "PHOENIX BLAZE",
-          "role": "balance",
-          "special": "mend",
-          "winRate": 50.1
-        },
-        {
-          "id": 18,
-          "name": "WOLBORG ICE",
-          "role": "defense",
-          "special": "guard",
-          "winRate": 52.2
-        },
-        {
-          "id": 19,
-          "name": "HELL KERBECS",
-          "role": "balance",
-          "special": "wave",
-          "winRate": 51.8
-        },
-        {
-          "id": 20,
-          "name": "DIABLO NEMESIS",
-          "role": "balance",
-          "special": "wave",
-          "winRate": 49.3
-        },
-        {
-          "id": 21,
-          "name": "PHANTOM ORION",
-          "role": "stamina",
-          "special": "mend",
-          "winRate": 48.3
-        },
-        {
-          "id": 22,
-          "name": "BIG BANG PEGASIS F:D",
-          "role": "attack",
-          "special": "rush",
-          "winRate": 50.7
-        },
-        {
-          "id": 23,
-          "name": "METEOR FORGE",
-          "role": "attack",
-          "special": "rush",
-          "winRate": 48.1
-        },
-        {
-          "id": 24,
-          "name": "SERPENT COIL",
-          "role": "stamina",
-          "special": "drain",
-          "winRate": 45.6
-        },
-        {
-          "id": 25,
-          "name": "ORACLE EYE",
-          "role": "balance",
-          "special": "counter",
-          "winRate": 51.6
-        },
-        {
-          "id": 26,
-          "name": "OBSIDIAN FANG",
-          "role": "defense",
-          "special": "counter",
-          "winRate": 49.7
-        },
-        {
-          "id": 27,
-          "name": "VOID REAPER",
-          "role": "balance",
-          "special": "drain",
-          "winRate": 44.5
-        },
-        {
-          "id": 28,
-          "name": "INFERNO TITAN",
-          "role": "attack",
-          "special": "wave",
-          "winRate": 52.4
-        },
-        {
-          "id": 29,
-          "name": "ABYSS LEVIATHAN",
-          "role": "stamina",
-          "special": "drain",
-          "winRate": 47.2
-        },
-        {
-          "id": 30,
-          "name": "L-DRAGO DESTROY",
-          "role": "balance",
-          "special": "drain",
-          "winRate": 50.4
-        },
-        {
-          "id": 31,
-          "name": "THE PATTERN",
-          "role": "balance",
-          "special": "counter",
-          "winRate": 56.9
-        },
-        {
-          "id": 32,
-          "name": "THE UNKNOWN",
-          "role": "balance",
-          "special": "chaos",
-          "winRate": 50.4
-        }
-      ]
-    },
-    {
-      "simulationHz": 120,
-      "arena": "rail",
-      "seedBase": 145,
-      "seeds": 32,
-      "matches": 16896,
-      "draws": 367,
-      "averageSeconds": 25.9,
-      "roles": {
-        "attack": 49.8,
-        "balance": 51.5,
-        "defense": 50.9,
-        "stamina": 47.2
-      },
-      "roster": [
-        {
-          "id": 0,
-          "name": "IMPACT DRAKE",
-          "role": "attack",
-          "special": "rush",
-          "winRate": 47.3
-        },
-        {
-          "id": 1,
-          "name": "DRAN SWORD",
-          "role": "attack",
-          "special": "rush",
-          "winRate": 49.3
-        },
-        {
-          "id": 2,
-          "name": "COBALT DRAGOON",
-          "role": "attack",
-          "special": "drain",
-          "winRate": 50.3
+          "winRate": 45.9
         },
         {
           "id": 3,
@@ -545,49 +297,297 @@
           "name": "SAMURAI SABER",
           "role": "attack",
           "special": "counter",
-          "winRate": 46.8
+          "winRate": 49
         },
         {
           "id": 5,
           "name": "HELLS CHAIN",
           "role": "defense",
           "special": "guard",
-          "winRate": 52.3
+          "winRate": 52
         },
         {
           "id": 6,
           "name": "KNIGHT SHIELD",
           "role": "defense",
           "special": "guard",
-          "winRate": 49.4
+          "winRate": 50.8
         },
         {
           "id": 7,
           "name": "SHARK EDGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 50.2
+          "winRate": 51.6
         },
         {
           "id": 8,
           "name": "LEON CLAW",
           "role": "attack",
           "special": "wave",
-          "winRate": 53.5
+          "winRate": 54.4
         },
         {
           "id": 9,
           "name": "WYVERN GALE",
           "role": "stamina",
           "special": "mend",
-          "winRate": 45.7
+          "winRate": 46.6
         },
         {
           "id": 10,
           "name": "UNICORN STING",
           "role": "stamina",
           "special": "mend",
-          "winRate": 48.5
+          "winRate": 50.7
+        },
+        {
+          "id": 11,
+          "name": "WIZARD ARROW",
+          "role": "stamina",
+          "special": "counter",
+          "winRate": 46.9
+        },
+        {
+          "id": 12,
+          "name": "TYRANNO BEAT",
+          "role": "attack",
+          "special": "wave",
+          "winRate": 54.5
+        },
+        {
+          "id": 13,
+          "name": "VIPER TAIL",
+          "role": "attack",
+          "special": "drain",
+          "winRate": 47.8
+        },
+        {
+          "id": 14,
+          "name": "ROCK BISON",
+          "role": "defense",
+          "special": "counter",
+          "winRate": 49
+        },
+        {
+          "id": 15,
+          "name": "DRACIEL SHELL",
+          "role": "defense",
+          "special": "guard",
+          "winRate": 49.8
+        },
+        {
+          "id": 16,
+          "name": "STORM PEGASUS",
+          "role": "attack",
+          "special": "rush",
+          "winRate": 49.8
+        },
+        {
+          "id": 17,
+          "name": "PHOENIX BLAZE",
+          "role": "balance",
+          "special": "mend",
+          "winRate": 50.1
+        },
+        {
+          "id": 18,
+          "name": "WOLBORG ICE",
+          "role": "defense",
+          "special": "guard",
+          "winRate": 52
+        },
+        {
+          "id": 19,
+          "name": "HELL KERBECS",
+          "role": "balance",
+          "special": "wave",
+          "winRate": 52.6
+        },
+        {
+          "id": 20,
+          "name": "DIABLO NEMESIS",
+          "role": "balance",
+          "special": "wave",
+          "winRate": 50.1
+        },
+        {
+          "id": 21,
+          "name": "PHANTOM ORION",
+          "role": "stamina",
+          "special": "mend",
+          "winRate": 48
+        },
+        {
+          "id": 22,
+          "name": "BIG BANG PEGASIS F:D",
+          "role": "attack",
+          "special": "rush",
+          "winRate": 50.8
+        },
+        {
+          "id": 23,
+          "name": "METEOR FORGE",
+          "role": "attack",
+          "special": "rush",
+          "winRate": 48.2
+        },
+        {
+          "id": 24,
+          "name": "SERPENT COIL",
+          "role": "stamina",
+          "special": "drain",
+          "winRate": 45.4
+        },
+        {
+          "id": 25,
+          "name": "ORACLE EYE",
+          "role": "balance",
+          "special": "counter",
+          "winRate": 52
+        },
+        {
+          "id": 26,
+          "name": "OBSIDIAN FANG",
+          "role": "defense",
+          "special": "counter",
+          "winRate": 49.3
+        },
+        {
+          "id": 27,
+          "name": "VOID REAPER",
+          "role": "balance",
+          "special": "drain",
+          "winRate": 44.1
+        },
+        {
+          "id": 28,
+          "name": "INFERNO TITAN",
+          "role": "attack",
+          "special": "wave",
+          "winRate": 52.7
+        },
+        {
+          "id": 29,
+          "name": "ABYSS LEVIATHAN",
+          "role": "stamina",
+          "special": "drain",
+          "winRate": 46.5
+        },
+        {
+          "id": 30,
+          "name": "L-DRAGO DESTROY",
+          "role": "balance",
+          "special": "drain",
+          "winRate": 50.2
+        },
+        {
+          "id": 31,
+          "name": "THE PATTERN",
+          "role": "balance",
+          "special": "counter",
+          "winRate": 57.1
+        },
+        {
+          "id": 32,
+          "name": "THE UNKNOWN",
+          "role": "balance",
+          "special": "hole",
+          "winRate": 51
+        }
+      ]
+    },
+    {
+      "simulationHz": 120,
+      "arena": "rail",
+      "seedBase": 145,
+      "seeds": 32,
+      "matches": 16896,
+      "draws": 370,
+      "averageSeconds": 25.7,
+      "roles": {
+        "attack": 49.8,
+        "balance": 51.8,
+        "defense": 50.8,
+        "stamina": 46.9
+      },
+      "roster": [
+        {
+          "id": 0,
+          "name": "IMPACT DRAKE",
+          "role": "attack",
+          "special": "rush",
+          "winRate": 46.7
+        },
+        {
+          "id": 1,
+          "name": "DRAN SWORD",
+          "role": "attack",
+          "special": "rush",
+          "winRate": 49.7
+        },
+        {
+          "id": 2,
+          "name": "COBALT DRAGOON",
+          "role": "attack",
+          "special": "drain",
+          "winRate": 50.3
+        },
+        {
+          "id": 3,
+          "name": "CRIMSON GARUDA",
+          "role": "balance",
+          "special": "wave",
+          "winRate": 52.6
+        },
+        {
+          "id": 4,
+          "name": "SAMURAI SABER",
+          "role": "attack",
+          "special": "counter",
+          "winRate": 46.5
+        },
+        {
+          "id": 5,
+          "name": "HELLS CHAIN",
+          "role": "defense",
+          "special": "guard",
+          "winRate": 51.8
+        },
+        {
+          "id": 6,
+          "name": "KNIGHT SHIELD",
+          "role": "defense",
+          "special": "guard",
+          "winRate": 49.5
+        },
+        {
+          "id": 7,
+          "name": "SHARK EDGE",
+          "role": "attack",
+          "special": "rush",
+          "winRate": 49.8
+        },
+        {
+          "id": 8,
+          "name": "LEON CLAW",
+          "role": "attack",
+          "special": "wave",
+          "winRate": 53.2
+        },
+        {
+          "id": 9,
+          "name": "WYVERN GALE",
+          "role": "stamina",
+          "special": "mend",
+          "winRate": 44.9
+        },
+        {
+          "id": 10,
+          "name": "UNICORN STING",
+          "role": "stamina",
+          "special": "mend",
+          "winRate": 47.8
         },
         {
           "id": 11,
@@ -608,49 +608,49 @@
           "name": "VIPER TAIL",
           "role": "attack",
           "special": "drain",
-          "winRate": 45.8
+          "winRate": 46.3
         },
         {
           "id": 14,
           "name": "ROCK BISON",
           "role": "defense",
           "special": "counter",
-          "winRate": 50.2
+          "winRate": 50
         },
         {
           "id": 15,
           "name": "DRACIEL SHELL",
           "role": "defense",
           "special": "guard",
-          "winRate": 50
+          "winRate": 50.1
         },
         {
           "id": 16,
           "name": "STORM PEGASUS",
           "role": "attack",
           "special": "rush",
-          "winRate": 50.3
+          "winRate": 50.1
         },
         {
           "id": 17,
           "name": "PHOENIX BLAZE",
           "role": "balance",
           "special": "mend",
-          "winRate": 49.3
+          "winRate": 49.2
         },
         {
           "id": 18,
           "name": "WOLBORG ICE",
           "role": "defense",
           "special": "guard",
-          "winRate": 50.9
+          "winRate": 50.7
         },
         {
           "id": 19,
           "name": "HELL KERBECS",
           "role": "balance",
           "special": "wave",
-          "winRate": 52.4
+          "winRate": 52.5
         },
         {
           "id": 20,
@@ -664,35 +664,35 @@
           "name": "PHANTOM ORION",
           "role": "stamina",
           "special": "mend",
-          "winRate": 46.2
+          "winRate": 45.3
         },
         {
           "id": 22,
           "name": "BIG BANG PEGASIS F:D",
           "role": "attack",
           "special": "rush",
-          "winRate": 48.8
+          "winRate": 49.2
         },
         {
           "id": 23,
           "name": "METEOR FORGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 48.5
+          "winRate": 48.4
         },
         {
           "id": 24,
           "name": "SERPENT COIL",
           "role": "stamina",
           "special": "drain",
-          "winRate": 47.1
+          "winRate": 47.2
         },
         {
           "id": 25,
           "name": "ORACLE EYE",
           "role": "balance",
           "special": "counter",
-          "winRate": 49.7
+          "winRate": 50.1
         },
         {
           "id": 26,
@@ -706,28 +706,28 @@
           "name": "VOID REAPER",
           "role": "balance",
           "special": "drain",
-          "winRate": 46.3
+          "winRate": 46.2
         },
         {
           "id": 28,
           "name": "INFERNO TITAN",
           "role": "attack",
           "special": "wave",
-          "winRate": 53.9
+          "winRate": 54
         },
         {
           "id": 29,
           "name": "ABYSS LEVIATHAN",
           "role": "stamina",
           "special": "drain",
-          "winRate": 46.3
+          "winRate": 46.4
         },
         {
           "id": 30,
           "name": "L-DRAGO DESTROY",
           "role": "balance",
           "special": "drain",
-          "winRate": 51.5
+          "winRate": 51.3
         },
         {
           "id": 31,
@@ -740,8 +740,8 @@
           "id": 32,
           "name": "THE UNKNOWN",
           "role": "balance",
-          "special": "chaos",
-          "winRate": 49.7
+          "special": "hole",
+          "winRate": 52.7
         }
       ]
     },
@@ -751,13 +751,13 @@
       "seedBase": 145,
       "seeds": 32,
       "matches": 16896,
-      "draws": 375,
-      "averageSeconds": 26,
+      "draws": 369,
+      "averageSeconds": 25.9,
       "roles": {
-        "attack": 49.7,
-        "balance": 51.2,
-        "defense": 50.2,
-        "stamina": 48.6
+        "attack": 49.6,
+        "balance": 51.5,
+        "defense": 50.4,
+        "stamina": 48.2
       },
       "roster": [
         {
@@ -765,231 +765,231 @@
           "name": "IMPACT DRAKE",
           "role": "attack",
           "special": "rush",
-          "winRate": 48.9
+          "winRate": 49.1
         },
         {
           "id": 1,
           "name": "DRAN SWORD",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.2
+          "winRate": 49
         },
         {
           "id": 2,
           "name": "COBALT DRAGOON",
           "role": "attack",
           "special": "drain",
-          "winRate": 49
+          "winRate": 48.5
         },
         {
           "id": 3,
           "name": "CRIMSON GARUDA",
           "role": "balance",
           "special": "wave",
-          "winRate": 54
+          "winRate": 54.2
         },
         {
           "id": 4,
           "name": "SAMURAI SABER",
           "role": "attack",
           "special": "counter",
-          "winRate": 45.3
+          "winRate": 45
         },
         {
           "id": 5,
           "name": "HELLS CHAIN",
           "role": "defense",
           "special": "guard",
-          "winRate": 48.8
+          "winRate": 48.7
         },
         {
           "id": 6,
           "name": "KNIGHT SHIELD",
           "role": "defense",
           "special": "guard",
-          "winRate": 49.6
+          "winRate": 50.3
         },
         {
           "id": 7,
           "name": "SHARK EDGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 51.9
+          "winRate": 51.5
         },
         {
           "id": 8,
           "name": "LEON CLAW",
           "role": "attack",
           "special": "wave",
-          "winRate": 53.4
+          "winRate": 53.9
         },
         {
           "id": 9,
           "name": "WYVERN GALE",
           "role": "stamina",
           "special": "mend",
-          "winRate": 50.5
+          "winRate": 49.7
         },
         {
           "id": 10,
           "name": "UNICORN STING",
           "role": "stamina",
           "special": "mend",
-          "winRate": 49.6
+          "winRate": 49
         },
         {
           "id": 11,
           "name": "WIZARD ARROW",
           "role": "stamina",
           "special": "counter",
-          "winRate": 50.2
+          "winRate": 50.3
         },
         {
           "id": 12,
           "name": "TYRANNO BEAT",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.5
+          "winRate": 52.7
         },
         {
           "id": 13,
           "name": "VIPER TAIL",
           "role": "attack",
           "special": "drain",
-          "winRate": 46.9
+          "winRate": 46.6
         },
         {
           "id": 14,
           "name": "ROCK BISON",
           "role": "defense",
           "special": "counter",
-          "winRate": 52.1
+          "winRate": 52.2
         },
         {
           "id": 15,
           "name": "DRACIEL SHELL",
           "role": "defense",
           "special": "guard",
-          "winRate": 50.7
+          "winRate": 51.1
         },
         {
           "id": 16,
           "name": "STORM PEGASUS",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.4
+          "winRate": 49.3
         },
         {
           "id": 17,
           "name": "PHOENIX BLAZE",
           "role": "balance",
           "special": "mend",
-          "winRate": 49.3
+          "winRate": 49.1
         },
         {
           "id": 18,
           "name": "WOLBORG ICE",
           "role": "defense",
           "special": "guard",
-          "winRate": 49
+          "winRate": 48.7
         },
         {
           "id": 19,
           "name": "HELL KERBECS",
           "role": "balance",
           "special": "wave",
-          "winRate": 53.6
+          "winRate": 53.9
         },
         {
           "id": 20,
           "name": "DIABLO NEMESIS",
           "role": "balance",
           "special": "wave",
-          "winRate": 53.1
+          "winRate": 53.6
         },
         {
           "id": 21,
           "name": "PHANTOM ORION",
           "role": "stamina",
           "special": "mend",
-          "winRate": 47.8
+          "winRate": 47.4
         },
         {
           "id": 22,
           "name": "BIG BANG PEGASIS F:D",
           "role": "attack",
           "special": "rush",
-          "winRate": 48
+          "winRate": 47.7
         },
         {
           "id": 23,
           "name": "METEOR FORGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.1
+          "winRate": 49
         },
         {
           "id": 24,
           "name": "SERPENT COIL",
           "role": "stamina",
           "special": "drain",
-          "winRate": 47.4
+          "winRate": 47
         },
         {
           "id": 25,
           "name": "ORACLE EYE",
           "role": "balance",
           "special": "counter",
-          "winRate": 50.1
+          "winRate": 49.9
         },
         {
           "id": 26,
           "name": "OBSIDIAN FANG",
           "role": "defense",
           "special": "counter",
-          "winRate": 51.1
+          "winRate": 51.3
         },
         {
           "id": 27,
           "name": "VOID REAPER",
           "role": "balance",
           "special": "drain",
-          "winRate": 46.9
+          "winRate": 47
         },
         {
           "id": 28,
           "name": "INFERNO TITAN",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.6
+          "winRate": 52.7
         },
         {
           "id": 29,
           "name": "ABYSS LEVIATHAN",
           "role": "stamina",
           "special": "drain",
-          "winRate": 45.8
+          "winRate": 45.9
         },
         {
           "id": 30,
           "name": "L-DRAGO DESTROY",
           "role": "balance",
           "special": "drain",
-          "winRate": 48
+          "winRate": 48.1
         },
         {
           "id": 31,
           "name": "THE PATTERN",
           "role": "balance",
           "special": "counter",
-          "winRate": 57.1
+          "winRate": 57.4
         },
         {
           "id": 32,
           "name": "THE UNKNOWN",
           "role": "balance",
-          "special": "chaos",
-          "winRate": 48.9
+          "special": "hole",
+          "winRate": 50.2
         }
       ]
     },
@@ -999,13 +999,13 @@
       "seedBase": 145,
       "seeds": 32,
       "matches": 16896,
-      "draws": 335,
-      "averageSeconds": 25.8,
+      "draws": 337,
+      "averageSeconds": 25.6,
       "roles": {
-        "attack": 50.2,
-        "balance": 50.8,
-        "defense": 50.6,
-        "stamina": 47.9
+        "attack": 50.1,
+        "balance": 51.1,
+        "defense": 50.5,
+        "stamina": 47.7
       },
       "roster": [
         {
@@ -1013,14 +1013,14 @@
           "name": "IMPACT DRAKE",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.4
+          "winRate": 49.2
         },
         {
           "id": 1,
           "name": "DRAN SWORD",
           "role": "attack",
           "special": "rush",
-          "winRate": 47.9
+          "winRate": 47.8
         },
         {
           "id": 2,
@@ -1055,49 +1055,49 @@
           "name": "KNIGHT SHIELD",
           "role": "defense",
           "special": "guard",
-          "winRate": 51.2
+          "winRate": 50.5
         },
         {
           "id": 7,
           "name": "SHARK EDGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 51.7
+          "winRate": 51
         },
         {
           "id": 8,
           "name": "LEON CLAW",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.7
+          "winRate": 52.9
         },
         {
           "id": 9,
           "name": "WYVERN GALE",
           "role": "stamina",
           "special": "mend",
-          "winRate": 50
+          "winRate": 49.8
         },
         {
           "id": 10,
           "name": "UNICORN STING",
           "role": "stamina",
           "special": "mend",
-          "winRate": 45.3
+          "winRate": 45.5
         },
         {
           "id": 11,
           "name": "WIZARD ARROW",
           "role": "stamina",
           "special": "counter",
-          "winRate": 49.3
+          "winRate": 49.5
         },
         {
           "id": 12,
           "name": "TYRANNO BEAT",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.9
+          "winRate": 52.4
         },
         {
           "id": 13,
@@ -1111,42 +1111,42 @@
           "name": "ROCK BISON",
           "role": "defense",
           "special": "counter",
-          "winRate": 49.6
+          "winRate": 49.8
         },
         {
           "id": 15,
           "name": "DRACIEL SHELL",
           "role": "defense",
           "special": "guard",
-          "winRate": 50.9
+          "winRate": 51.1
         },
         {
           "id": 16,
           "name": "STORM PEGASUS",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.8
+          "winRate": 49.9
         },
         {
           "id": 17,
           "name": "PHOENIX BLAZE",
           "role": "balance",
           "special": "mend",
-          "winRate": 49
+          "winRate": 48.1
         },
         {
           "id": 18,
           "name": "WOLBORG ICE",
           "role": "defense",
           "special": "guard",
-          "winRate": 50.8
+          "winRate": 50.4
         },
         {
           "id": 19,
           "name": "HELL KERBECS",
           "role": "balance",
           "special": "wave",
-          "winRate": 50.7
+          "winRate": 50.6
         },
         {
           "id": 20,
@@ -1160,14 +1160,14 @@
           "name": "PHANTOM ORION",
           "role": "stamina",
           "special": "mend",
-          "winRate": 48.6
+          "winRate": 47.8
         },
         {
           "id": 22,
           "name": "BIG BANG PEGASIS F:D",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.7
+          "winRate": 49.8
         },
         {
           "id": 23,
@@ -1181,63 +1181,63 @@
           "name": "SERPENT COIL",
           "role": "stamina",
           "special": "drain",
-          "winRate": 47.3
+          "winRate": 47
         },
         {
           "id": 25,
           "name": "ORACLE EYE",
           "role": "balance",
           "special": "counter",
-          "winRate": 50.2
+          "winRate": 50.8
         },
         {
           "id": 26,
           "name": "OBSIDIAN FANG",
           "role": "defense",
           "special": "counter",
-          "winRate": 49.7
+          "winRate": 49.4
         },
         {
           "id": 27,
           "name": "VOID REAPER",
           "role": "balance",
           "special": "drain",
-          "winRate": 48.4
+          "winRate": 48.2
         },
         {
           "id": 28,
           "name": "INFERNO TITAN",
           "role": "attack",
           "special": "wave",
-          "winRate": 55
+          "winRate": 55.4
         },
         {
           "id": 29,
           "name": "ABYSS LEVIATHAN",
           "role": "stamina",
           "special": "drain",
-          "winRate": 46.6
+          "winRate": 46.4
         },
         {
           "id": 30,
           "name": "L-DRAGO DESTROY",
           "role": "balance",
           "special": "drain",
-          "winRate": 49.7
+          "winRate": 50
         },
         {
           "id": 31,
           "name": "THE PATTERN",
           "role": "balance",
           "special": "counter",
-          "winRate": 56.9
+          "winRate": 57.1
         },
         {
           "id": 32,
           "name": "THE UNKNOWN",
           "role": "balance",
-          "special": "chaos",
-          "winRate": 48.8
+          "special": "hole",
+          "winRate": 51.7
         }
       ]
     },
@@ -1247,13 +1247,13 @@
       "seedBase": 145,
       "seeds": 32,
       "matches": 16896,
-      "draws": 399,
-      "averageSeconds": 25.6,
+      "draws": 413,
+      "averageSeconds": 25.5,
       "roles": {
-        "attack": 49,
-        "balance": 50.8,
-        "defense": 51.3,
-        "stamina": 49.5
+        "attack": 48.9,
+        "balance": 51,
+        "defense": 51.5,
+        "stamina": 49.1
       },
       "roster": [
         {
@@ -1261,28 +1261,28 @@
           "name": "IMPACT DRAKE",
           "role": "attack",
           "special": "rush",
-          "winRate": 48
+          "winRate": 47.9
         },
         {
           "id": 1,
           "name": "DRAN SWORD",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.6
+          "winRate": 49
         },
         {
           "id": 2,
           "name": "COBALT DRAGOON",
           "role": "attack",
           "special": "drain",
-          "winRate": 47.9
+          "winRate": 47.6
         },
         {
           "id": 3,
           "name": "CRIMSON GARUDA",
           "role": "balance",
           "special": "wave",
-          "winRate": 53.3
+          "winRate": 54
         },
         {
           "id": 4,
@@ -1296,21 +1296,21 @@
           "name": "HELLS CHAIN",
           "role": "defense",
           "special": "guard",
-          "winRate": 50.6
+          "winRate": 50.9
         },
         {
           "id": 6,
           "name": "KNIGHT SHIELD",
           "role": "defense",
           "special": "guard",
-          "winRate": 52.1
+          "winRate": 52.8
         },
         {
           "id": 7,
           "name": "SHARK EDGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 50.7
+          "winRate": 50.6
         },
         {
           "id": 8,
@@ -1324,14 +1324,14 @@
           "name": "WYVERN GALE",
           "role": "stamina",
           "special": "mend",
-          "winRate": 50.6
+          "winRate": 49.9
         },
         {
           "id": 10,
           "name": "UNICORN STING",
           "role": "stamina",
           "special": "mend",
-          "winRate": 49.5
+          "winRate": 49.1
         },
         {
           "id": 11,
@@ -1345,42 +1345,42 @@
           "name": "TYRANNO BEAT",
           "role": "attack",
           "special": "wave",
-          "winRate": 50
+          "winRate": 50.7
         },
         {
           "id": 13,
           "name": "VIPER TAIL",
           "role": "attack",
           "special": "drain",
-          "winRate": 45
+          "winRate": 45.1
         },
         {
           "id": 14,
           "name": "ROCK BISON",
           "role": "defense",
           "special": "counter",
-          "winRate": 51.5
+          "winRate": 51.2
         },
         {
           "id": 15,
           "name": "DRACIEL SHELL",
           "role": "defense",
           "special": "guard",
-          "winRate": 50.9
+          "winRate": 51.2
         },
         {
           "id": 16,
           "name": "STORM PEGASUS",
           "role": "attack",
           "special": "rush",
-          "winRate": 48.7
+          "winRate": 48.2
         },
         {
           "id": 17,
           "name": "PHOENIX BLAZE",
           "role": "balance",
           "special": "mend",
-          "winRate": 48.6
+          "winRate": 48.4
         },
         {
           "id": 18,
@@ -1394,97 +1394,97 @@
           "name": "HELL KERBECS",
           "role": "balance",
           "special": "wave",
-          "winRate": 52.8
+          "winRate": 53.1
         },
         {
           "id": 20,
           "name": "DIABLO NEMESIS",
           "role": "balance",
           "special": "wave",
-          "winRate": 51.8
+          "winRate": 52.3
         },
         {
           "id": 21,
           "name": "PHANTOM ORION",
           "role": "stamina",
           "special": "mend",
-          "winRate": 49.2
+          "winRate": 48.5
         },
         {
           "id": 22,
           "name": "BIG BANG PEGASIS F:D",
           "role": "attack",
           "special": "rush",
-          "winRate": 47.8
+          "winRate": 47.6
         },
         {
           "id": 23,
           "name": "METEOR FORGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.4
+          "winRate": 49.6
         },
         {
           "id": 24,
           "name": "SERPENT COIL",
           "role": "stamina",
           "special": "drain",
-          "winRate": 49.9
+          "winRate": 49.4
         },
         {
           "id": 25,
           "name": "ORACLE EYE",
           "role": "balance",
           "special": "counter",
-          "winRate": 50.2
+          "winRate": 49.8
         },
         {
           "id": 26,
           "name": "OBSIDIAN FANG",
           "role": "defense",
           "special": "counter",
-          "winRate": 51.8
+          "winRate": 52.1
         },
         {
           "id": 27,
           "name": "VOID REAPER",
           "role": "balance",
           "special": "drain",
-          "winRate": 46.7
+          "winRate": 46.8
         },
         {
           "id": 28,
           "name": "INFERNO TITAN",
           "role": "attack",
           "special": "wave",
-          "winRate": 54.4
+          "winRate": 54.5
         },
         {
           "id": 29,
           "name": "ABYSS LEVIATHAN",
           "role": "stamina",
           "special": "drain",
-          "winRate": 47.5
+          "winRate": 47.9
         },
         {
           "id": 30,
           "name": "L-DRAGO DESTROY",
           "role": "balance",
           "special": "drain",
-          "winRate": 46.6
+          "winRate": 47
         },
         {
           "id": 31,
           "name": "THE PATTERN",
           "role": "balance",
           "special": "counter",
-          "winRate": 57.3
+          "winRate": 57.5
         },
         {
           "id": 32,
           "name": "THE UNKNOWN",
           "role": "balance",
-          "special": "chaos",
+          "special": "hole",
           "winRate": 50.2
         }
       ]
@@ -1496,12 +1496,12 @@
       "seeds": 32,
       "matches": 16896,
       "draws": 399,
-      "averageSeconds": 26,
+      "averageSeconds": 25.8,
       "roles": {
-        "attack": 50,
-        "balance": 50.9,
+        "attack": 50.1,
+        "balance": 51.1,
         "defense": 49.8,
-        "stamina": 48.8
+        "stamina": 48.4
       },
       "roster": [
         {
@@ -1509,21 +1509,21 @@
           "name": "IMPACT DRAKE",
           "role": "attack",
           "special": "rush",
-          "winRate": 48.7
+          "winRate": 48.3
         },
         {
           "id": 1,
           "name": "DRAN SWORD",
           "role": "attack",
           "special": "rush",
-          "winRate": 46.9
+          "winRate": 47.5
         },
         {
           "id": 2,
           "name": "COBALT DRAGOON",
           "role": "attack",
           "special": "drain",
-          "winRate": 49
+          "winRate": 48.8
         },
         {
           "id": 3,
@@ -1537,14 +1537,14 @@
           "name": "SAMURAI SABER",
           "role": "attack",
           "special": "counter",
-          "winRate": 47.5
+          "winRate": 47.7
         },
         {
           "id": 5,
           "name": "HELLS CHAIN",
           "role": "defense",
           "special": "guard",
-          "winRate": 49.5
+          "winRate": 49.4
         },
         {
           "id": 6,
@@ -1565,147 +1565,147 @@
           "name": "LEON CLAW",
           "role": "attack",
           "special": "wave",
-          "winRate": 55.2
+          "winRate": 55.3
         },
         {
           "id": 9,
           "name": "WYVERN GALE",
           "role": "stamina",
           "special": "mend",
-          "winRate": 49.7
+          "winRate": 48.8
         },
         {
           "id": 10,
           "name": "UNICORN STING",
           "role": "stamina",
           "special": "mend",
-          "winRate": 48.9
+          "winRate": 48.4
         },
         {
           "id": 11,
           "name": "WIZARD ARROW",
           "role": "stamina",
           "special": "counter",
-          "winRate": 51.1
+          "winRate": 50.8
         },
         {
           "id": 12,
           "name": "TYRANNO BEAT",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.9
+          "winRate": 53
         },
         {
           "id": 13,
           "name": "VIPER TAIL",
           "role": "attack",
           "special": "drain",
-          "winRate": 48.4
+          "winRate": 48
         },
         {
           "id": 14,
           "name": "ROCK BISON",
           "role": "defense",
           "special": "counter",
-          "winRate": 47.8
+          "winRate": 48
         },
         {
           "id": 15,
           "name": "DRACIEL SHELL",
           "role": "defense",
           "special": "guard",
-          "winRate": 52.5
+          "winRate": 52.9
         },
         {
           "id": 16,
           "name": "STORM PEGASUS",
           "role": "attack",
           "special": "rush",
-          "winRate": 49.7
+          "winRate": 50
         },
         {
           "id": 17,
           "name": "PHOENIX BLAZE",
           "role": "balance",
           "special": "mend",
-          "winRate": 51.5
+          "winRate": 51.2
         },
         {
           "id": 18,
           "name": "WOLBORG ICE",
           "role": "defense",
           "special": "guard",
-          "winRate": 47.9
+          "winRate": 47.7
         },
         {
           "id": 19,
           "name": "HELL KERBECS",
           "role": "balance",
           "special": "wave",
-          "winRate": 51.6
+          "winRate": 52
         },
         {
           "id": 20,
           "name": "DIABLO NEMESIS",
           "role": "balance",
           "special": "wave",
-          "winRate": 50.6
+          "winRate": 50.5
         },
         {
           "id": 21,
           "name": "PHANTOM ORION",
           "role": "stamina",
           "special": "mend",
-          "winRate": 47.2
+          "winRate": 46.6
         },
         {
           "id": 22,
           "name": "BIG BANG PEGASIS F:D",
           "role": "attack",
           "special": "rush",
-          "winRate": 50
+          "winRate": 50.6
         },
         {
           "id": 23,
           "name": "METEOR FORGE",
           "role": "attack",
           "special": "rush",
-          "winRate": 50
+          "winRate": 50.3
         },
         {
           "id": 24,
           "name": "SERPENT COIL",
           "role": "stamina",
           "special": "drain",
-          "winRate": 47.6
+          "winRate": 47.4
         },
         {
           "id": 25,
           "name": "ORACLE EYE",
           "role": "balance",
           "special": "counter",
-          "winRate": 51.7
+          "winRate": 51.8
         },
         {
           "id": 26,
           "name": "OBSIDIAN FANG",
           "role": "defense",
           "special": "counter",
-          "winRate": 50.9
+          "winRate": 50.3
         },
         {
           "id": 27,
           "name": "VOID REAPER",
           "role": "balance",
           "special": "drain",
-          "winRate": 44.2
+          "winRate": 43.4
         },
         {
           "id": 28,
           "name": "INFERNO TITAN",
           "role": "attack",
           "special": "wave",
-          "winRate": 52.1
+          "winRate": 52.4
         },
         {
           "id": 29,
@@ -1719,7 +1719,7 @@
           "name": "L-DRAGO DESTROY",
           "role": "balance",
           "special": "drain",
-          "winRate": 50
+          "winRate": 49.7
         },
         {
           "id": 31,
@@ -1732,8 +1732,8 @@
           "id": 32,
           "name": "THE UNKNOWN",
           "role": "balance",
-          "special": "chaos",
-          "winRate": 48.6
+          "special": "hole",
+          "winRate": 51.1
         }
       ]
     }

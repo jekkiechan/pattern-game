@@ -1,6 +1,8 @@
 // Flat versions of the signature moves for browsers without WebGL. Same story as the 3D
 // ones, told with projected lines: `draw` runs while the move lasts, `hit` for .5 s after
 // a reported impact, `still` is the one-picture emblem used with reduced motion.
+import {HOLE_R, HOLE_EXIT} from './engine.js';
+import {SPECIALS} from './roster.js';
 const TAU = Math.PI*2, clamp = (n, a=0, b=1) => Math.max(a, Math.min(b, n)), hash = n => { const s = Math.sin(n*127.1)*43758.5453; return s-Math.floor(s); };
 const out = t => 1-(1-clamp(t))**3, hue = (h, l=72) => `hsl(${Math.round(h*360)%360} 90% ${l}%)`;
 const poly = (x, z, r, n, turn, h, squash=1) => Array.from({length:n}, (_, j) => { const a = turn+j*TAU/n; return [x+Math.cos(a)*r, z+Math.sin(a)*r*squash, h]; });
@@ -10,6 +12,11 @@ const facing = (b, foe) => { const x = foe.x-b.x, z = foe.z-b.z, d = Math.hypot(
 // Drops the lights so the move owns the picture.
 const dim = (fx, k) => { const c = fx.ctx; c.globalAlpha = .34*k; c.fillStyle = '#04060f'; c.fillRect(0, 0, fx.width, fx.height); };
 const spike = (fx, x, z, a, len, wide, tilt, color, alpha, edge='#fff') => { const dx = Math.cos(a), dz = Math.sin(a), tip = [x+dx*len*tilt, z+dz*len*tilt, .1+len], l = [x-dz*wide, z+dx*wide, .08], r = [x+dz*wide, z-dx*wide, .08]; fx.path([l, tip, r], color, 1, alpha, true, true); fx.path([l, tip, r], edge, 1.5, alpha*.8); };
+
+// The Unknown's other selves, standing down both sides of the dish.
+const watchers = (fx, k) => { if (k <= .02) return; const c = fx.ctx; for (let j = 0; j < 10; j++) { const a = (j < 5 ? 0 : Math.PI)+(j%5-2.2)*.3, x = Math.cos(a)*6.35, z = Math.sin(a)*6.35, p = fx.point(x, z, 0), h = Math.abs(fx.point(x+1.25, z, 0).x-p.x)*k, r = h*.24, top = p.y-h*.6; c.save(); c.globalAlpha = Math.min(1, k); c.fillStyle = '#07060c'; c.strokeStyle = '#6c63a8'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(p.x-h*.38, p.y+h*.5); c.quadraticCurveTo(p.x-h*.3, top+r, p.x, top+r); c.quadraticCurveTo(p.x+h*.3, top+r, p.x+h*.38, p.y+h*.5); c.closePath(); c.fill(); c.stroke(); c.beginPath(); c.arc(p.x, top, r, 0, TAU); c.fill(); c.lineWidth = Math.max(2, r*.34); c.strokeStyle = '#efeaff'; c.stroke(); c.restore(); } };
+// This layer lies over the blades, so whatever paints the floor black has to let them through.
+const reveal = (fx, blades) => { const c = fx.ctx; c.save(); c.globalCompositeOperation = 'destination-out'; for (const b of blades) { const p = fx.point(b.x, b.z, .2), r = Math.abs(fx.point(b.x+.98, b.z, .2).x-p.x), g = c.createRadialGradient(p.x, p.y, r*.72, p.x, p.y, r); g.addColorStop(0, '#000'); g.addColorStop(1, '#0000'); c.globalAlpha = 1; c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fill(); } c.restore(); };
 
 export const FLAT = {
  pattern:{
@@ -26,19 +33,18 @@ export const FLAT = {
   hit(fx, h, t) { for (let j = 0; j < 8; j++) { const a = h.angle+(j-3.5)*.13, r = .4+t*2.6; fx.path(poly(h.from.x+Math.cos(a)*r, h.from.z+Math.sin(a)*r, .2*(1-t)+.05, 6, a, .5), hue(j/8), 2, 1-t, true); } for (let k = 1; k < 4; k++) fx.path(poly(h.x, h.z, t*(1.2+k*.6), 6, k*.3, .1), k%2 ? '#ffd98f' : '#c9a8ff', 3*(1-t)+1, 1-t, true); },
   still(fx, s, b) { for (let k = 0; k < 3; k++) fx.path(poly(b.x, b.z, 1.1+k*.45, 6, k*TAU/12, .12), ['#fff3dc', '#b28cff', '#ffd08a'][k], 3, .95, true); for (let k = 0; k < 6; k++) fx.path(poly(b.x+Math.cos(k*TAU/6)*2.45, b.z+Math.sin(k*TAU/6)*2.45, .4, 6, 0, .1), '#fff3dc', 2, .8, true); },
  },
- fate:{
-  draw(fx, s, b, foe, fade) {
-   dim(fx, fade*.8); const c = fx.ctx, beat = Math.floor(s.age*7), k = {rush:0, wave:1, guard:2, mend:3}[s.kind];
-   for (let j = 0; j < 46; j++) { const x = (Math.floor(hash(j)*11)-5)*1, z = (Math.floor(hash(j+60)*11)-5)*1+(hash(j+beat) > .85 ? .25 : 0); if (inside(x, z) && Math.hypot(x-s.x, z-s.z) < s.age*16) fx.path([[x-.45, z-.45, .03], [x+.45, z-.45, .03], [x+.45, z+.45, .03], [x-.45, z+.45, .03]], j%2 ? '#ff4fc6' : '#48e8ff', 1.5, .5*fade, true, hash(j+3) > .7); }
-   const p = fx.point(b.x, b.z, 2.7), q = fx.point(b.x+1.15, b.z, 2.7), r = Math.max(24, Math.abs(q.x-p.x)), land = clamp(s.age/.75), turn = (1-land)**3*9; c.save(); c.translate(p.x, p.y); c.globalAlpha = fade*clamp(1.6-s.age*.9, .0, 1);
-   if (c.globalAlpha > .01) { c.fillStyle = '#0a0418'; c.beginPath(); for (let j = 0; j < 22; j++) { const a = j*TAU/22, m = r*(j%2 ? 1.12 : 1.42+.2*hash(j)); c.lineTo(Math.cos(a)*m, Math.sin(a)*m); } c.closePath(); c.fill(); c.lineWidth = 2; c.strokeStyle = '#ff4fc6'; c.stroke(); for (let j = 0; j < 8; j++) { const a = -TAU/4+(j-k)*TAU/8+turn; c.fillStyle = j%2 ? '#0e6d80' : '#7c1a6a'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, a-TAU/16, a+TAU/16); c.fill(); c.fillStyle = '#fff'; c.font = `bold ${Math.round(r*.34)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['➤', '◎', '⬡', '✚'][j%4], Math.cos(a)*r*.68, Math.sin(a)*r*.68); } c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -r*.88); c.lineTo(-r*.12, -r*1.12); c.lineTo(r*.12, -r*1.12); c.fill(); }
-   c.restore(); if (s.age < .6) return;
-   const f = facing(b, foe); if (s.kind === 'rush') { const a = Math.atan2(f.z, f.x); for (let j = 0; j < 3; j++) { const d = 1.1+j*.5; fx.path([[b.x+Math.cos(a+.5)*d, b.z+Math.sin(a+.5)*d, .2], [b.x+Math.cos(a)*(d+.55), b.z+Math.sin(a)*(d+.55), .2], [b.x+Math.cos(a-.5)*d, b.z+Math.sin(a-.5)*d, .2]], j%2 ? '#ff4fc6' : '#48e8ff', 5, fade); } }
-   else if (s.kind === 'wave') for (let j = 0; j < 4; j++) spike(fx, foe.x+Math.cos(j*TAU/4)*1.2, foe.z+Math.sin(j*TAU/4)*1.2, j*TAU/4+Math.PI, 1.3, .2, .6, '#5a1f8e', fade);
-   else for (let j = 0; j < 5; j++) { const a = j*TAU/5+s.age*.5; spike(fx, b.x+Math.cos(a)*1.35, b.z+Math.sin(a)*1.35, a+(s.kind === 'guard' ? Math.PI : 0), 1.7, .22, .45, s.kind === 'guard' ? '#5a1f8e' : '#1a7f92', .9*fade, '#ffb3ec'); }
+ hole:{
+  draw(fx, s, b, foe) { // stays whole until the moment it shuts
+   const on = b.specialTime > 0 && b.specialType === 'hole', fade = clamp((s.duration-s.age)/.06); dim(fx, fade); const open = out((s.age-.1)/.5), R = HOLE_R*open, left = clamp(b.specialTime/SPECIALS.hole.duration), late = on && b.specialTime < HOLE_EXIT && Math.hypot(foe.x, foe.z) < HOLE_R;
+   fx.path(poly(0, 0, 5.75, 48, 0, .02), '#05040a', 1, .93*fade, true, true);
+   for (let arm = 0; arm < 9; arm++) { const pts = [], a0 = arm*TAU/9+hash(arm)*.5; for (let k = 0; k < 16; k++) { const r = R+.12+(5.6-R)*(k/15)**1.4, a = a0+Math.log(r+.25)*1.9-s.age*.7; pts.push([Math.cos(a)*r, Math.sin(a)*r, .04]); } fx.path(pts, '#8a7fd6', 10, .16*fade); fx.path(pts, '#efeaff', 1.6, .5*fade); }
+   for (let j = 0; j < 26; j++) { const u = (s.age*(.6+.5*hash(j))+hash(j+20))%1, r = 5.4-(5.4-R)*u*u, a = hash(j+40)*TAU+u*u*1.9; fx.path([[Math.cos(a)*r, Math.sin(a)*r, .2], [Math.cos(a)*(r+.4), Math.sin(a)*(r+.4), .24]], '#fff', 2, Math.sin(u*Math.PI)*.8*fade); }
+   if (R > .05) { fx.path(poly(0, 0, R, 48, 0, .05), '#000', 1, fade, true, true); fx.ring(0, 0, R, '#8a7fd6', .5*fade, .05, 0, TAU, 14); fx.ring(0, 0, R, '#fff', fade, .05, 0, TAU, 4); fx.ring(0, 0, R*(1-(s.age*.8)%1), '#8a7fd6', .3*fade, .05, 0, TAU, 1); }
+   if (on && s.age > .5) fx.ring(0, 0, HOLE_R+(5.6-HOLE_R)*left, late ? '#ff7a45' : '#f1ecff', .95, .06, 0, TAU, late ? 6 : 3);
+   reveal(fx, [b, foe]); watchers(fx, out((s.age-.1)/.6)*fade);
   },
-  hit(fx, h, t) { for (let j = 0; j < 12; j++) { const a = j*TAU/12, r = .4+t*2.4, z = .22*(1-t); fx.path([[h.x+Math.cos(a)*r-z, h.z+Math.sin(a)*r-z, .4], [h.x+Math.cos(a)*r+z, h.z+Math.sin(a)*r-z, .4], [h.x+Math.cos(a)*r+z, h.z+Math.sin(a)*r+z, .4], [h.x+Math.cos(a)*r-z, h.z+Math.sin(a)*r+z, .4]], j%2 ? '#ff4fc6' : '#48e8ff', 2, 1-t, true); } },
-  still(fx, s, b) { fx.path(poly(b.x, b.z, 1.6, 8, TAU/16, .12), '#ff4fc6', 4, .95, true); fx.path(poly(b.x, b.z, 1.75, 8, TAU/16, .12), '#48e8ff', 2, .95, true); for (let j = 0; j < 8; j++) { const a = j*TAU/8+TAU/16; fx.path([[b.x+Math.cos(a)*1.05, b.z+Math.sin(a)*1.05, .12], [b.x+Math.cos(a)*1.6, b.z+Math.sin(a)*1.6, .12]], j%2 ? '#ff4fc6' : '#48e8ff', 3, .9); } },
+  hit(fx, h, t) { for (let j = 0; j < 14; j++) { const a = j*TAU/14, r = .4+t*4.6; fx.path([[Math.cos(a)*r, Math.sin(a)*r, .3], [Math.cos(a)*(r+.7*(1-t)), Math.sin(a)*(r+.7*(1-t)), .3]], j%2 ? '#fff' : '#a99fe8', 3, 1-t); } fx.ring(0, 0, .2+t*5.2, '#fff', 1-t, .1, 0, TAU, 6*(1-t)+1); },
+  still(fx, s, b, foe) { fx.path(poly(0, 0, HOLE_R, 48, 0, .05), '#000', 1, .95, true, true); fx.ring(0, 0, HOLE_R, '#8a7fd6', .5, .05, 0, TAU, 14); fx.ring(0, 0, HOLE_R, '#fff', 1, .05, 0, TAU, 4); reveal(fx, [b, foe]); watchers(fx, 1); },
  },
  orbit:{
   draw(fx, s, b, foe, fade) {
@@ -87,13 +93,15 @@ export const FLAT = {
  },
  void:{
   draw(fx, s, b, foe, fade) {
-   dim(fx, fade); const x = s.age < .4 ? foe.x : s.px, z = s.age < .4 ? foe.z : s.pz, open = out(s.age/.3)*(1-clamp((s.age-.42)/.08)); s.px = x; s.pz = z;
-   for (let i = -5; i <= 5; i++) for (const flip of [0, 1]) { const pts = []; for (let j = 0; j <= 24; j++) { let px = flip ? i*1.1 : -5.6+j*.467, pz = flip ? -5.6+j*.467 : i*1.1; if (px*px+pz*pz > 33) continue; const dx = px-x, dz = pz-z, k = open*1.3/(dx*dx+dz*dz+1); pts.push([px-dx*k, pz-dz*k, .04]); } if (pts.length > 1) fx.path(pts, '#a07aff', 1.3, .55*fade); }
-   const p = fx.point(x, z, 1.9), q = fx.point(x+.8, z, 1.9), r = Math.max(14, Math.abs(q.x-p.x))*open, c = fx.ctx; c.save(); c.globalAlpha = fade; c.translate(p.x, p.y); c.rotate(-.3); if (r > 1) { c.lineWidth = r*.22; c.strokeStyle = '#b48cff'; c.beginPath(); c.arc(0, 0, r*1.05, Math.PI, TAU); c.stroke(); c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = r*.2; c.strokeStyle = '#eadcff'; c.beginPath(); c.ellipse(0, 0, r*2.3, r*.42, 0, .05, Math.PI-.05); c.stroke(); } c.restore();
-   for (let j = 0; j < 16; j++) { const a = hash(j)*TAU+s.age*(2+hash(j)), d = (1+hash(j+4)*2.4)*(open > .05 ? 1 : 1+s.age), h = .3+hash(j+8)*2.4*Math.min(1, s.age*3); fx.path(poly(x+Math.cos(a)*d, z+Math.sin(a)*d, .09+.12*hash(j+2), 5, a, h), '#8a86a8', 1, fade, true, true); }
+   dim(fx, fade); const x = s.age < .4 ? foe.x : s.px, z = s.age < .4 ? foe.z : s.pz, land = .5, drop = clamp((s.age-.38)/(land-.38))**2, lift = out(s.age/.25)*(1-clamp((s.age-land)/.06)); s.px = x; s.pz = z;
+   for (let i = -5; i <= 5; i++) for (const flip of [0, 1]) { const pts = []; for (let j = 0; j <= 24; j++) { const px = flip ? i*1.1 : -5.6+j*.467, pz = flip ? -5.6+j*.467 : i*1.1; if (px*px+pz*pz > 33) continue; pts.push([px, pz, .04+lift*(.75*Math.exp(-((px-x)**2+(pz-z)**2)*.22)+.06*Math.sin(px*1.7+pz+s.age*6))]); } if (pts.length > 1) fx.path(pts, '#a07aff', 1.3, .6*fade); }
+   fx.ring(x, z, 2.2-1.15*drop, '#d9c2ff', lift*fade, .06, 0, TAU, 2+3*drop); const top = 1.7-1.2*drop, core = out((s.age-.18)/.18)*(1-clamp((s.age-land)/.04)), solid = [];
+   for (let j = 0; j < 20; j++) { const a = hash(j)*TAU+s.age, d = 1+hash(j+4)*3.2, up = out(s.age*5-hash(j+2)*.4), pack = out(clamp((s.age-.18-hash(j)*.06)/.16)), gone = clamp((s.age-land)/.5); const r = s.age < land ? d*(1-pack)+.55*pack : .5+gone*3.4*(.5+hash(j+7)), h = s.age < land ? (.2+hash(j+8)*2*up)*(1-pack)+(top+(hash(j+9)-.5)*.8)*pack : Math.max(.1, .6+gone*(1+hash(j+6)*2)-gone*gone*3.4), px = x+Math.cos(a)*r, pz = z+Math.sin(a)*r; if (inside(px, pz)) solid.push([px, pz, .11+.14*hash(j+2), a, h, gone]); }
+   if (core > .02) { fx.path(poly(x, z, .85*core, 7, .3, top), '#5b5774', 1, fade, true, true); fx.path(poly(x, z, .85*core, 7, .3, top), '#d9c2ff', 2, fade, true); }
+   for (const [px, pz, r, a, h, gone] of solid) { fx.path(poly(px, pz, r, 5, a, h), '#8a86a8', 1, fade*(1-gone), true, true); fx.path(poly(px, pz, r, 5, a, h), '#d9c2ff', 1, .7*fade*(1-gone), true); }
   },
   hit(fx, h, t) { fx.ring(h.x, h.z, .2+t*5, '#fff', 1-t, .1, 0, TAU, 6*(1-t)+1); fx.ring(h.x, h.z, .1+t*3.4, '#a07aff', 1-t, .1, 0, TAU, 5*(1-t)+1); },
-  still(fx, s, b, foe) { const p = fx.point(foe.x, foe.z, 1.7), q = fx.point(foe.x+.6, foe.z, 1.7), r = Math.max(12, Math.abs(q.x-p.x)), c = fx.ctx; c.save(); c.globalAlpha = 1; c.fillStyle = '#000'; c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fill(); c.lineWidth = 3; c.strokeStyle = '#d9c2ff'; c.stroke(); c.beginPath(); c.ellipse(p.x, p.y, r*2.1, r*.4, -.3, 0, TAU); c.stroke(); c.restore(); fx.ring(b.x, b.z, 1.15, '#a07aff', .9, .12, 0, TAU, 3); },
+  still(fx, s, b, foe) { fx.ring(foe.x, foe.z, 1.7, '#d9c2ff', .95, .06, 0, TAU, 3); for (let j = 0; j < 9; j++) { const a = j*TAU/9, r = j%3 ? 1.35 : .9; fx.path(poly(foe.x+Math.cos(a)*r, foe.z+Math.sin(a)*r, .2, 5, a, 1+.5*(j%3)), '#8a86a8', 1, .95, true, true); fx.path(poly(foe.x+Math.cos(a)*r, foe.z+Math.sin(a)*r, .2, 5, a, 1+.5*(j%3)), '#d9c2ff', 2, .95, true); } fx.ring(b.x, b.z, 1.15, '#a07aff', .9, .12, 0, TAU, 3); },
  },
  thorns:{
   draw(fx, s, b, foe, fade) {

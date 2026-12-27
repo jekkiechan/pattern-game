@@ -138,7 +138,7 @@ export class BattleFX {
    this.drip(s, dt*26, x, y+.2, z, GOLD);
   }
   if (s.flame > .02 && s.special < .3) { const it = this.paint(WALL.FLAME, this.color[i], s.flame*(.55-.35*s.guard), x, 0, z, .84); it.dx = .95; it.rot = 9+i*2; walls.write(it); this.drip(s, dt*9, x, y+.3, z, this.color[i]); }
-  if (s.special > .02 && !this.signatures[i]?.active) this[s.kind+'State']?.(i, dt, s, f); // 'wave' has none: its wall is a timed item
+  if (s.special > .02 && !this.signatures[i]?.active) this[s.kind+'State']?.(i, dt, s, f); // 'wave' has none: its wall is a timed item; 'hole' always has its signature
   if (s.dash > 0) this.speedLines(f, s, clamp(s.dash/.2, 0, 1), s.lines);
   if (s.rail > 0) this.railArc(f, s);
   if (s.wave > 0) this.waveSpray(i, dt, s);
@@ -154,7 +154,7 @@ export class BattleFX {
   if (b.warning > 0) ring(FLOOR.WARN, ALERT, 1.8, .6);
   if (b.counterReady > 0) ring(FLOOR.STAR, GOLD, 1.5);
   if (b.guard > 0 || b.specialTime > 0 && b.specialType === 'guard' && !this.signatures[i]?.active) { const it = this.paint(SHELL.DOME, b.guard > 0 ? SHIELD : this.color[i], 1, x, y+.24, z, 1.12); it.t = 1; it.dw = -1; shells.write(it); }
-  if (b.specialTime > 0 && !this.signatures[i]?.active) { ring(FLOOR.MARK, this.color[i], 1.75); const sigil = {guard:FLOOR.HEX, mend:FLOOR.ROSETTE, counter:FLOOR.STAR, drain:FLOOR.VORTEX}[b.specialType]; if (sigil !== undefined) ring(sigil, b.specialType === 'mend' ? LEAF : this.color[i], 1.4, .8); }
+  if (b.specialTime > 0 && !this.signatures[i]?.active) { ring(FLOOR.MARK, this.color[i], 1.75); const sigil = {guard:FLOOR.HEX, mend:FLOOR.ROSETTE, counter:FLOOR.STAR, drain:FLOOR.VORTEX, hole:FLOOR.VORTEX}[b.specialType]; if (sigil !== undefined) ring(sigil, b.specialType === 'mend' ? LEAF : this.color[i], 1.4, .8); }
   if (this.match?.lock && !i) { const foe = this.fighters[1], it = this.paint(FLOOR.MARK, WHITE, .8, (x+foe.pos.x)/2, .04, (z+foe.pos.z)/2, 2.1); floor.write(it); }
  }
  // Glowing flecks that rise off a charged blade; `amount` is a running budget.

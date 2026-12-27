@@ -74,7 +74,7 @@ void main(){
 }`;
 
 const FRAG = `
-uniform sampler2D uNoise;uniform vec3 uHot,uDeep;uniform float uTime,uAlpha,uRise,uReveal,uGone,uBase,uPre,uCharge,uHeight,uRim,uShift;
+uniform sampler2D uNoise;uniform vec3 uHot,uDeep;uniform float uTime,uAlpha,uRise,uReveal,uGone,uBase,uPre,uCharge,uHeight,uRim,uShift,uVein;
 varying vec3 vPos,vNor,vView,vCol;varying float vGlow,vHigh;varying vec4 vSurf;
 // Tilt the normal along the surface u/v directions, so scales and fur catch light.
 vec3 relief(vec3 N,vec2 g){
@@ -125,7 +125,7 @@ void main(){
  c+=uHot*(fres*uRim+edge*.8+pow(1.-nv,6.)*.8);
  // Energy running through the body, strongest when it roars.
  float vein=smoothstep(.04,.0,abs(na.g-nb.r))*smoothstep(.35,.75,na.a);
- c+=uHot*vein*(.3+uCharge*1.1);
+ c+=uHot*vein*(.3+uCharge*1.1)*uVein;
  c+=uHot*(1.-smoothstep(0.,.55,(vPos.y-uBase)/uHeight*2.4))*.5;
  c+=uHot*smoothstep(.09,0.,e)*3.2+uHot*max(0.,1.-uRise)*1.1; // white-hot while forming
  // Mouths and gems fall off toward their rim; only eyes burn evenly.
@@ -183,9 +183,9 @@ void main(){
 const v = value => ({value});
 // Yellow glows far brighter than blue at equal strength; even the rims out.
 const balanced = ([r, g, b]) => { const k = Math.min(1.25, .6/(.21*r+.72*g+.07*b+.22)); return new T.Color(r*k, g*k, b*k); };
-export function spiritMaterials(pal, {height, base, rim=1.7, shift=0}) {
+export function spiritMaterials(pal, {height, base, rim=1.7, shift=0, vein=1}) {
  const u = {uNoise:v(holdNoise()), uHot:v(balanced(pal.rim)), uLight:v(balanced(pal.light)), uDeep:v(new T.Color(...pal.dark).multiplyScalar(.55)), uBones:v(Array.from({length:MAX_BONES}, () => new T.Matrix4())), uMouth:v(new T.Vector3())};
- for (const [k, x] of Object.entries({uTime:0, uRise:0, uLunge:0, uHeight:height, uWave:1, uAlpha:1, uReveal:1, uGone:0, uBase:base, uCharge:0, uRoar:0, uRim:rim, uShift:shift})) u[k] = v(x);
+ for (const [k, x] of Object.entries({uTime:0, uRise:0, uLunge:0, uHeight:height, uWave:1, uAlpha:1, uReveal:1, uGone:0, uBase:base, uCharge:0, uRoar:0, uRim:rim, uShift:shift, uVein:vein})) u[k] = v(x);
  // Premultiplied output: the rim adds light while the body still covers the arena.
  const premul = {transparent:true, premultipliedAlpha:true, blending:T.CustomBlending, blendSrc:T.OneFactor, blendDst:T.OneMinusSrcAlphaFactor, blendEquation:T.AddEquation, side:T.DoubleSide};
  const make = (pre, extra) => new T.ShaderMaterial({uniforms:{...u, uPre:v(pre)}, vertexShader:VERT, fragmentShader:FRAG, ...premul, ...extra});

@@ -26,10 +26,10 @@
 .bey-card.rich > .blade { top:25.5%; width:62%; height:26%; }
 .bc-burst { position:absolute; z-index:-1; inset:-9% -13%; background:radial-gradient(closest-side,var(--tc),transparent); opacity:.34; }
 .bc-gem { position:absolute; z-index:3; left:50%; bottom:-1.5%; width:max(11px,9.5cqw); aspect-ratio:1; transform:translateX(-50%) rotate(45deg); border-radius:18%; background:linear-gradient(135deg,#fff 8%,var(--tc) 42%,#0a1433 130%); box-shadow:0 0 0 max(1.5px,1.1cqw) #0a0d22,0 0 0 max(2.5px,1.9cqw) var(--tc); }
-.t-legendary { --lit:#ffe59a; --deep:#7a4300; } .t-mythical { --lit:#ffd0f3; --deep:#5c0a78; } .t-transcendent { --lit:#e4fdff; --deep:#0a3f9c; } .t-unknown { --lit:#e9dcff; --deep:#2c0b6e; } .t-god { --lit:#fff; --deep:#3a1f8a; }
+.t-legendary { --lit:#ffe59a; --deep:#7a4300; } .t-mythical { --lit:#ffd0f3; --deep:#5c0a78; } .t-transcendent { --lit:#e4fdff; --deep:#0a3f9c; } .t-unknown { --lit:#f4f1ff; --deep:#0b0914; } .t-god { --lit:#fff; --deep:#3a1f8a; }
 .bey-card.rich .tier-face { background:radial-gradient(ellipse 78% 46% at 52% 30%,var(--lit),var(--tc) 26%,var(--deep) 66%,#0a0d22); }
 .bey-card.t-mythical .tier-face { background:radial-gradient(ellipse 80% 48% at 52% 30%,#ff8fdc,#a81590 34%,#3d0656 70%,#0a0d22); }
-.bey-card.t-unknown .tier-face { background:radial-gradient(ellipse 80% 48% at 52% 30%,#8a4dff,#3d12a0 42%,#14052f 74%,#0a0d22); }
+.bey-card.t-unknown .tier-face { background:radial-gradient(ellipse 80% 48% at 54% 27%,#b9b0ea,#5d5491 34%,#181430 68%,#030207); }
 .bey-card.t-god .tier-face { background:radial-gradient(ellipse 84% 50% at 52% 30%,#a56bff,#4b1fb0 36%,#1a0b52 68%,#0a0d22); }
 .bey-card.rich .tier-face::before { opacity:1; background:repeating-conic-gradient(#ffffff3d 0 6deg,transparent 6deg 18deg); }
 .bey-card.rich .tier-face::after { background:linear-gradient(180deg,transparent 45%,#070a1cc7 58%,#070a1cf0 74%,var(--deep)); }
@@ -39,10 +39,10 @@
 /* Mythical and up: rainbow foil in the face, letters of light, a real glow, stars. */
 .shiny .bc-foil { position:absolute; z-index:0; inset:0 -60%; background:repeating-linear-gradient(112deg,transparent 0 7%,#ff8fe04d 9%,#ffe98a59 11%,#8ff5d04d 13%,#7fc4ff59 15%,transparent 18% 25%); mix-blend-mode:screen; }
 .t-transcendent .bc-foil { background:repeating-linear-gradient(64deg,transparent 0 5%,#ffffff40 5% 5.6%,#8ffcff2e 5.6% 10%,transparent 10% 14%),repeating-linear-gradient(118deg,transparent 0 7%,#ffffff38 7% 7.5%,#4aa8ff3d 7.5% 13%,transparent 13% 17%); }
-.t-unknown .bc-foil { background:repeating-linear-gradient(0deg,#0000 0 1.6cqw,#12032e6b 1.6cqw 2.4cqw),repeating-linear-gradient(112deg,transparent 0 6%,#3fe6ff66 6% 8%,transparent 8% 13%,#ff5fc866 13% 14.5%,transparent 14.5% 21%); }
+.t-unknown .bc-foil { background:repeating-radial-gradient(ellipse 100% 62% at 54% 25%,transparent 0 7%,#f4f1ff3d 7.6% 8.2%,transparent 9% 13%); }
 .t-god .bc-foil { background:repeating-linear-gradient(112deg,transparent 0 3%,#ff8fe07a 6%,#ffe98a85 8.5%,#8ff5d07a 11%,#7fc4ff85 13.5%,#b79bff7a 16%,transparent 19% 22%); opacity:.8; }
 .shiny .bc-burst { opacity:.62; } .t-transcendent > .bc-burst, .t-unknown > .bc-burst { opacity:.8; inset:-12% -18%; }
-.bey-card.t-unknown > .spirit { filter:drop-shadow(-1.6cqw 0 0 #3fe6ff99) drop-shadow(1.6cqw 0 0 #ff5fc899); }
+.bey-card.t-unknown > .spirit { filter:drop-shadow(0 0 .8cqw #0a0816) drop-shadow(0 0 2.4cqw #e9e4ffb3); }
 @supports ((-webkit-background-clip:text) or (background-clip:text)) {
  .rich .bc-words b { position:relative; }
  .rich .bc-words b::after { content:attr(data-text); content:attr(data-text) / ''; position:absolute; inset:0; -webkit-text-stroke:0; background:linear-gradient(180deg,#fff 30%,var(--tc) 88%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
@@ -64,8 +64,8 @@
 .bc-words small { font:600 max(12px,5.6cqw)/1 var(--font-display); text-transform:uppercase; letter-spacing:.05em; color:var(--tc); text-shadow:0 1px 3px #000,0 0 6px #000; }
 .bc-words i { display:flex; align-items:center; gap:.3em; font:600 max(12.5px,6cqw)/1 var(--font-display); color:#ffe08a; }
 .bc-move { display:flex; flex-wrap:wrap; justify-content:center; gap:1.2cqw; }
-.bc-move > span, .wild-row > span { display:inline-flex; align-items:center; gap:.3em; font:italic 800 max(14px,5.4cqw)/1 var(--font-display); color:#fff; }
-.bc-move small { font:600 max(11px,.72em)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-move > span { gap:.26em; padding:1.2cqw 1.7cqw 1.1cqw; border-radius:1.6cqw; background:#050a1ec9; box-shadow:inset 0 0 0 max(1px,.45cqw) #ffffff26; } .bc-move .role-mark, .wild-row .role-mark { width:.86em; height:.86em; color:var(--rc); }
+.bc-move > span { display:inline-flex; align-items:center; gap:.3em; font:italic 800 max(14px,5.4cqw)/1 var(--font-display); color:#fff; }
+.bc-move small { font:600 max(11px,.72em)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-move > span { gap:.26em; padding:1.2cqw 1.7cqw 1.1cqw; border-radius:1.6cqw; background:#050a1ec9; box-shadow:inset 0 0 0 max(1px,.45cqw) #ffffff26; } .bc-move .role-mark { width:.86em; height:.86em; color:var(--rc); }
 /* Three leaning plates: mark and number, a ten-step bar, the name. The blade's best is lit in its colour. */
 .bc-stats { position:absolute; z-index:2; left:5cqw; right:5cqw; bottom:11.5cqw; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.6cqw; }
 .bc-stats > span { position:relative; isolation:isolate; display:grid; grid-template-columns:.8fr 1fr; align-items:center; gap:1.3cqw; padding:1.8cqw 3cqw; }
@@ -148,7 +148,6 @@ body:not(.reduced-motion) .card-turn:not(.held) { transition:transform var(--spi
 .move-meter i s { position:absolute; inset:0 auto 0 0; width:var(--k); background:var(--rc); }
 .move-meter i.spin { background:linear-gradient(180deg,#b7e9ff,#4cc4ff 50%,#2487c9); } .move-meter i.spin s { inset:0 0 0 auto; background:var(--rc); box-shadow:0 0 0 max(1.5px,.6cqw) #050a1e; }
 .move-tags { display:flex; flex-wrap:wrap; gap:3cqw; } .move-tags span { display:inline-flex; align-items:center; gap:.4em; font:600 max(12.5px,4.6cqw)/1 var(--font-display); color:#ffe08a; }
-.wild-row { display:grid; grid-template-columns:24cqw 1fr 1fr; align-items:center; gap:2cqw; padding:1.6cqw 2.8cqw; border-radius:2cqw; background:#050a1ea8; box-shadow:inset 0 0 0 max(1px,.4cqw) #ffffff21; } .wild-row > b { font:600 max(13px,5cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; }
 .bc-tips { display:grid; gap:2.2cqw; margin-top:auto; } .bc-info .bc-tips b { display:flex; align-items:center; gap:.35em; margin-bottom:.7cqw; font:italic 800 max(14px,5.4cqw)/1 var(--font-display); text-transform:uppercase; color:#fff; } .bc-tips .ico { color:var(--gold); } .bc-tips .role-mark { width:.95em; height:.95em; vertical-align:-.1em; }
 .rich .bc-info { inset:12.5cqw 10.5cqw 19cqw; gap:2cqw; } .rich .bc-info p:not(.bc-kind) { font-size:max(13px,4.4cqw); }
 @container (max-width:300px) { .rich #role-tip, #role-tip { display:none; } }
