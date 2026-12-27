@@ -74,6 +74,24 @@ def body(browser):
  separate=page.evaluate("""()=>{const match=__bey.match,id=match.blades[0].id;match.blades[1].id=id;__bey.display.battle(match);const [player,rival]=__bey.display.fighters;const ok=player.model!==rival.model&&player.model.parent===player.root&&rival.model.parent===rival.root;__bey.display.select(id);return ok;}""")
  assert separate,'Identical blades must render independently for both fighters'
  page.evaluate("__bey.setup('duel')")
+ print('Nothing new mid-fight',flush=True)
+ # Building a shader or uploading a shape takes several frames, so all of it is done before the fight: entrance, both specials, guard, dash and a burst add nothing.
+ smooth=browser.new_page(viewport={'width':260,'height':420});observe(smooth);smooth.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({player:31,trained:true,league:%s}))"%json.dumps(ALL_WON))
+ # It counts what is built, so the drawing itself is left out: done in software, a hundred full-quality frames would hold up everything after them.
+ smooth.add_init_script("for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[n]=()=>{}")
+ for tier in (1,2):
+  load(smooth,f'beybattle.html?quality={tier}')
+  held=smooth.evaluate('''()=>{window.requestAnimationFrame=()=>0;__bey.stage({player:31,rival:19});const d=__bey.display,m=__bey.match,held={},count=()=>{const i=d.renderer.info;return [i.programs.length,i.memory.geometries,i.memory.textures];};
+   const draw=(name,n,dt=1/20)=>{for(let k=0;k<n;k++){if(m.state==='playing')for(let s=0;s<6;s++)m.step();for(const e of m.events.splice(0))d.event(e);d.render(dt,1,dt);}held[name]=count();};
+   draw('first',2);d.intro();draw('entrance',14,.5);d.launchPose();m.launch(0,1);m.launch(1,1);d.rip();draw('launch',12);
+   for(const i of [0,1]){for(const b of m.blades)b.spin=90;m.blades[i].energy=100;m.special(i);draw('special '+i,14,.1);}
+   m.guard(0);m.dash(1);draw('guard and dash',6);d.event({type:'lock',x:0,z:0});d.event({type:'lock-end',winner:0,x:0,z:0});draw('clash',3);d.event({type:'finish',winner:0,loser:1,kind:'burst'});draw('burst',4);return held;}''')
+  assert len({tuple(n) for n in held.values()})==1,(tier,'made ready before the fight',held)
+ # The view from above, for two players on one screen, may not need anything more either.
+ smooth.evaluate("()=>{__bey.stage({player:31,rival:19});__bey.display.players({even:true,above:true});__bey.display.battle(__bey.match);}");assert smooth.evaluate('''()=>{const d=__bey.display,m=__bey.match,count=()=>{const i=d.renderer.info;return [i.programs.length,i.memory.geometries,i.memory.textures].join();},seen=new Set();
+  const draw=(n,dt=1/20)=>{for(let k=0;k<n;k++){if(m.state==='playing')for(let s=0;s<6;s++)m.step();for(const e of m.events.splice(0))d.event(e);d.render(dt,1,dt);}seen.add(count());};
+  draw(2);m.launch(0,1);d.rip();draw(12);for(const i of [0,1]){m.lock=null;for(const b of m.blades)b.spin=90;m.blades[i].energy=100;m.special(i);draw(14,.1);}return seen.size}''')==1,'made ready before a shared fight'
+ smooth.close()
  print('Entrance scene',flush=True)
  # Phases run on a clock that a slow screenshot can outlast, so hold each one until it has been checked.
  page.evaluate('()=>{const e=__bey.entrance;window.__onPhase=e.onPhase;e.onPhase=p=>{window.__onPhase(p);e.left=Infinity}}')
@@ -180,5 +198,5 @@ def body(browser):
  climber={'suite':'tests/climber_check.py','stages':10}
  for path in ['index.html','how-to-play.html','beyblade-climber.html']:
   load(mobile,path);assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth');mobile.screenshot(path=str(OUT/(path+'.png')))
- return ['first battle offer','help and practice return to the same battle','entrance scene/skip/short rounds/off switch','spin clash by button, keys and arena taps','flick dash','over finish','optional blade details','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','blades won in the league','Climber responsive navigation'],{'renderer':render,'climber':climber}
+ return ['nothing built or uploaded mid-fight','first battle offer','help and practice return to the same battle','entrance scene/skip/short rounds/off switch','spin clash by button, keys and arena taps','flick dash','over finish','optional blade details','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','blades won in the league','Climber responsive navigation'],{'renderer':render,'climber':climber}
 run('tests/browser_check.py',body)

@@ -32,6 +32,7 @@ Classic scripts, loaded in this order by `boot.js` once the trainer account is r
 
 - Keep fixed 60 Hz simulation with interpolated rendering, offscreen culling, capped
   pixels and capped particles. A slow device loses pixels, never speed.
+- Never make a whole picture mid-climb: Storm Run paints the next world's sky a stroke a frame (`paintAhead`).
 - Ten authored stages in five worlds; four Beys (THE PATTERN first); three medals a stage.
   A portal unlocks the next stage and every stage can be finished without a burst.
 - Storm Run is endless and made as you climb. Every platform must be reachable from the

@@ -5,6 +5,8 @@ import {ARENAS, SPECIAL_NOW} from './roster.js';
 import {icon} from '../shared/icons.js';
 export const SEATS = ['Blue', 'Orange'];
 const KEYS = [{dash:'KeyQ', guard:'KeyE', special:'Space', left:'KeyA', right:'KeyD', up:'KeyW', down:'KeyS'}, {dash:'Comma', guard:'Period', special:'Slash', left:'ArrowLeft', right:'ArrowRight', up:'ArrowUp', down:'ArrowDown'}];
+// The same words written again would still make the page lay itself out again.
+const write = (el, words) => { if (el.textContent !== words) el.textContent = words; };
 const CAPS = {Comma:',', Period:'.', Slash:'/', Space:'Space', KeyQ:'Q', KeyE:'E'};
 const ACTS = [['guard', 'Guard'], ['dash', 'Dash'], ['special', 'Special']];
 const wave = clock => (Math.sin(clock*2.7)+1)/2;
@@ -80,7 +82,7 @@ export class FriendTable {
  }
 
  // --- the two seats
- say(i, words, seconds=1.4) { const s = this.seats[i]; s.until = performance.now()+seconds*1000; if (s.line.textContent !== words) s.line.textContent = words; }
+ say(i, words, seconds=1.4) { const s = this.seats[i]; s.until = performance.now()+seconds*1000; write(s.line, words); }
  event(e) {
   const mine = {block:'Nice guard!', perfect:'Perfect! Counter now!', counter:'Counter strike!', rail:'Rail rush!'}[e.type]; if (mine) this.say(e.i, mine);
   if (e.type === 'finalspin') SEATS.forEach((_, i) => this.say(i, 'Final spin!'));
@@ -93,13 +95,13 @@ export class FriendTable {
    const b = m.blades[i], foe = m.blades[1-i], ago = performance.now() > s.until, rushed = foe.rush > 0 && Math.hypot(b.x-foe.x, b.z-foe.z) < 3.8;
    s.bar.style.transform = s.ghost.style.transform = `scaleX(${b.spin/100})`; s.el.classList.toggle('danger', b.spin < 25 && m.state === 'playing');
    if (s.score !== this.score[i]) { s.score = this.score[i]; s.dots.innerHTML = [0, 1].map(n => `<i class="${n < s.score ? 'won' : ''}"></i>`).join(''); }
-   if (m.state === 'ready') { if (this.pulls[i] === null) { s.marker.style.left = wave(clock)*98+'%'; s.el.classList.remove('pulled'); } if (ago) s.line.textContent = 'Stop it in the blue!'; return; }
+   if (m.state === 'ready') { if (this.pulls[i] === null) { s.marker.style.left = wave(clock)*98+'%'; s.el.classList.remove('pulled'); } if (ago) write(s.line, 'Stop it in the blue!'); return; }
    const special = b.energy >= 100, on = m.state === 'playing' && ready;
    for (const [act, off, k, words] of [['dash', b.dashCD > 0, 1-b.dashCD/COOLDOWN.dash, b.dashCD > 0 ? b.dashCD.toFixed(1)+' s' : b.counterReady > 0 ? 'Counter!' : 'Attack'], ['guard', b.guardCD > 0, 1-b.guardCD/COOLDOWN.guard, b.guardCD > 0 ? b.guardCD.toFixed(1)+' s' : 'Block'], ['special', !special, b.energy/100, special ? SPECIAL_NOW[b.cfg.special].ready : Math.floor(b.energy)+'%']]) {
-    const el = s.buttons[act]; el.disabled = !on || off; el.style.setProperty('--k', k.toFixed(3)); el.querySelector('small').textContent = words;
+    const el = s.buttons[act]; el.disabled = !on || off; el.style.setProperty('--k', k.toFixed(3)); write(el.querySelector('small'), words);
    }
    s.buttons.special.classList.toggle('ready', special); s.buttons.dash.classList.toggle('counter-ready', b.counterReady > 0 && on); s.buttons.guard.classList.toggle('incoming', rushed && b.guardCD <= 0 && on);
-   if (ago) s.line.textContent = m.lock ? '' : rushed && b.guard <= 0 ? 'Guard!' : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '';
+   if (ago) write(s.line, m.lock ? '' : rushed && b.guard <= 0 ? 'Guard!' : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
   });
  }
 }

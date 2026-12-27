@@ -58,6 +58,8 @@ def play(browser):
  assert storm['state']=='over' and storm['best']==storm['metres']>50,storm
  page.wait_for_selector('#result-dialog[open]');assert page.locator('#result-title').inner_text().upper()==f"{storm['metres']} M" and page.locator('.new-best').count()==0   # nothing to beat the first time
  page.screenshot(path=str(OUT/'storm-result.png'));page.click('#next-button');assert page.evaluate("state==='playing'&&mode==='storm'&&!run.gems")
+ # The next world's sky is painted a stroke a frame, long before the climb gets there: all at once it froze the picture.
+ assert page.evaluate("()=>{lastTick=0;for(let i=1;i<=24;i++)loop(1000+i*1000/60);return made.has(skyKey(1,...skySize()))}")
  page.evaluate('()=>{'+step+'for(let i=0;i<300;i++){autopilot();step();}sink();}');assert page.evaluate("state==='over'") and page.evaluate('progress.best')==storm['best'];page.wait_for_selector('#result-dialog[open]');page.click('#result-map');assert page.locator('#storm-view').is_visible()
  page.evaluate("()=>{progress.medals.fill(1);progress.gems=700;saveProgress();}");page.reload();ready(page)
  assert page.locator('[data-stage]:not([disabled])').count()==10 and page.locator('#rank-name').text_content()=='God' and page.locator('#storm-best').text_content()==f"{storm['best']} m"

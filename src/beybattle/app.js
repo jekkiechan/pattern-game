@@ -64,8 +64,8 @@ function friendRound(){
 }
 function friendLaunch(pulls){if(pulls)match.launch(...pulls);ripped();}
 function friendStatus(){
- const words=screen==='battle'?friends.holdup:'';$('friend-wait').hidden=!words;if($('friend-wait').textContent!==words)$('friend-wait').textContent=words;
- if(screen==='result'&&!friends.shared&&friends.duel){const d=friends.duel,name=friends.names[1];$('result-next').disabled=d.iAmReady;nextStep(d.iAmReady?`Waiting for ${name}…`:friendNext(),d.iAmReady?'clock':'next');$('result-tip').textContent=d.waiting==='lost'?'Connecting again…':d.friendIsReady?`${name} is ready!`:'';$('result-tip').parentElement.hidden=!$('result-tip').textContent;}
+ const words=screen==='battle'?friends.holdup:'';$('friend-wait').hidden=!words;say($('friend-wait'),words);
+ if(screen==='result'&&!friends.shared&&friends.duel){const d=friends.duel,name=friends.names[1];$('result-next').disabled=d.iAmReady;nextStep(d.iAmReady?`Waiting for ${name}…`:friendNext(),d.iAmReady?'clock':'next');say($('result-tip'),d.waiting==='lost'?'Connecting again…':d.friendIsReady?`${name} is ready!`:'');$('result-tip').parentElement.hidden=!$('result-tip').textContent;}
 }
 const friendNext=()=>session.duelComplete?'Rematch':'Next round';
 function friendResult(){
@@ -370,33 +370,36 @@ function offerLessons(){
 function startFirst(){trained();const go=firstBattle;closeDialogs();go?.();}
 // The scoreboard word while a special has yet to pay off; shields count down. The wild card stays secret.
 function specialStatus(b,i){if(specialEffects.active[i]?.secret)return 'WILD CARD';const now=SPECIAL_NOW[b.specialType];if(!now.status||b.specialType==='rush'&&b.specialHit)return '';return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.status;}
+// Writing the same words again still makes the page lay itself out again, twelve times a second.
+function say(el,words){words=String(words);if(el.textContent!==words)el.textContent=words;}
 function updateHUD(){
  if(!match)return;const [a,b]=match.blades;
- if($('player-name').textContent!==a.cfg.name)$('player-name').textContent=a.cfg.name;if($('opponent-name').textContent!==b.cfg.name)$('opponent-name').textContent=b.cfg.name;
+ say($('player-name'),a.cfg.name);say($('opponent-name'),b.cfg.name);
  [['player',a],['opponent',b]].forEach(([pre,x])=>{const img=$(pre+'-portrait');if(+img.dataset.id!==x.id){img.dataset.id=x.id;img.src=bladeArt(x.id);img.parentElement.className='fighter-portrait '+tierClass(x.cfg.tier);$(pre+'-tier').className='fighter-tier '+tierClass(x.cfg.tier);$(pre+'-tier').innerHTML=tierMark(x.cfg.tier)+`<span class="sr-only">${tierName(x.cfg.tier)}</span>`;}});
- [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');$(pre+'-spin-number').textContent=Math.ceil(blade.spin);$(pre+'-status').textContent=blade.guard>0?'GUARDING':blade.specialTime>0&&specialStatus(blade,i)||(blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING');});
- $('player-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[0]?'won':''}"></i>`).join('');$('opponent-score').innerHTML=Array.from({length:2},(_,i)=>`<i class="${i<session.score[1]?'won':''}"></i>`).join('');
- $('round-time').textContent=`0:${String(Math.floor(match.time)).padStart(2,'0')}`;
+ [a,b].forEach((blade,i)=>{const pre=i?'opponent':'player';$(pre+'-spin').style.transform=$(pre+'-spin-ghost').style.transform=`scaleX(${blade.spin/100})`;$(pre+'-card').classList.toggle('danger',blade.spin<25&&match.state==='playing');say($(pre+'-spin-number'),Math.ceil(blade.spin));say($(pre+'-status'),blade.guard>0?'GUARDING':blade.specialTime>0&&specialStatus(blade,i)||(blade.spin<25?'LOW SPIN':match.state==='ready'?'READY':'SPINNING'));});
+ ['player','opponent'].forEach((pre,who)=>{const el=$(pre+'-score'),won=session.score[who];if(el.dataset.won!==String(won)){el.dataset.won=won;el.innerHTML=[0,1].map(i=>`<i class="${i<won?'won':''}"></i>`).join('');}});
+ say($('round-time'),`0:${String(Math.floor(match.time)).padStart(2,'0')}`);
  const ready=match.state==='playing'&&!paused;
  for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Now!':'Attack'],['guard',a.guardCD,COOLDOWN.guard,'Block']]){
-  $(name+'-button').disabled=!ready||cd>0;$(name+'-status').textContent=cd>0?cd.toFixed(1)+' s':label;$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
+  $(name+'-button').disabled=!ready||cd>0;say($(name+'-status'),cd>0?cd.toFixed(1)+' s':label);$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
  }
- $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);$('special-status').textContent=a.energy>=100?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%';$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
+ $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);say($('special-status'),a.energy>=100?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%');$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
  const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4;
  if(match.lock){$('clash-fill').style.transform=`scaleX(${.5+match.lockLead()*.5})`;}
  if(shared())friends.table.update(launchClock,!paused);
- const warned=incoming&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');$('rival-warning').textContent=urgent?'RUSH! · GUARD NOW':b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:'RIVAL WINDING UP…';$('rival-warning').classList.toggle('urgent',urgent);
+ const warned=incoming&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),urgent?'RUSH! · GUARD NOW':b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',urgent);
  $('guard-button').classList.toggle('incoming',urgent&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);
- $('dash-button').querySelector('b').textContent=a.counterReady>0?'COUNTER':'DASH';
+ say($('dash-button').querySelector('b'),a.counterReady>0?'COUNTER':'DASH');
  const danger=x=>x.spin<GATE_SPIN&&match.time<32&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
- $('battle-hint').textContent=match.lock?'Spin clash! Tap as fast as you can.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.';
+ say($('battle-hint'),match.lock?'Spin clash! Tap as fast as you can.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.');
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
   setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);
  }
 }
 // The one big button after a battle: what it does, with its picture.
-function nextStep(words,art){$('result-next').innerHTML=art==='next'?`<b>${words}</b>${icon(art)}`:`${icon(art)}<b>${words}</b>`;}
+// Asked every frame while a friend decides. New contents under a finger would swallow the tap in Safari.
+function nextStep(words,art){const b=$('result-next'),html=art==='next'?`<b>${words}</b>${icon(art)}`:`${icon(art)}<b>${words}</b>`;if(b.dataset.html!==html){b.dataset.html=html;b.innerHTML=html;}}
 function setLine(id,art,words){if($(id).dataset.words===words)return;$(id).dataset.words=words;$(id).innerHTML=art;$(id).append(words);}
 // Both blades and the score between them, for the pause and result slabs.
 function faceOff(label=''){return `<span class="duo-frame">${framed(match.blades[0].id)}</span><div class="duo-words">${label?`<small>${label}</small>`:''}<div class="duo-score" role="img" aria-label="${mode==='friend'?`${friends.names[0]} ${session.score[0]}, ${friends.names[1]}`:`You ${session.score[0]}, rival`} ${session.score[1]}"><b>${session.score[0]}</b><i></i><b>${session.score[1]}</b></div></div><span class="duo-frame">${framed(match.blades[1].id)}</span>`;}

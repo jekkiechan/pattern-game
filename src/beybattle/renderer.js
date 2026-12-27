@@ -1,5 +1,6 @@
 // WebGL display: blade showroom for the menus, and the live 3D battle.
 import * as T from 'three';
+import './shading.js';
 import {makeBlade, bladeParts, disposeBlade, setSpinBlur, makeLauncher, disposeLauncher, studioEnvironment, emblem, releaseModelTexture} from './models.js';
 import {createStadium} from './stadium.js';
 import {createBeast} from './beasts.js';
@@ -7,6 +8,7 @@ import {createPodium} from './podium.js';
 import {BattleFX} from './vfx.js';
 import {FieldView} from './field-view.js';
 import {Post} from './post.js';
+import {Governor, PROBE} from './governor.js';
 import {Director, INTRO} from './camera.js';
 import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
 import {ROSTER, ARENAS} from './roster.js';
@@ -18,6 +20,7 @@ const BLADE_SCALE = .68;
 const DROP_TIME = .42, DROP_HEIGHT = 1.62;   // launcher to dish
 const BEAST_TIME = 1.9;
 const CACHE = 8;
+const PIXELS = 3.2e6;   // an iPad's full screen is 3.9 to 5.6 million, more than its graphics can fill 60 times a second
 
 // Rough capability guess; the frame governor corrects it while playing.
 // Without a graphics chip every pixel costs CPU time: fewer pixels, no multisampling.
@@ -35,10 +38,13 @@ export class Display {
  constructor(canvas, {low=false, motion=true}={}) {
   this.canvas = canvas; this.is3D = true; this.mode = 'studio';
   const {tier, locked, software} = capability();
-  const r = this.renderer = new T.WebGLRenderer({canvas, antialias:!software, alpha:true, powerPreference:'high-performance'});
+  this.governor = new Governor(tier); this.fixed = locked || software; const start = this.fixed ? tier : this.governor.now.tier;
+  // The canvas smooths its own edges only when drawn to directly. The glow pipeline has its own buffer, and a second set would sit in memory unused.
+  this.smooth = !software && (low || !start);
+  const r = this.renderer = new T.WebGLRenderer({canvas, antialias:this.smooth, alpha:true, powerPreference:'high-performance'});
   r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.info.autoReset = false;
-  this.best = tier; this.lockedTier = locked; this.low = low; this.tier = low ? 0 : tier; this.sharpness = 1; this.budget = software ? 4.2e5 : Infinity; this.lean = false; this.slowTime = 0;
-  this.post = new Post(r, this.tier);
+  this.software = software; this.low = low; this.tier = low ? 0 : start; this.skip = 0;
+  this.post = new Post(r, this.tier, (devicePixelRatio || 1) >= 1.9 && Math.min(screen.width, screen.height) >= 600 ? 2 : 4);
   this.camera = new T.PerspectiveCamera(38, 1, .1, 400);
   this.director = new Director(this.camera);
   this.models = new Map(); this.beasts = new Map();
@@ -58,7 +64,7 @@ export class Display {
  get timeScale() { return this.mode === 'battle' ? this.director.timeScale : 1; }
 
  // --- quality -----------------------------------------------------------
- quality(low) { this.low = low; this.setTier(low ? 0 : this.best); }
+ quality(low) { this.low = low; this.setTier(low ? 0 : this.governor.now.tier); }
  setTier(tier) {
   if (tier === this.tier) return this.resize();
   this.tier = tier; this.post.setTier(tier); this.fx?.setTier(tier);
@@ -68,20 +74,21 @@ export class Display {
   this.resize();
  }
  pixelRatio() {
-  const ratio = Math.max(.6, Math.min(devicePixelRatio || 1, [1, 1.5, 2][this.tier])*this.sharpness);
-  return Math.max(.4, Math.min(ratio, Math.sqrt(this.budget/(this.width*this.height))));
+  const area = this.width*this.height, sharpest = Math.min(devicePixelRatio || 1, [this.smooth || this.software ? 1 : 1.2, 1.5, 2][this.tier]);
+  if (this.software) return Math.max(.4, Math.min(sharpest, Math.sqrt(4.2e5/area)));
+  return Math.max(.6, Math.min(sharpest, Math.max(1, Math.sqrt(PIXELS/area)))*(this.fixed || this.low ? 1 : this.governor.now.sharpness));
  }
  // Step down one notch when frames stay slow: resolution, scenery, then effects.
  govern(raw) {
-  if (this.lockedTier || this.low || !['battle', 'field'].includes(this.mode) || raw > .25) return false;
-  this.slowTime = clamp(this.slowTime+(raw > .026 ? raw : -raw*.7), 0, 2);
-  if (this.slowTime < 1.5) return false;
-  this.slowTime = 0;
-  if (this.sharpness > .7) { this.sharpness -= .18; this.resize(); }
-  else if (!this.lean) { this.lean = true; this.stadium?.setLowProfile(true); }
-  else if (this.tier > 0) { this.best = this.tier-1; this.sharpness = 1; this.setTier(this.best); }
-  return true;
+  if (this.fixed || this.low || !['battle', 'field'].includes(this.mode)) return false;
+  const verdict = this.governor.frame(raw); if (verdict === 'probe') this.skip = PROBE;
+  if (verdict !== 'step') return false;
+  this.tune(); return true;
  }
+ get lean() { return !this.fixed && this.governor.now.lean; }
+ tune() { this.stadium?.setLowProfile(this.lean); this.quality(this.low); }
+ // A new fight or map is the moment to try for a sharper picture.
+ retune() { if (!this.fixed && !this.low && this.governor.begin()) this.tune(); }
  // Two people see each other's specials for the same time; the AI rival's are shorter than yours.
  holdOf(i, spec) { return i && !this.even ? spec.rival : spec.hold; }
  // even: two people are playing. above: they sit at the two ends of this one screen.
@@ -92,15 +99,15 @@ export class Display {
   const rect = this.canvas.parentElement?.getBoundingClientRect(); if (!rect || rect.width < 1 || rect.height < 1) return;
   this.width = rect.width; this.height = rect.height;
   const ratio = this.pixelRatio();
-  this.renderer.setPixelRatio(ratio); this.renderer.setSize(rect.width, rect.height, false); this.post.resize(rect.width*ratio, rect.height*ratio);
+  this.renderer.setPixelRatio(ratio); this.renderer.setSize(rect.width, rect.height, false); this.post.resize(rect.width*ratio, rect.height*ratio, this.mode !== 'studio');
   this.camera.aspect = rect.width/rect.height; this.camera.clearViewOffset(); this.camera.updateProjectionMatrix();
-  this.director.resize(rect.width, rect.height); this.stale = true;
+  this.director.resize(rect.width, rect.height); this.stale = this.empty = true;
  }
 
  // --- the Wind Road ------------------------------------------------------
  openField(sim, starter, ribbon) {
-  this.closeField(); const blade = this.model(starter).clone(true); blade.visible = true; blade.position.set(0, 0, 0); blade.rotation.set(0, 0, 0);
-  this.mode = 'field'; this.field = new FieldView(sim, {renderer:this.renderer, tier:this.tier, motion:this.motion, blade, ribbon}); this.resize(); return this.field;
+  this.closeField(); this.retune(); const blade = this.model(starter).clone(true); blade.visible = true; blade.position.set(0, 0, 0); blade.rotation.set(0, 0, 0);
+  this.mode = 'field'; this.field = new FieldView(sim, {renderer:this.renderer, tier:this.tier, motion:this.motion, blade, ribbon}); this.resize(); this.rehearse(this.field.scene, this.field.camera); return this.field;
  }
  closeField() { this.field?.dispose(); this.field = null; if (this.mode === 'field') this.mode = 'rest'; }
  renderField(dt, k) {
@@ -122,12 +129,13 @@ export class Display {
   env.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
  }
  bakeWorld() {
+  this.stadium.paint(this.renderer);
   const pm = new T.PMREMGenerator(this.renderer); this.worldEnv?.dispose();
   this.worldEnv = pm.fromScene(this.stadium.environment, .03); pm.dispose(); this.world.environment = this.worldEnv.texture;
  }
  // The browser took the graphics away and gave them back. Three.js uploads everything it
  // holds again; the baked reflections existed only on the graphics chip.
- restore() { this.bakeStudio(); if (this.stadium) this.bakeWorld(); this.resize(); if (this.fighters) this.post.prepare(this.world, this.camera); }
+ restore() { this.bakeStudio(); if (this.stadium) this.bakeWorld(); this.resize(); if (this.fighters) this.warm(); }
  model(id) {
   if (!this.models.has(id)) this.models.set(id, makeBlade(ROSTER[id], {tier:Math.max(1, this.tier)}));
   return this.models.get(id);
@@ -188,7 +196,7 @@ export class Display {
 
  // --- battle ------------------------------------------------------------
  battle(match) {
-  this.closeField(); this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
+  this.closeField(); this.retune(); this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
   this.loadStadium(match.arena);
   this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
   this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n), land:e => this.bang(e)});
@@ -196,10 +204,24 @@ export class Display {
   this.landed = match.state !== 'ready'; this.ripTime = -1; this.finish = null; this.summon = null; this.excitement = .35;
   // Quality may have changed since a cached spirit was built.
   for (const [id, b] of this.beasts) if (b.tier !== this.tier) { b.dispose(); this.beasts.delete(id); }
-  const spirits = match.blades.map(b => this.beast(b.id).group);
   this.place(1, 0); this.director.reset(); this.resize(); this.trimModels();
   this.renderer.shadowMap.enabled = this.tier > 0;
-  spirits.forEach(g => this.world.add(g)); this.post.prepare(this.world, this.camera); spirits.forEach(g => g.removeFromParent());
+  this.warm();
+ }
+ // Both spirits included, everything the fight can show is made ready before it starts.
+ warm() {
+  const spirits = this.match.blades.map(b => this.beast(b.id).group).filter(g => !g.parent);
+  spirits.forEach(g => this.world.add(g)); this.rehearse(this.world, this.camera); spirits.forEach(g => g.removeFromParent());
+ }
+ // Hidden things and effects not yet in use are shown for one tiny drawing, then put back.
+ rehearse(scene, camera) {
+  const was = [];
+  scene.traverse(o => {
+   if (o.isLight) return; const g = o.geometry?.isInstancedBufferGeometry && o.geometry; was.push([o, o.visible, o.frustumCulled, g, g && g.instanceCount]);
+   o.visible = true; o.frustumCulled = false; if (g) g.instanceCount = Math.max(1, g.instanceCount);
+  });
+  this.post.prepare(scene, camera, !this.software);
+  for (const [o, visible, culled, g, count] of was.reverse()) { o.visible = visible; o.frustumCulled = culled; if (g) g.instanceCount = count; }
  }
  loadStadium(id) {
   if (this.stadium && this.arenaId === id && this.stadiumTier === this.tier) return;
@@ -386,6 +408,8 @@ export class Display {
   s.beast.update(raw, t, this.motion, s.spec?.face ? 0 : 1);
  }
  draw(scene, camera=this.camera) {
+  if (this.skip > 0 && this.skip-- && !this.empty) return;   // the last picture stays up for a blink
+  this.empty = false;
   this.renderer.shadowMap.enabled = this.tier > 0;
   this.renderer.info.reset(); this.post.render(scene, camera);
  }
