@@ -4,7 +4,6 @@
 import * as T from 'three';
 import {SURFACE_GLSL, LIP_R, surfaceY, surfaceSlope} from './surface.js';
 import {effectMaterial, effectMesh} from './vfx-layers.js';
-import {strikeAt} from './signatures.js';
 
 export const TAU = Math.PI*2;
 export const {clamp, lerp, damp} = T.MathUtils;
@@ -165,19 +164,19 @@ export class Signature {
   this.fx = fx; this.i = i; this.spec = spec; this.tier = fx.tier; this.group = new T.Group(); this.group.visible = false; this.parts = [];
   this.u = {noiseMap:uniforms.noiseMap, uTime:v(0), uAge:v(0), uFade:v(0), uAt:v(new T.Vector3()), uFoe:v(new T.Vector3()), uOther:v(new T.Vector3()), uHit:v(new T.Vector4(0, 0, 9, 0))};
   ['uA', 'uB', 'uC'].forEach((k, j) => { this.u[k] = v(new T.Vector3(...colors[j])); });
-  this.strike = 0; this.active = false; this.on = false; this.clock = this.time = this.off = this.power = 0; this.origin = {x:0, z:0}; this.release = .55;
+  this.active = false; this.on = false; this.clock = this.time = this.off = this.power = 0; this.origin = {x:0, z:0}; this.release = .55;
  }
  floor(glsl, options) { const mesh = floorPass(glsl, this.u, this.tier, options); this.group.add(mesh); this.parts.push({mesh, dispose:() => { mesh.geometry.dispose(); mesh.material.dispose(); }}); return mesh; }
  card(glsl, options) { const mesh = card(glsl, this.u, options); this.group.add(mesh); this.parts.push({mesh, dispose:() => { mesh.geometry.dispose(); mesh.material.dispose(); }}); return mesh; }
  solid(geometry, material, order=0) { const mesh = effectMesh(geometry, material, order); mesh.visible = true; this.group.add(mesh); this.parts.push({mesh, dispose:() => { geometry.dispose(); material.dispose(); }}); return mesh; }
  pieces(geometry, finish, options) { const p = new Pieces(geometry, finish, this.u, options); this.group.add(p.mesh); this.parts.push(p); return p; }
  start(kind) {
-  const f = this.fx.fighters[this.i]; this.kind = kind; this.strike = strikeAt(this.spec, kind); this.active = this.on = true; this.clock = this.time = this.off = 0; this.power = 0; this.hitAge = 9; this.struck = null;
+  const f = this.fx.fighters[this.i]; this.kind = kind; this.active = this.on = true; this.clock = this.time = this.off = 0; this.power = 0; this.hitAge = 9;
   this.rate = this.i && !this.fx.even ? this.spec.hold/this.spec.rival : 1; this.origin.x = f.pos.x; this.origin.z = f.pos.z; this.u.uHit.value.set(0, 0, 9, 0); this.begin?.();
  }
- stop() { this.active = this.on = false; this.struck = null; this.group.visible = false; this.power = 0; }
+ stop() { this.active = this.on = false; this.group.visible = false; this.power = 0; }
  // The real special is still running for this blade.
- running(b) { return b.specialTime > 0 && b.specialType === this.kind && !(this.kind === 'rush' && b.specialHit); }
+ running(b) { return b.specialTime > 0 && b.specialType === this.kind; }
  update(raw, live) {
   if (!this.active) return;
   const {fighters, motion} = this.fx, me = fighters[this.i], foe = fighters[1-this.i], still = !motion, on = live && this.running(me.blade);
@@ -188,7 +187,6 @@ export class Signature {
    this.clock += raw*this.rate; this.time += raw; this.hitAge += raw;
    if (!this.on) { this.off += raw; if (this.off >= this.release) return this.stop(); }
    this.power = this.on ? Math.min(1, this.clock/.25) : 1;
-   if (this.struck && this.clock >= this.strike) this.flushHit();
   }
   const u = this.u, other = this.fx.signatures[1-this.i]; this.group.visible = true;
   this.gone = this.on ? 0 : clamp(this.off/this.release, 0, 1);
@@ -198,9 +196,7 @@ export class Signature {
   this.frame(raw, me, foe);
   for (const p of this.parts) p.flush?.();
  }
- // A hit reported by the match. It is shown at `strike`, or at once if that has passed.
- hit(e) { if (this.clock < this.strike && this.fx.motion) this.struck = e; else this.impact(e); }
- flushHit() { if (this.struck) { const e = this.struck; this.struck = null; this.impact(e); this.fx.land(e); } }
+ // A hit reported by the match, and `note(e)` for the move's own events (a star lost, a chain snapped).
  impact(e) { this.fx.genericImpact(e); }
  dispose() { this.group.removeFromParent(); for (const p of this.parts) p.dispose(); }
 }

@@ -31,7 +31,7 @@ const headline=c=>moveFacts(c).filter(f=>f.n!==undefined).map(f=>`<span style="-
 // One effect as a picture. Spin is drawn as the bar from a battle, 100 long, with the piece the move takes or gives;
 // a shield fills up to the share of a hit it stops.
 function meter(f,time){
- const n=Math.abs(f.n),spin=!f.unit,said=f.kind==='hit'?`Takes ${Math.round(n)} spin from your rival`:f.kind==='heal'?`Gives you ${Math.round(n)} spin`:f.kind==='block'?`Blocks ${Math.round(n)} percent of a hit`:`Sends ${Math.round(n)} percent of a hit back`;
+ const n=Math.abs(f.n)*(f.times??1),spin=!f.unit,much=`${f.word==='Up to'||f.times?'up to ':''}${Math.round(n)} spin`,said=f.kind==='hit'?`Takes ${much} from your rival`:f.kind==='heal'?`Gives you ${much}`:f.kind==='block'?`Blocks ${Math.round(n)} percent of a hit`:`Sends ${Math.round(n)} percent of a hit back`;
  return `<div class="move-meter ${f.kind}" role="img" aria-label="${said}" style="--rc:${ROLES[f.stat].color};--k:${n.toFixed(1)}%"><span class="mm-mark">${roleMark(f.stat)}</span><span class="mm-label">${f.label}${time&&f.kind==='block'?` <em>for ${time}s</em>`:''}</span><i class="${spin?'spin':''}"><s></s></i><b>${factNumber(f)}</b></div>`;
 }
 // The front says how strong; the back says what the move does and when to use it.
@@ -41,7 +41,7 @@ function back(id){
   <p class="bc-kind"><span>${c.name}</span><span>${isStrongest(id)?'#1 of all 33':'No. '+(id+1)}</span></p>
   <h3 data-long="${c.specialName.length>15}">${icon('special')}<span>${c.specialName}</span></h3><p id="special-desc">${moveLine(c)}</p>
   <div class="move-meters">${facts.filter(f=>f.n!==undefined).map(f=>meter(f,time)).join('')}</div>
-  ${tags.length?`<p class="move-tags">${tags.map(f=>`<span>${icon(f.kind==='pull'?'special':'dash')}${f.label}</span>`).join('')}</p>`:''}
+  ${tags.length?`<p class="move-tags">${tags.map(f=>`<span>${icon(f.kind==='push'?'dash':'special')}${f.label}</span>`).join('')}</p>`:''}
   <div class="bc-tips"><p><b>${icon('bulb')}Best time</b>${moveTip(c)}</p><p id="role-tip"><b><span style="color:${role.color}">${roleMark(c.role)}</span>${role.label} blade</b>${role.tip}</p></div>
  </div>${rich?'<span class="bc-gem"></span>':''}</div>`;
 }

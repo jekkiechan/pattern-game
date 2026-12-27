@@ -255,7 +255,7 @@ export const ROSTER = [
     "motif": "cerberus",
     "wings": 4,
     "description": "Golden armor circles a three-headed guardian crest.",
-    "special": "wave",
+    "special": "jaws",
     "specialName": "Dark Pull",
     "spin": 1
   },
@@ -268,7 +268,7 @@ export const ROSTER = [
     "motif": "nemesis",
     "wings": 4,
     "description": "Dark gunmetal armor with violet energy channels.",
-    "special": "wave",
+    "special": "void",
     "specialName": "Zero-G Void",
     "spin": 1
   },
@@ -281,7 +281,7 @@ export const ROSTER = [
     "motif": "orion",
     "wings": 5,
     "description": "A silver constellation held inside frosted blue armor.",
-    "special": "mend",
+    "special": "orbit",
     "specialName": "Phantom Orbit",
     "spin": 1
   },
@@ -294,7 +294,7 @@ export const ROSTER = [
     "motif": "pegasus",
     "wings": 4,
     "description": "Cobalt wings, red inlays and the silver Pegasus crest.",
-    "special": "rush",
+    "special": "drive",
     "specialName": "Final Drive",
     "spin": 1
   },
@@ -346,7 +346,7 @@ export const ROSTER = [
     "motif": "wolf",
     "wings": 4,
     "description": "Faceted black armor cut with violet thorn edges.",
-    "special": "counter",
+    "special": "thorns",
     "specialName": "Thorn Armor",
     "spin": 1
   },
@@ -398,7 +398,7 @@ export const ROSTER = [
     "motif": "dragon",
     "wings": 4,
     "description": "Crimson dragon scales with a gold-trimmed left-spin core.",
-    "special": "drain",
+    "special": "dragon",
     "specialName": "Dragon Emperor",
     "spin": -1
   },
@@ -411,9 +411,9 @@ export const ROSTER = [
     "motif": "pattern",
     "wings": 6,
     "description": "The strongest blade in the game. Good at everything, bad at nothing.",
-    "special": "counter",
+    "special": "pattern",
     "specialName": "Pattern Recognition",
-    "profile": {"power": 1.04, "resistance": 0.96, "decay": 1.165, "ability": 1.5},
+    "profile": {"power": 1.03, "resistance": 0.96, "decay": 1.16},
     "spin": 1
   },
   {
@@ -445,11 +445,12 @@ export const STAT_NAMES=['Attack','Defense','Stamina'];
 const bar=(value,weak,strong,low)=>Math.max(1,Math.min(10,Math.round(low+(10-low)*(value-weak)/(strong-weak))));
 export function bladeStats(cfg){const p=combatProfile(cfg);return [bar(p.power,.93,1.1,4),bar(p.resistance,1.03,.87,4),bar(p.decay,1.36,.99,3)];}
 export const SPECIALS = {
- rush:{duration:1.5},wave:{duration:.7},guard:{duration:3},mend:{duration:1.2},drain:{duration:1},counter:{duration:3},hole:{duration:2}
+ rush:{duration:1.5},wave:{duration:.7},guard:{duration:3},mend:{duration:1.2},drain:{duration:1},counter:{duration:3},
+ pattern:{duration:4.5},hole:{duration:2},dragon:{duration:4},orbit:{duration:3.6},drive:{duration:3.6},jaws:{duration:2.5},void:{duration:2.8},thorns:{duration:4}
 };
 // What the move is doing right now, said at the moment it is used: [yours, the rival's], the
 // Special button's ready word, and the scoreboard word for moves still to pay off: a rush until it
-// hits, a shield while it counts down. "Bounce", not "Counter": the counter-dash owns that word.
+// hits, a shield while it counts down (`timed`), a top-tier move with its own count (`tally`). "Bounce", not "Counter": the counter-dash owns that word.
 export const SPECIAL_NOW = {
  rush:{line:['Rushing in for a big hit!','Big hit coming. Guard!'],ready:'Rush!',status:'RUSHING'},
  wave:{line:['Blasts the rival back!','Blasting you back!'],ready:'Blast!'},
@@ -457,7 +458,14 @@ export const SPECIAL_NOW = {
  mend:{line:['Healing spin','Healing spin'],ready:'Heal!'},
  drain:{line:['Stealing spin!','Stealing your spin!'],ready:'Steal!'},
  counter:{line:['Shield that hits back','Shield that hits back'],ready:'Bounce!',status:'BOUNCE',timed:true},
- hole:{line:['Dragging them in!','A guard won\u2019t help. Dash out!'],ready:'Swallow!',status:'PULL',timed:true}
+ hole:{line:['Dragging them in!','A guard won\u2019t help. Dash out!'],ready:'Swallow!',status:'PULL',timed:true},
+ pattern:{line:['Learning every tile they cross!','Stay on the gold tiles!'],ready:'Learn!',status:'GOLD',tally:true},
+ dragon:{line:['Stay close and drink their spin!','Dash out of the ring of fire!'],ready:'Drink!',status:'STEAL',tally:true},
+ drive:{line:['Tap Special again to dive!','Watch for the dive. Then guard!'],ready:'Race!',status:'GATE',tally:true},
+ orbit:{line:['Keep away until the stars land!','Hit them! It knocks stars loose.'],ready:'Orbit!',status:'STARS',tally:true},
+ jaws:{line:['Chained! Three bites coming.','Dash into them to snap it!'],ready:'Chain!',status:'BITE',tally:true},
+ void:{line:['No grip! Rocks are falling.','Get out of the shadows!'],ready:'Lift off!',status:'ZERO-G',timed:true},
+ thorns:{line:['Let them hit you!','Don\u2019t touch! Guard at the end.'],ready:'Armor!',status:'THORNS',tally:true}
 };
 export const ARENAS = [
  {id:'stadium',name:'Bey Stadium',tag:'PURE COMPETITION',color:'#70baff',description:'The classic stadium. No hazards. Just you, your rival and your timing.'},
@@ -494,26 +502,32 @@ const MOVE_LINES=[
  'Parry like a samurai. Attackers get cut too.','Wrap yourself in chains. Heal, then block hits.','Raise the royal shield. Heal, then block hits.','Chase them like a shark for one huge bite.',
  'A mighty roar hits hard and shoves them back.','Catch the wind and win back a lot of spin.','A ghostly glow refills a lot of your spin.','Turn into a mirror. Attackers get hurt too.',
  'Stomp! The ground shakes and throws them back.','A venom bite moves their spin to you.','Stand like a mountain. Attackers get hurt too.','Hide in your shell. Heal, then block hits.',
- 'Ride the storm straight into one huge hit.','Rise from the ashes with a lot more spin.','Ice armor heals you, then blocks hits.','Chained jaws snap shut, then fling them back.',
- 'Switch off gravity, then drop the sky on them.','A hunter made of stars refills your spin.','Fly down a runway of stars for one huge hit.','Fall like a meteor for one huge hit.',
- 'Coil around them and squeeze out their spin.','See hits coming. Block them and hit back.','Grow glass thorns. Attackers get hurt too.','One scythe sweep takes their spin for you.',
- 'Erupt! Lava hits hard and blasts them back.','Drag them down deep and take their spin.','Fire serpents drag their spin back to you.','Read every hit. Halve it and hit back.',
+ 'Ride the storm straight into one huge hit.','Rise from the ashes with a lot more spin.','Ice armor heals you, then blocks hits.','Chain them up while three heads bite in turn.',
+ 'Switch off gravity and drop rocks on them.','Five stars circle you and heal you, one by one.','Race round the rim, then dive when you choose.','Fall like a meteor for one huge hit.',
+ 'Coil around them and squeeze out their spin.','See hits coming. Block them and hit back.','Every hit on you grows thorns. Then they fire!','One scythe sweep takes their spin for you.',
+ 'Erupt! Lava hits hard and blasts them back.','Drag them down deep and take their spin.','Three fire serpents drink their spin up close.','Each new tile they cross makes your hit bigger.',
  'A black hole drags them in, then snaps shut.'
 ];
 export function moveLine(cfg){return MOVE_LINES[cfg.id];}
 
 // Per-archetype ability budgets are calibrated by mirrored round-robin simulations.
 export const ABILITY_POWER = {
- attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85,hole:1}
+ attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85}
 };
 export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
 // A special as numbers to draw. Each belongs to one of the three stats, so it wears that stat's mark
 // and colour everywhere: hits are Attack, blocks are Defense, spin you get back is Stamina.
 // `n` is spin out of 100, or a percentage where `unit` says so. tests/engine.mjs plays every special
 // in a real match and compares.
-export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2,MOVE_HOLE=20;
+export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
+// The eight top-tier moves (rules in signature-rules.js): spin per hit or star, and how many times.
+export const MOVES={
+ pattern:{hit:6.5,times:6}, hole:{hit:20}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
+ drive:{hit:4,grow:2.5,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6}
+};
 export function moveFacts(cfg){
  const p=abilityPower(cfg),hit=n=>({kind:'hit',stat:'attack',word:'Hit',label:'Their spin',n:-n*p}),heal=n=>({kind:'heal',stat:'stamina',word:'Heal',label:'Your spin',n:n*p});
+ const own=MOVES[cfg.special],most=n=>({...hit(n),word:'Up to',label:'Their spin, at most'});
  const block=k=>({kind:'block',stat:'defense',word:'Block',label:'Damage blocked',n:k*p*100,unit:'%'});
  switch(cfg.special){
   case 'rush':return [hit(14)];
@@ -522,12 +536,19 @@ export function moveFacts(cfg){
   case 'mend':return [heal(15)];
   case 'drain':return [{...hit(8),word:'Steal'},heal(8)];
   case 'counter':return [block(MOVE_COUNTER),{kind:'bounce',stat:'attack',word:'Bounce',label:'Bounced back',n:(1-MOVE_COUNTER*p)*MOVE_REFLECT*p*100,unit:'%'},heal(4)];
-  case 'hole':return [hit(MOVE_HOLE),{kind:'pull',stat:'attack',word:'Pull',label:'Guard can\u2019t stop it'}];
+  case 'hole':return [hit(own.hit),{kind:'pull',stat:'attack',word:'Pull',label:'Guard can\u2019t stop it'}];
+  case 'pattern':return [most(own.hit*own.times)];
+  case 'dragon':return [{...hit(own.hit),word:'Steal',times:own.times},{...heal(own.hit),times:own.times}];
+  case 'drive':return [most(own.hit+own.grow*own.times),{kind:'aim',stat:'attack',word:'Dive',label:'You pick the moment'}];
+  case 'orbit':return [{...heal(own.heal),times:own.times}];
+  case 'jaws':return [{...hit(own.hit),times:own.times},{kind:'pull',stat:'attack',word:'Chain',label:'They can\u2019t get away'}];
+  case 'void':return [{...hit(own.hit),times:own.times},{kind:'pull',stat:'attack',word:'Float',label:'They lose their grip'}];
+  case 'thorns':return [block(own.block),most(own.hit+own.grow*own.times)];
  }
 }
-export const factNumber=f=>f.n===undefined?'':(f.unit?'':f.n<0?'\u2212':'+')+Math.round(Math.abs(f.n))+(f.unit??'');
+export const factNumber=f=>f.n===undefined?'':(f.unit?'':f.n<0?'\u2212':'+')+(+Math.abs(f.n).toFixed(f.times?1:0))+(f.unit??'')+(f.times?` \u00d7${f.times}`:'');
 // How long a shield stays up. The other moves are over at once.
-export const moveTime=kind=>['guard','counter'].includes(kind)?SPECIALS[kind].duration:0;
+export const moveTime=kind=>['guard','counter','thorns'].includes(kind)?SPECIALS[kind].duration:0;
 // The best moment for it. Each one is a rule in engine.js.
 export function moveTip(cfg){
  return {rush:'Wait until their guard is down. Guard stops most of it.',
@@ -536,5 +557,12 @@ export function moveTip(cfg){
   mend:`Use it below ${Math.floor(100-15*abilityPower(cfg))} spin. You can\u2019t go over 100.`,
   drain:'Use it when their guard is down. Guard stops most of it.',
   counter:'Use it just before they hit you.',
-  hole:'Use it right after they dash. A dash is the only way out!'}[cfg.special];
+  hole:'Use it right after they dash. A dash is the only way out!',
+  pattern:'Use it when they are far away. The more they move, the harder it hits!',
+  dragon:'Use it when you are close, then stay close.',
+  drive:'More gates, bigger hit. Dive right after they guard!',
+  orbit:'Use it when they are far away. Every hit on you costs a star.',
+  jaws:'Use it right after they dash, so they can\u2019t snap the chain.',
+  void:'Use it when they are moving fast. They can\u2019t turn!',
+  thorns:'Use it as they rush in. Every hit makes your thorns grow.'}[cfg.special];
 }

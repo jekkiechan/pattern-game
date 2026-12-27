@@ -1,4 +1,5 @@
-import {ROSTER, SPECIALS, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, MOVE_HOLE, abilityPower, combatProfile} from './roster.js';
+import {ROSTER, SPECIALS, MOVES, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, abilityPower, combatProfile} from './roster.js';
+import {RULES, HOLE_R, ruleOf, lunging} from './signature-rules.js';
 import {surfaceSlope} from './surface.js';
 import {sin,cos,atan2,exp,hypot} from './steady-math.js';
 export const STEP=1/120;
@@ -8,12 +9,6 @@ export const COOLDOWN={dash:3.2,guard:3.6};
 export const GATES=[Math.PI/2,Math.PI*7/6,Math.PI*11/6];
 export const GATE_HALF=.3;
 export const GATE_SPIN=24;
-// A black hole opens in the middle of the dish and pulls from anywhere in it. It bites once, when it
-// snaps shut, and only what is inside the ring by then. A guard is swallowed too: the way out is a dash.
-export const HOLE_R=2.1;
-const HOLE_PULL=25;
-// A dash inside the last this many seconds always outlasts the pull. Screens say "now" from here.
-export const HOLE_EXIT=.8;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TIMERS=['dashCD','guardCD','guard','rush','specialTime','hitFlash','railCD','counterReady','counterRush','recoil','thrown'];
 // Spin-clash button speed per rival, in presses per second. A human reaches 5-8.
@@ -34,7 +29,7 @@ export class Match {
    const cfg=ROSTER[id],role=combatProfile(cfg);
    return {id,cfg,role,x:(i?1:-1)*3.7,z:i?-.8:.8,px:(i?1:-1)*3.7,pz:i?-.8:.8,vx:0,vz:0,angle:0,prevAngle:0,
     spin:100,energy:0,burst:0,dashCD:0,guardCD:0,guard:0,rush:0,specialTime:0,specialType:'',specialHit:false,specialPower:abilityPower(cfg),
-    warning:0,reaction:0,decision:1+i*.1,random:rng(seed+i*7919),orbit:i?1:-1,hitFlash:0,railCD:0,recoil:0,thrown:0,out:false,
+    warning:0,reaction:0,decision:1+i*.1,random:rng(seed+i*7919),count:0,beat:0,turn:0,lap:1,wind:0,diving:false,caught:false,wary:false,tiles:[],rocks:[],orbit:i?1:-1,hitFlash:0,railCD:0,recoil:0,thrown:0,out:false,
     counterReady:0,counterRush:0,counterHit:false,perfectUsed:false,
     stats:{hits:0,guards:0,dashes:0,specials:0,damage:0,perfects:0,counters:0,rushHits:0,rails:0,cleanLaunches:0,locks:0},steer:null};
   });
@@ -49,9 +44,12 @@ export class Match {
   this.emit('launch',{quality});
  }
  dash(i,target=null) {
-  const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock||b.dashCD>0)return false;
-  const dx=(target?.x??foe.x)-b.x,dz=(target?.z??foe.z)-b.z,d=hypot(dx,dz)||1;
+  const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock)return false;
+  if(this.lapping(b)){RULES.drive.dive(this,i);return true;}   // on the rim, any attack button means: dive now
+  if(b.dashCD>0)return false;
   const counter=b.counterReady>0;
+  // Without an aim it goes at the rival, or out of the thing that has a player caught. A computer aims for itself.
+  const to=target??(counter||this.auto(i)?null:ruleOf(foe)?.flee?.(this,b,foe))??foe,dx=(to.x??foe.x)-b.x,dz=(to.z??foe.z)-b.z,d=hypot(dx,dz)||1;
   let speed=counter?12.5:11.2;if(this.arena==='rail'&&hypot(b.x,b.z)>this.radius*.7&&b.railCD<=0){speed=13.5;b.railCD=5;b.stats.rails++;this.emit('rail',{i});}
   if(counter){b.counterRush=1;b.counterReady=0;b.counterHit=false;b.guard=0;}
   b.vx=dx/d*speed;b.vz=dz/d*speed;b.rush=counter?1:.62;b.recoil=0;b.dashCD=COOLDOWN.dash;b.stats.dashes++;this.emit('dash',{i,counter});return true;
@@ -61,11 +59,20 @@ export class Match {
   b.guard=1.05;b.guardCD=COOLDOWN.guard;b.perfectUsed=false;this.emit('guard',{i});return true;
  }
  special(i) {
-  const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock||b.energy<100)return false;
+  const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock)return false;
+  if(this.lapping(b)){RULES.drive.dive(this,i);return true;}
+  if(b.energy<100)return false;
   b.energy=0;b.stats.specials++;
   const type=b.cfg.special;
   b.specialType=type;b.specialTime=SPECIALS[type].duration;b.specialHit=false;
+  Object.assign(b,{count:0,beat:0,wind:0,diving:false,caught:false,tiles:[],rocks:[]});
   this.emit('special',{i,name:b.cfg.specialName,kind:type});
+  const rule=RULES[type];
+  if(rule){
+   // A computer rival decides once whether it saw this coming.
+   foe.wary=!!rule.avoid&&this.auto(1-i)&&foe.random()<this.nerve();
+   rule.start?.(this,i,b,foe);return true;
+  }
   if(type==='rush'){b.rush=1.5;b.recoil=0;const d=hypot(foe.x-b.x,foe.z-b.z)||1;b.vx=(foe.x-b.x)/d*12;b.vz=(foe.z-b.z)/d*12;}
   const before=b.spin;
   if(type==='wave'){this.damage(1-i,14*b.specialPower,i,'special');this.push(1-i,b,7);}
@@ -77,19 +84,11 @@ export class Match {
   if(['guard','counter','mend','drain'].includes(type))this.emit('heal',{i,amount:b.spin-before,kind:type});
   return true;
  }
- // Seconds until the black hole around blade i snaps shut; 0 when its rival has none open.
- holeOn(i){const foe=this.blades[1-i];return foe.specialType==='hole'?foe.specialTime:0;}
  inHole(i){const b=this.blades[i];return hypot(b.x,b.z)<HOLE_R;}
- // A dash tears loose for as long as it lasts, so one spent too early is dragged back in.
- drag(b,dt){
-  const r=hypot(b.x,b.z),grip=HOLE_PULL*(b.rush>0?.2:1)*Math.min(1,r/.8)*dt/(r||1);
-  b.vx-=b.x*grip;b.vz-=b.z*grip;
- }
- collapse(i){
-  const b=this.blades[i],foe=this.blades[1-i];
-  if(!this.inHole(1-i)){this.emit('hole-miss',{i});return;}
-  b.specialHit=true;foe.guard=0;this.damage(1-i,MOVE_HOLE*b.specialPower,i,'special');foe.vx*=.3;foe.vz*=.3;
- }
+ // Final Drive on its way round the rim, before the dive.
+ lapping(b){return b.specialTime>0&&b.specialType==='drive'&&!b.diving;}
+ // How often a computer rival gets a hard answer right.
+ nerve(){return this.bots?.65:{rookie:.3,expert:.7,master:.9}[this.difficulty]??.65;}
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
  push(i,from,speed){
   const b=this.blades[i],d=hypot(b.x-from.x,b.z-from.z)||1;
@@ -108,6 +107,7 @@ export class Match {
    }
   }
   const unshielded=value;
+  if(kind==='hit'&&value>0){const rule=ruleOf(b);if(rule?.struck)value=rule.struck(this,i,b,value);}
   if(b.specialTime>0&&b.specialType==='guard')value*=1-MOVE_GUARD*b.specialPower;
   if(b.specialTime>0&&b.specialType==='counter'){value*=1-MOVE_COUNTER*b.specialPower;const reflected=Math.min(attacker.spin,value*MOVE_REFLECT*b.specialPower);attacker.spin=Math.max(0,attacker.spin-value*MOVE_REFLECT*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
   const saved=Math.min(b.spin,unshielded)-Math.min(b.spin,value);if(saved>=.5)this.emit('absorb',{i,amount:saved,source,kind:kind==='special'?attacker.specialType:''});
@@ -128,14 +128,13 @@ export class Match {
   const rookie=!this.bots&&this.difficulty==='rookie',expert=!this.bots&&['expert','master'].includes(this.difficulty),master=!this.bots&&this.difficulty==='master';
   b.decision=(rookie?.65:expert?.25:.4)+b.random()*.25;
   const distance=hypot(foe.x-b.x,foe.z-b.z);
-  // The same nerve decides both: guard a rush about to land, or dash out of a black hole about to shut.
-  const hole=this.holeOn(i),nerve=rookie?.3:master?.9:expert?.7:.65;
+  const nerve=this.nerve(),mine=ruleOf(b),theirs=ruleOf(foe);
   if(foe.rush>.1&&distance<3.7&&b.random()<nerve)this.guard(i);
-  if(hole>0&&hole<.5&&this.inHole(i)&&b.random()<nerve)this.dash(i);
-  if(b.energy>=100&&b.spin<82&&(!master||foe.guard<=0||['mend','guard','counter'].includes(b.cfg.special)))this.special(i);
+  const busy=theirs?.react?.(this,i,b,foe,nerve);
+  const next=RULES[b.cfg.special];
+  if(!mine&&b.energy>=100&&b.spin<82&&(next?next.ready?.(b,foe)??true:!master||foe.guard<=0||['mend','guard','counter'].includes(b.cfg.special))){this.special(i);if(next)return;}
   if(master&&b.counterReady>0&&b.dashCD<=0&&foe.guard<=0){this.dash(i);return;}
-  // Inside it, save the dash to get out. Outside, let it feed: a hit would knock the rival clear.
-  if(hole>0||this.holeOn(1-i)>0)return;
+  if(mine?.own?.(this,i,b,foe)||busy)return;
   if(b.dashCD<=0&&b.warning<=0&&b.random()<(rookie?.55:.8)){
    if(master&&foe.guard>0)return;
    b.warning=rookie?.8:expert?.42:.65;this.emit('warning',{i,duration:b.warning});
@@ -150,7 +149,7 @@ export class Match {
  drill(cue,{taps=2}={}){
   if(!this.practice||this.state!=='playing'||this.lock)return false;
   const [me,foe]=this.blades;this.cue=cue;this.cueTaps=taps;foe.decision=Infinity;foe.warning=0;
-  for(const b of this.blades)Object.assign(b,{rush:0,recoil:0,thrown:0,guard:0,specialTime:0,counterRush:0,counterReady:0});
+  for(const b of this.blades)Object.assign(b,{rush:0,recoil:0,thrown:0,guard:0,specialTime:0,counterRush:0,counterReady:0,diving:false});
   if(cue==='rush'){foe.dashCD=0;foe.warning=.8;this.emit('warning',{i:1,duration:foe.warning});}
   if(cue==='counter'){me.counterReady=1.8;me.dashCD=0;}
   if(cue==='gate'){foe.spin=14;me.dashCD=0;}
@@ -162,7 +161,7 @@ export class Match {
  }
  // Where a drilled blade waits. Rushes, hits and steering still move it freely.
  mark(b){
-  if(!this.cue||this.cue==='spar'||b.steer||b.rush>0||b.thrown>0||b.recoil>.4||b.specialTime>0&&b.specialType==='rush')return null;
+  if(!this.cue||this.cue==='spar'||b.steer||b.rush>0||b.thrown>0||b.recoil>.4||lunging(b))return null;
   const side=b===this.blades[0]?-1:1;
   if(this.cue==='gate'){const a=GATES[2],r=side>0?this.radius-1.5:-.7;return {x:cos(a)*r,z:sin(a)*r};}
   const sway=this.time*1.7;return {x:2.7*side+cos(sway)*.2,z:-.7*side+sin(sway)*.2};
@@ -170,12 +169,11 @@ export class Match {
  // Every blade shares one autopilot: ride the bowl after a hit, then come back
  // in for the next one. Player actions and steering supply the advantage.
  autopilot(b,foe){
+  if(this.lapping(b))return RULES.drive.ride(this,b,foe);
   if(b.steer)return b.steer;
-  if(b.specialTime>0&&b.specialType==='rush'&&!b.specialHit||b.counterRush>0&&!b.counterHit)return foe;
+  if(lunging(b)||b.counterRush>0&&!b.counterHit)return foe;
   const r=hypot(b.x,b.z);
-  if(b.specialTime>0&&b.specialType==='hole'){   // circle the black hole while it works, wide enough to leave a dash room to get out
-   const a=atan2(b.z,b.x)+b.orbit*.75;return {x:cos(a)*(HOLE_R+1.8),z:sin(a)*(HOLE_R+1.8)};
-  }
+  const plan=ruleOf(b)?.ride?.(this,b,foe)??(b.wary?ruleOf(foe)?.avoid?.(this,b,foe):null);if(plan)return plan;
   if(b.recoil>0){
    const a=atan2(b.z,b.x)+b.orbit*.75,ride=Math.min(this.radius*.8,b.role.ride);
    return {x:cos(a)*ride,z:sin(a)*ride};
@@ -193,18 +191,18 @@ export class Match {
   if(mark){   // glide to a drill's mark and wait there
    const go=Math.min(6.5,d*3)/d,k=1-exp(-dt*8);b.vx+=(dx*go-b.vx)*k;b.vz+=(dz*go-b.vz)*k;
   }else this.drive(b,dx/d,dz/d,dt);
-  if(this.holeOn(i)>0)this.drag(b,dt);
+  ruleOf(foe)?.grip?.(this,b,foe,dt);
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   this.wall(b,i);
   if(this.arena==='volcano'&&this.time%10>8&&hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
  }
  drive(b,ux,uz,dt){
-  const force=b.rush>0?4:b.thrown>0?3:13;b.vx+=ux*force*dt;b.vz+=uz*force*dt;
+  const foe=this.blades[b===this.blades[0]?1:0],lap=this.lapping(b),force=lap?34:(b.rush>0?4:b.thrown>0?3:13)*(ruleOf(foe)?.float??1)*(ruleOf(b)?.drag??1);b.vx+=ux*force*dt;b.vz+=uz*force*dt;
   // Gravity pulls down the bowl; the spinning tip makes every path curl.
   const r=hypot(b.x,b.z),pull=surfaceSlope(r)*7*dt/(r||1);b.vx-=b.x*pull;b.vz-=b.z*pull;
   const curl=(b.rush>0?.12:.5)*b.cfg.spin*dt,vx=b.vx;b.vx-=b.vz*curl;b.vz+=vx*curl;
   const friction=exp(-dt*(this.arena==='glacier'?.75:1.05));b.vx*=friction;b.vz*=friction;
-  const speed=hypot(b.vx,b.vz),cap=b.rush>0||b.thrown>0?13.5:b.guard>0?b.role.speed*.75:b.role.speed*(.62+.38*b.spin/100);
+  const speed=hypot(b.vx,b.vz),cap=lap?10.5:b.rush>0||b.thrown>0?13.5:b.guard>0?b.role.speed*.75:b.role.speed*(.62+.38*b.spin/100);
   if(speed>cap){const k=b.rush>0||b.thrown>0?cap/speed:Math.max(cap/speed,1-dt*6);b.vx*=k;b.vz*=k;}
  }
  wall(b,i){
@@ -218,8 +216,10 @@ export class Match {
   const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=hypot(dx,dz),min=1.32;if(dist>=min)return;
   const nx=dist>1e-6?dx/dist:1,nz=dist>1e-6?dz/dist:0,over=(min-dist)/2;a.x-=nx*over;a.z-=nz*over;b.x+=nx*over;b.z+=nz*over;
   const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel>=0)return;
-  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!(x.specialTime>0&&['rush','hole'].includes(x.specialType))&&x.counterRush<=0)){this.startLock(nx,nz);return;}
+  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!lunging(x)&&!ruleOf(x)&&x.counterRush<=0)){this.startLock(nx,nz);return;}
   const impulse=-rel*.98+(this.contact<=0?.9:0);a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
+  // A dash into the chain's owner snaps it, even straight after another touch.
+  [a,b].forEach((x,i)=>{const foe=this.blades[1-i];if(x.rush>0)ruleOf(foe)?.snap?.(this,1-i,foe);});
   if(this.contact>0)return;
   this.contact=.23;
   const damage=1.2+Math.min(20,-rel)*.17;
@@ -228,7 +228,7 @@ export class Match {
   this.damage(0,values[1],1);this.damage(1,values[0],0);
   [a,b].forEach((x,i)=>{x.stats.hits++;if(x.rush>0)x.stats.rushHits++;
    if(x.counterRush>0&&!x.counterHit){x.counterHit=true;x.stats.counters++;this.damage(1-i,3,i);this.emit('counter',{i});}
-   if(x.specialTime>0&&x.specialType==='rush'&&!x.specialHit){this.damage(1-i,14*x.specialPower,i,'special');x.specialHit=true;}
+   if(lunging(x)){x.specialHit=true;if(x.diving)x.specialTime=Math.min(x.specialTime,.3);this.damage(1-i,x.specialType==='drive'?MOVES.drive.hit+MOVES.drive.grow*x.count:14*x.specialPower,i,'special');}
    x.orbit*=-1;x.recoil=.55+x.random()*.5;});
   // A clean rush sends the other blade flying.
   [a,b].forEach((x,i)=>{const foe=this.blades[1-i];if(x.rush>0&&foe.rush<=0)this.push(1-i,x,foe.guard>0?1:4.5);});
@@ -272,7 +272,8 @@ export class Match {
    this.blades.forEach((b,i)=>{
     const pending=b.specialTime>0&&!b.specialHit?b.specialType:'';
     for(const k of TIMERS)b[k]=Math.max(0,b[k]-dt);
-    if(b.specialTime<=0){if(pending==='rush')this.emit('rush-miss',{i});if(pending==='hole')this.collapse(i);}
+    if(b.specialTime<=0){if(pending==='rush')this.emit('rush-miss',{i});else RULES[pending]?.end?.(this,i,b,this.blades[1-i]);}
+    else if(pending)RULES[pending]?.tick?.(this,i,b,this.blades[1-i],dt);
     b.angle+=dt*(8+Math.max(0,b.spin)*.075)*b.cfg.spin;
     b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&hypot(b.x,b.z)<1.4?1.8:0)),0,100);
     b.burst=Math.max(0,b.burst-dt*2.5);

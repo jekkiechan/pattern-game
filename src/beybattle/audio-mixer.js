@@ -42,7 +42,7 @@ export class Mixer{
  effect(kind,opts={},t=this.ctx.currentTime){
   const recipe=EFFECTS[kind];if(!recipe)return false;
   const power=clamp(finite(opts.power,.5)),pan=clamp(finite(opts.pan,0),-1,1),pitch=clamp(finite(opts.pitch,1),.5,2);
-  const {gap,duck=0,ui=false,bus=ui?'ui':'sfx',layers}=recipe({power,pitch}),parts=layers.filter(Boolean);
+  const {gap,duck=0,ui=false,bus=ui?'ui':'sfx',layers}=recipe({power,pitch,n:clamp(finite(opts.n,0),0,8)}),parts=layers.filter(Boolean);
   if(t-(this.last[kind]??-9)<gap)return false;
   this.last[kind]=t;this.makeRoom(parts.length,t);
   const c=this.ctx,out=c.createGain(),voice={out,nodes:[out],sources:[],start:t,length:.1,level:0};let tail=out;

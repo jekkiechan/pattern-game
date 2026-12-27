@@ -5,7 +5,7 @@ import * as T from 'three';
 import {Signature, TAU, clamp, lerp, hash, out3, inOut, back, span, lathe, weld, place} from './vfx-sig-kit.js';
 import {SPRITE} from './vfx-shaders.js';
 import {ENERGY} from './vfx-particles.js';
-import {HOLE_R, HOLE_EXIT} from './engine.js';
+import {HOLE_R, HOLE_EXIT} from './signature-rules.js';
 import {SPECIALS} from './roster.js';
 import {surfaceY} from './surface.js';
 

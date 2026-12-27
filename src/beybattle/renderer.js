@@ -12,7 +12,7 @@ import {Governor, PROBE} from './governor.js';
 import {Director, INTRO} from './camera.js';
 import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
 import {ROSTER, ARENAS} from './roster.js';
-import {signatureOf, strikeAt} from './signatures.js';
+import {signatureOf} from './signatures.js';
 const {lerp, clamp, smoothstep, damp} = T.MathUtils;
 const UP = new T.Vector3(0, 1, 0);
 const TEAM = ['#82caff', '#ff9b75'];
@@ -199,7 +199,7 @@ export class Display {
   this.closeField(); this.retune(); this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
   this.loadStadium(match.arena);
   this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
-  this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n), land:e => this.bang(e)});
+  this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n)});
   this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.even = this.even; this.fx.begin(match, this.fighters);
   this.landed = match.state !== 'ready'; this.ripTime = -1; this.finish = null; this.summon = null; this.excitement = .35;
   // Quality may have changed since a cached spirit was built.
@@ -331,7 +331,7 @@ export class Display {
   case 'perfect': d.shake(.25); d.hitStop(.09); this.stadium.flash('#ffe39a', .8); this.stadium.cheer(.7); break;
   case 'counter': d.shake(.4); d.hitStop(.08); this.stadium.cheer(.7); break;
   case 'special': this.summonBeast(e.i, e.kind); break;
-  case 'special-impact': { const spec = signatureOf(this.fighters[e.i].blade, e.kind); if (!spec || !strikeAt(spec, e.kind)) this.bang(e); break; }   // a signature that winds up calls bang() when it lands
+  case 'special-impact': this.bang(e); break;
   case 'lock': d.play('lock', {x:e.x, z:e.z}, .35); this.stadium.cheer(1); this.excitement = 1; break;
   case 'lock-tap': d.shake(.035); break;
   case 'lock-end': d.follow(.55); d.shake(.8); d.hitStop(.1); this.aberration = 1; this.stadium.flash('#ffffff', 1); this.stadium.cheer(1); break;
@@ -340,8 +340,8 @@ export class Display {
   }
  }
  bang(e) {
-  const d = this.director; d.shake(e.blocked ? .15 : .55); if (!e.blocked) { d.hitStop(.08); this.aberration = e.kind === 'counter' ? .5 : 1; }
-  this.stadium.flash(this.match.blades[e.i].cfg.accent, e.blocked ? .3 : 1);
+  const d = this.director; const light = e.blocked || e.amount < 8; d.shake(e.blocked ? .15 : light ? .3 : .55); if (!e.blocked) { d.hitStop(light ? .04 : .08); this.aberration = light ? .5 : 1; }
+  this.stadium.flash(this.match.blades[e.i].cfg.accent, light ? .3 : 1);
  }
  summonBeast(i, kind) {
   const spec = signatureOf(this.fighters[i].blade, kind), hold = spec && this.holdOf(i, spec), f = this.fighters[i], foe = this.fighters[1-i], beast = this.beast(f.blade.id);
@@ -349,7 +349,7 @@ export class Display {
   this.summon = {i, beast, t:0, spec, life:spec ? spec.spirit*hold/spec.hold : BEAST_TIME}; const g = beast.group; g.position.copy(f.pos); g.rotation.set(0, Math.atan2(foe.pos.x-f.pos.x, foe.pos.z-f.pos.z), 0); g.scale.setScalar(this.director.portrait ? .74 : .82); this.world.add(g);
   this.stadium.flash(f.accent, 1); this.stadium.cheer(1); this.excitement = 1;
   if (this.match.lock) return;
-  if (spec) { this.director.play('signature', {i, shots:spec.shots, rate:spec.hold/hold}, .22); this.director.slowMotion(hold-.12, spec.slow ?? .13); this.cutIn = hold; return; }
+  if (spec) { this.director.play('signature', {i, shots:spec.shots, rate:spec.hold/hold}, .22); this.director.slowMotion(hold-.12, .04); this.cutIn = hold; return; }
   this.director.play('special', {i}, .28); const brief = i && !this.even; this.director.slowMotion(brief ? .95 : 1.25, .13); this.cutIn = brief ? 1.15 : 1.5;
  }
  beginFinish(e) {

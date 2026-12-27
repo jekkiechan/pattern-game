@@ -3,7 +3,11 @@
 // and not a half turn, because the three gates only line up with themselves in a mirror.
 const flip = v => v === undefined ? v : -v;
 const side = i => i === 0 ? 1 : i === 1 ? 0 : i;
-const mirrorBlade = b => Object.create(b, Object.fromEntries(['x', 'px', 'vx'].map(k => [k, {get:() => -b[k]}])));
+const spots = list => list.map(o => ({...o, x:-o.x}));   // gold tiles and falling rocks
+const mirrorBlade = b => Object.create(b, {
+ ...Object.fromEntries(['x', 'px', 'vx', 'lap'].map(k => [k, {get:() => -b[k]}])),
+ turn:{get:() => Math.PI-b.turn}, tiles:{get:() => spots(b.tiles)}, rocks:{get:() => spots(b.rocks)},
+});
 
 export function mirrorEvent(e) {
  const out = {...e};

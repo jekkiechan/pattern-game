@@ -24,7 +24,8 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `stadium.js`, `stadium-*.js` | Six arenas: bowl, gates, crowd, lights, screens |
 | `beasts.js`, `beast-*.js` | Skinned spirits for the entrance and specials |
 | `vfx.js`, `vfx-*.js` | Pooled sparks, rings, shells, debris and confetti |
-| `signatures.js` | One table of the eight top-tier special moves: length, camera, banner |
+| `signature-rules.js` | The rules of the eight top-tier special moves, and `answer()`: what to tell the player facing one |
+| `signatures.js` | One table of how those moves are staged: length, camera, banner |
 | `vfx-signatures.js`, `vfx-sig-*.js`, `signatures-canvas.js` | Those moves in 3D and in the Canvas view |
 | `entrance.js`, `popups.js` | Entrance title cards; floating hit numbers |
 | `tutorial.js`, `practice.js` | Lesson dialog; the coach for hands-on practice |
@@ -63,7 +64,12 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   sentence per blade, without numbers. `tests/engine.mjs` plays every special and compares: never type a number in.
   Specials should have distinct utility and readable counterplay. What a move says it is doing is
   `SPECIAL_NOW` in `roster.js`; its numbers come from engine events (`heal`, `absorb`,
-  `rush-miss`) and wait for a signature's strike.
+  `special-miss`).
+- Mythical tier and above each have a rule of their own in `signature-rules.js` and exactly one clear answer. The
+  warning, hint and lit button all come from `answer()`. The answer must work for a slow child in a real fight, not
+  only on paper: `tests/engine.mjs` presses the lit button .4 s late and it has to pay. A blow that wants a guard
+  winds up for `WIND` first, drawn as a shape closing on the rival (`closing()`). THE PATTERN's edge belongs in his
+  special, which can be read and beaten, more than in his body numbers: those reward mashing.
 - The Unknown is nothingness, everywhere at once: black, one ring of light, no face, never colourful or random.
   Its Black Hole (`hole`) is the only move a guard cannot stop. The answer is a dash out just before it shuts
   (`HOLE_EXIT`), so the bright ring must sit exactly on `HOLE_R` and the prompts must say dash, never guard.
@@ -141,8 +147,8 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - Every engine event reaches the screen through `present(e)` in `app.js`: display,
   banners, sound, words. Add new events there, then in `vfx.js` and `audio-sfx.js`.
 - Mythical tier and above own a signature move. A new one must not reuse another's
-  shapes, and spectacle rises with the tier. It is a picture only: a hit may be shown
-  late (`strikeAt`), never dealt late. Keep solids opaque; see-through layers cost phones.
+  shapes, and spectacle rises with the tier. It draws the state of the rule (tiles, gates, stars,
+  bites, rocks, thorns), in every view and with reduced motion too, and never changes it. Keep solids opaque; see-through layers cost phones.
 - The name card and the summoned figure share the strip between scoreboard and buttons.
   On short phones the card shrinks first (`place()`), then the camera backs off (`nameBand`).
 - White-hot cores may cover a blade for about 0.1 s only. Keep energy in rings,
