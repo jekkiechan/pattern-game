@@ -1,5 +1,6 @@
 import {ROSTER, SPECIALS, WILD, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, abilityPower, combatProfile} from './roster.js';
 import {surfaceSlope} from './surface.js';
+import {sin,cos,atan2,exp,hypot} from './steady-math.js';
 export const STEP=1/120;
 export const LOCK_TIME=1.7;
 export const COOLDOWN={dash:3.2,guard:3.6};
@@ -13,13 +14,14 @@ const TIMERS=['dashCD','guardCD','guard','rush','specialTime','hitFlash','railCD
 const TAP_RATE={rookie:3,challenger:4.6,expert:5.2,master:6.8};
 export function rng(seed){let n=seed>>>0;return ()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
 export function nearGate(x,z,margin=GATE_HALF){
- const a=Math.atan2(z,x);
- return GATES.some(g=>Math.abs(Math.atan2(Math.sin(a-g),Math.cos(a-g)))<margin);
+ const a=atan2(z,x);
+ return GATES.some(g=>Math.abs(atan2(sin(a-g),cos(a-g)))<margin);
 }
 export class Match {
- constructor(left,right,{seed=123,arena='stadium',difficulty='challenger',bots=false,practice=false}={}) {
+ constructor(left,right,{seed=123,arena='stadium',difficulty='challenger',bots=false,practice=false,versus=false}={}) {
   this.time=0;this.state='ready';this.arena=arena;this.radius=arena==='void'?5.1:5.7;this.baseRadius=this.radius;
-  this.difficulty=difficulty;this.bots=bots;this.practice=practice;this.events=[];this.winner=null;this.reason='';this.finishKind='';this.contact=0;
+  this.difficulty=difficulty;this.bots=bots;this.practice=practice;this.versus=versus;   // versus: a second player, not the AI, drives blade 1
+  this.events=[];this.winner=null;this.reason='';this.finishKind='';this.contact=0;
   this.lock=null;this.lockCD=5+rng(seed^0x9e3779b9)()*4;
   this.cue='';this.cueTaps=0;   // guided practice only, set by drill()
   this.blades=[left,right].map((id,i)=>{
@@ -31,18 +33,20 @@ export class Match {
     stats:{hits:0,guards:0,dashes:0,specials:0,damage:0,perfects:0,counters:0,rushHits:0,rails:0,cleanLaunches:0,locks:0},steer:null};
   });
  }
+ // Does the computer press the buttons for blade i?
+ auto(i){return this.bots||i===1&&!this.versus;}
  emit(type,data={}){this.events.push({type,t:this.time,...data});if(this.events.length>80)this.events.shift();}
- launch(quality=.5) {
+ launch(quality=.5,other=.5) {
   if(this.state!=='ready')return;this.state='playing';
-  quality=clamp(Number.isFinite(quality)?quality:.5,0,1);
-  this.blades.forEach((b,i)=>{const foe=this.blades[1-i],q=i===0?quality:.5;const d=Math.hypot(foe.x-b.x,foe.z-b.z);const speed=5.8+q*.6;b.vx=(foe.x-b.x)/d*speed;b.vz=(foe.z-b.z)/d*speed;b.energy=q>=.8?14:q>=.4?6:0;if(q>=.8)b.stats.cleanLaunches++;});
+  const pulls=[quality,other].map(q=>clamp(Number.isFinite(q)?q:.5,0,1));quality=pulls[0];
+  this.blades.forEach((b,i)=>{const foe=this.blades[1-i],q=pulls[i];const d=hypot(foe.x-b.x,foe.z-b.z);const speed=5.8+q*.6;b.vx=(foe.x-b.x)/d*speed;b.vz=(foe.z-b.z)/d*speed;b.energy=q>=.8?14:q>=.4?6:0;if(q>=.8)b.stats.cleanLaunches++;});
   this.emit('launch',{quality});
  }
  dash(i,target=null) {
   const b=this.blades[i],foe=this.blades[1-i];if(this.state!=='playing'||this.lock||b.dashCD>0)return false;
-  const dx=(target?.x??foe.x)-b.x,dz=(target?.z??foe.z)-b.z,d=Math.hypot(dx,dz)||1;
+  const dx=(target?.x??foe.x)-b.x,dz=(target?.z??foe.z)-b.z,d=hypot(dx,dz)||1;
   const counter=b.counterReady>0;
-  let speed=counter?12.5:11.2;if(this.arena==='rail'&&Math.hypot(b.x,b.z)>this.radius*.7&&b.railCD<=0){speed=13.5;b.railCD=5;b.stats.rails++;this.emit('rail',{i});}
+  let speed=counter?12.5:11.2;if(this.arena==='rail'&&hypot(b.x,b.z)>this.radius*.7&&b.railCD<=0){speed=13.5;b.railCD=5;b.stats.rails++;this.emit('rail',{i});}
   if(counter){b.counterRush=1;b.counterReady=0;b.counterHit=false;b.guard=0;}
   b.vx=dx/d*speed;b.vz=dz/d*speed;b.rush=counter?1:.62;b.recoil=0;b.dashCD=COOLDOWN.dash;b.stats.dashes++;this.emit('dash',{i,counter});return true;
  }
@@ -56,7 +60,7 @@ export class Match {
   const type=b.cfg.special==='chaos'?WILD[Math.floor(b.random()*4)]:b.cfg.special;
   b.specialType=type;b.specialTime=SPECIALS[type].duration;b.specialHit=false;
   this.emit('special',{i,name:b.cfg.specialName,kind:type});
-  if(type==='rush'){b.rush=1.5;b.recoil=0;const d=Math.hypot(foe.x-b.x,foe.z-b.z)||1;b.vx=(foe.x-b.x)/d*12;b.vz=(foe.z-b.z)/d*12;}
+  if(type==='rush'){b.rush=1.5;b.recoil=0;const d=hypot(foe.x-b.x,foe.z-b.z)||1;b.vx=(foe.x-b.x)/d*12;b.vz=(foe.z-b.z)/d*12;}
   const before=b.spin;
   if(type==='wave'){this.damage(1-i,14*b.specialPower,i,'special');this.push(1-i,b,7);}
   if(type==='guard')b.spin=Math.min(100,b.spin+7*b.specialPower);
@@ -69,7 +73,7 @@ export class Match {
  }
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
  push(i,from,speed){
-  const b=this.blades[i],d=Math.hypot(b.x-from.x,b.z-from.z)||1;
+  const b=this.blades[i],d=hypot(b.x-from.x,b.z-from.z)||1;
   b.vx+=(b.x-from.x)/d*speed;b.vz+=(b.z-from.z)/d*speed;
   if(b.guard<=0){b.thrown=.9;b.recoil=Math.max(b.recoil,.5);}
  }
@@ -99,12 +103,12 @@ export class Match {
   const b=this.blades[i],foe=this.blades[1-i];
   // Experts see a rush coming; only the master tier is quick enough for perfect guards.
   const reflex=this.bots||this.cue?0:{expert:.2,master:.12}[this.difficulty]??0;
-  if(reflex&&foe.rush>.1&&Math.hypot(foe.x-b.x,foe.z-b.z)<4&&b.guardCD<=0){b.reaction+=dt;if(b.reaction>=reflex)this.guard(i);}else b.reaction=0;
+  if(reflex&&foe.rush>.1&&hypot(foe.x-b.x,foe.z-b.z)<4&&b.guardCD<=0){b.reaction+=dt;if(b.reaction>=reflex)this.guard(i);}else b.reaction=0;
   if(b.warning>0){b.warning-=dt;if(b.warning<=0)this.dash(i);}
   b.decision-=dt;if(b.decision>0)return;
   const rookie=!this.bots&&this.difficulty==='rookie',expert=!this.bots&&['expert','master'].includes(this.difficulty),master=!this.bots&&this.difficulty==='master';
   b.decision=(rookie?.65:expert?.25:.4)+b.random()*.25;
-  const distance=Math.hypot(foe.x-b.x,foe.z-b.z);
+  const distance=hypot(foe.x-b.x,foe.z-b.z);
   if(foe.rush>.1&&distance<3.7&&b.random()<(rookie?.3:master?.9:expert?.7:.65))this.guard(i);
   if(b.energy>=100&&b.spin<82&&(!master||foe.guard<=0||['mend','guard','counter'].includes(b.cfg.special)))this.special(i);
   if(master&&b.counterReady>0&&b.dashCD<=0&&foe.guard<=0){this.dash(i);return;}
@@ -127,7 +131,7 @@ export class Match {
   if(cue==='counter'){me.counterReady=1.8;me.dashCD=0;}
   if(cue==='gate'){foe.spin=14;me.dashCD=0;}
   if(cue==='clash'){
-   this.lockCD=this.contact=0;const d=Math.hypot(foe.x-me.x,foe.z-me.z)||1,x=(foe.x-me.x)/d*9,z=(foe.z-me.z)/d*9;
+   this.lockCD=this.contact=0;const d=hypot(foe.x-me.x,foe.z-me.z)||1,x=(foe.x-me.x)/d*9,z=(foe.z-me.z)/d*9;
    [me,foe].forEach((b,i)=>{b.vx=i?-x:x;b.vz=i?-z:z;b.rush=.8;b.spin=Math.max(40,b.spin);this.emit('dash',{i,counter:false});});
   }
   return true;
@@ -136,20 +140,20 @@ export class Match {
  mark(b){
   if(!this.cue||this.cue==='spar'||b.steer||b.rush>0||b.thrown>0||b.recoil>.4||b.specialTime>0&&b.specialType==='rush')return null;
   const side=b===this.blades[0]?-1:1;
-  if(this.cue==='gate'){const a=GATES[2],r=side>0?this.radius-1.5:-.7;return {x:Math.cos(a)*r,z:Math.sin(a)*r};}
-  const sway=this.time*1.7;return {x:2.7*side+Math.cos(sway)*.2,z:-.7*side+Math.sin(sway)*.2};
+  if(this.cue==='gate'){const a=GATES[2],r=side>0?this.radius-1.5:-.7;return {x:cos(a)*r,z:sin(a)*r};}
+  const sway=this.time*1.7;return {x:2.7*side+cos(sway)*.2,z:-.7*side+sin(sway)*.2};
  }
  // Every blade shares one autopilot: ride the bowl after a hit, then come back
  // in for the next one. Player actions and steering supply the advantage.
  autopilot(b,foe){
   if(b.steer)return b.steer;
   if(b.specialTime>0&&b.specialType==='rush'&&!b.specialHit||b.counterRush>0&&!b.counterHit)return foe;
-  const r=Math.hypot(b.x,b.z);
+  const r=hypot(b.x,b.z);
   if(b.recoil>0){
-   const a=Math.atan2(b.z,b.x)+b.orbit*.75,ride=Math.min(this.radius*.8,b.role.ride);
-   return {x:Math.cos(a)*ride,z:Math.sin(a)*ride};
+   const a=atan2(b.z,b.x)+b.orbit*.75,ride=Math.min(this.radius*.8,b.role.ride);
+   return {x:cos(a)*ride,z:sin(a)*ride};
   }
-  const dist=Math.hypot(foe.x-b.x,foe.z-b.z)||1,orbit=b.guard>0?1.7:.35;
+  const dist=hypot(foe.x-b.x,foe.z-b.z)||1,orbit=b.guard>0?1.7:.35;
   // Aim where the rival is heading, slightly off-centre, so paths curve.
   const lead=Math.min(.45,dist*.07);
   let x=foe.x+foe.vx*lead-(foe.z-b.z)/dist*orbit*b.orbit,z=foe.z+foe.vz*lead+(foe.x-b.x)/dist*orbit*b.orbit;
@@ -158,32 +162,32 @@ export class Match {
  }
  move(b,i,dt){
   const foe=this.blades[1-i],mark=this.mark(b),to=mark||this.autopilot(b,foe);
-  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz)||1;
+  const dx=to.x-b.x,dz=to.z-b.z,d=hypot(dx,dz)||1;
   if(mark){   // glide to a drill's mark and wait there
-   const go=Math.min(6.5,d*3)/d,k=1-Math.exp(-dt*8);b.vx+=(dx*go-b.vx)*k;b.vz+=(dz*go-b.vz)*k;
+   const go=Math.min(6.5,d*3)/d,k=1-exp(-dt*8);b.vx+=(dx*go-b.vx)*k;b.vz+=(dz*go-b.vz)*k;
   }else this.drive(b,dx/d,dz/d,dt);
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   this.wall(b,i);
-  if(this.arena==='volcano'&&this.time%10>8&&Math.hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
+  if(this.arena==='volcano'&&this.time%10>8&&hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
  }
  drive(b,ux,uz,dt){
   const force=b.rush>0?4:b.thrown>0?3:13;b.vx+=ux*force*dt;b.vz+=uz*force*dt;
   // Gravity pulls down the bowl; the spinning tip makes every path curl.
-  const r=Math.hypot(b.x,b.z),pull=surfaceSlope(r)*7*dt/(r||1);b.vx-=b.x*pull;b.vz-=b.z*pull;
+  const r=hypot(b.x,b.z),pull=surfaceSlope(r)*7*dt/(r||1);b.vx-=b.x*pull;b.vz-=b.z*pull;
   const curl=(b.rush>0?.12:.5)*b.cfg.spin*dt,vx=b.vx;b.vx-=b.vz*curl;b.vz+=vx*curl;
-  const friction=Math.exp(-dt*(this.arena==='glacier'?.75:1.05));b.vx*=friction;b.vz*=friction;
-  const speed=Math.hypot(b.vx,b.vz),cap=b.rush>0||b.thrown>0?13.5:b.guard>0?b.role.speed*.75:b.role.speed*(.62+.38*b.spin/100);
+  const friction=exp(-dt*(this.arena==='glacier'?.75:1.05));b.vx*=friction;b.vz*=friction;
+  const speed=hypot(b.vx,b.vz),cap=b.rush>0||b.thrown>0?13.5:b.guard>0?b.role.speed*.75:b.role.speed*(.62+.38*b.spin/100);
   if(speed>cap){const k=b.rush>0||b.thrown>0?cap/speed:Math.max(cap/speed,1-dt*6);b.vx*=k;b.vz*=k;}
  }
  wall(b,i){
-  const r=Math.hypot(b.x,b.z),limit=this.radius-.65;if(r<=limit)return;
+  const r=hypot(b.x,b.z),limit=this.radius-.65;if(r<=limit)return;
   const nx=b.x/r,nz=b.z/r,out=b.vx*nx+b.vz*nz;
   if(b.thrown>0&&out>4.8&&b.guard<=0&&b.spin<GATE_SPIN&&(!this.practice||this.cue==='gate'&&i===1)&&this.time<=32&&nearGate(b.x,b.z)){b.out=true;return;}
   b.x=nx*limit;b.z=nz*limit;
   if(out>0){b.vx-=1.7*out*nx;b.vz-=1.7*out*nz;if(out>5){b.spin=Math.max(0,b.spin-.7);this.emit('wall',{i,x:b.x,z:b.z,power:out});}}
  }
  collide(){
-  const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz),min=1.32;if(dist>=min)return;
+  const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=hypot(dx,dz),min=1.32;if(dist>=min)return;
   const nx=dist>1e-6?dx/dist:1,nz=dist>1e-6?dz/dist:0,over=(min-dist)/2;a.x-=nx*over;a.z-=nz*over;b.x+=nx*over;b.z+=nz*over;
   const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel>=0)return;
   if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!(x.specialTime>0&&x.specialType==='rush')&&x.counterRush<=0)){this.startLock(nx,nz);return;}
@@ -206,7 +210,7 @@ export class Match {
  // Two hard-charging blades grind against each other. Fast tapping wins it.
  startLock(nx,nz){
   const [a,b]=this.blades;
-  this.lock={t:LOCK_TIME,x:(a.x+b.x)/2,z:(a.z+b.z)/2,angle:Math.atan2(nz,nx),push:[0,0],next:[.25,.25]};
+  this.lock={t:LOCK_TIME,x:(a.x+b.x)/2,z:(a.z+b.z)/2,angle:atan2(nz,nx),push:[0,0],next:[.25,.25]};
   this.blades.forEach(x=>{x.warning=0;x.rush=0;x.recoil=0;});
   this.emit('lock',{x:this.lock.x,z:this.lock.z});
  }
@@ -214,11 +218,11 @@ export class Match {
  lockLead(){return this.lock?clamp((this.lock.push[0]-this.lock.push[1])/8,-1,1):0;}
  stepLock(dt){
   const l=this.lock;l.t-=dt;l.angle+=dt*2.4;
-  const ease=Math.exp(-dt*1.2);l.x*=ease;l.z*=ease;
+  const ease=exp(-dt*1.2);l.x*=ease;l.z*=ease;
   this.blades.forEach((b,i)=>{
-   const side=i?1:-1;b.x=l.x+Math.cos(l.angle)*.66*side;b.z=l.z+Math.sin(l.angle)*.66*side;b.vx=b.vz=0;
+   const side=i?1:-1;b.x=l.x+cos(l.angle)*.66*side;b.z=l.z+sin(l.angle)*.66*side;b.vx=b.vz=0;
    b.angle+=dt*(8+b.spin*.075)*b.cfg.spin;
-   if(this.bots||i===1){l.next[i]-=dt;if(l.next[i]<=0){this.mash(i);l.next[i]=(.6+b.random()*.8)/(this.cue?this.cueTaps:this.bots?5:TAP_RATE[this.difficulty]??4.6);}}
+   if(this.auto(i)){l.next[i]-=dt;if(l.next[i]<=0){this.mash(i);l.next[i]=(.6+b.random()*.8)/(this.cue?this.cueTaps:this.bots?5:TAP_RATE[this.difficulty]??4.6);}}
   });
   if(l.t>0)return;
   const [p,q]=l.push,winner=p===q?null:p>q?0:1,at={x:l.x,z:l.z};
@@ -242,10 +246,10 @@ export class Match {
     for(const k of TIMERS)b[k]=Math.max(0,b[k]-dt);
     if(rushing&&b.specialTime<=0)this.emit('rush-miss',{i});
     b.angle+=dt*(8+Math.max(0,b.spin)*.075)*b.cfg.spin;
-    b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&Math.hypot(b.x,b.z)<1.4?1.8:0)),0,100);
+    b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&hypot(b.x,b.z)<1.4?1.8:0)),0,100);
     b.burst=Math.max(0,b.burst-dt*2.5);
     b.spin=Math.max(0,b.spin-b.role.decay*dt*(this.time>35?1.9:1));
-    if(this.bots||i===1)this.ai(i,dt);
+    if(this.auto(i))this.ai(i,dt);
     this.move(b,i,dt);
    });
    this.collide();

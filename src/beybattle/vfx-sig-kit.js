@@ -173,7 +173,7 @@ export class Signature {
  pieces(geometry, finish, options) { const p = new Pieces(geometry, finish, this.u, options); this.group.add(p.mesh); this.parts.push(p); return p; }
  start(kind) {
   const f = this.fx.fighters[this.i]; this.kind = kind; this.strike = strikeAt(this.spec, kind); this.active = this.on = true; this.clock = this.time = this.off = 0; this.power = 0; this.hitAge = 9; this.struck = null;
-  this.rate = this.i ? this.spec.hold/this.spec.rival : 1; this.origin.x = f.pos.x; this.origin.z = f.pos.z; this.u.uHit.value.set(0, 0, 9, 0); this.begin?.();
+  this.rate = this.i && !this.fx.even ? this.spec.hold/this.spec.rival : 1; this.origin.x = f.pos.x; this.origin.z = f.pos.z; this.u.uHit.value.set(0, 0, 9, 0); this.begin?.();
  }
  stop() { this.active = this.on = false; this.struck = null; this.group.visible = false; this.power = 0; }
  // The real special is still running for this blade.

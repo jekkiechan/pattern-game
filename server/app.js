@@ -1,5 +1,7 @@
 import {createHash,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SLOTS,validateProgress} from '../src/shared/save-data.js';
+import {createRooms} from './rooms.js';
+import {createIce} from './ice.js';
 
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -7,13 +9,14 @@ const newCode=()=>randomBytes(20).toString('hex').match(/.{1,8}/g).join('-');
 const normalizeCode=value=>String(value||'').replace(/-/g,'').trim().toLowerCase();
 const publicUser=user=>({id:user.id,name:user.name,username:user.username});
 
-export function createApp({database,auth,recovery,baseURL}){
+export function createApp({database,auth,recovery,baseURL,ice=createIce()}){
  async function throttle(key,max){
   const result=await database.query(`INSERT INTO trainer_throttle (key,count,expires_at) VALUES ($1,1,now()+interval '5 minutes')
    ON CONFLICT (key) DO UPDATE SET count=CASE WHEN trainer_throttle.expires_at<now() THEN 1 ELSE trainer_throttle.count+1 END,
    expires_at=CASE WHEN trainer_throttle.expires_at<now() THEN now()+interval '5 minutes' ELSE trainer_throttle.expires_at END RETURNING count`,[hash(key)]);
   return result.rows[0].count<=max;
  }
+ const rooms=createRooms({database,throttle,json,ice});
  return async function handle(request){
   try{
    const url=new URL(request.url),path=url.pathname;
@@ -37,6 +40,8 @@ export function createApp({database,auth,recovery,baseURL}){
     }
     const response=await auth.handler(request);response.headers.set('Cache-Control','no-store');return response;
    }
+   // Playing a friend needs no account, so rooms come before the sign-in check.
+   if(path==='/api/room'||path.startsWith('/api/room/'))return await rooms(request,path.slice('/api/room'.length));
    if(path==='/api/trainer/recover'&&request.method==='POST'){
     const body=await request.json(),username=String(body.username||'').toLowerCase();
     const ip=request.headers.get('x-real-ip')||'local';

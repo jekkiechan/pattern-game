@@ -87,6 +87,10 @@ def body(browser):
    for(const i of [0,1]){for(const b of m.blades)b.spin=90;m.blades[i].energy=100;m.special(i);draw('special '+i,14,.1);}
    m.guard(0);m.dash(1);draw('guard and dash',6);d.event({type:'lock',x:0,z:0});d.event({type:'lock-end',winner:0,x:0,z:0});draw('clash',3);d.event({type:'finish',winner:0,loser:1,kind:'burst'});draw('burst',4);return held;}''')
   assert len({tuple(n) for n in held.values()})==1,(tier,'made ready before the fight',held)
+ # The view from above, for two players on one screen, may not need anything more either.
+ smooth.evaluate("()=>{__bey.stage({player:31,rival:19});__bey.display.players({even:true,above:true});__bey.display.battle(__bey.match);}");assert smooth.evaluate('''()=>{const d=__bey.display,m=__bey.match,count=()=>{const i=d.renderer.info;return [i.programs.length,i.memory.geometries,i.memory.textures].join();},seen=new Set();
+  const draw=(n,dt=1/20)=>{for(let k=0;k<n;k++){if(m.state==='playing')for(let s=0;s<6;s++)m.step();for(const e of m.events.splice(0))d.event(e);d.render(dt,1,dt);}seen.add(count());};
+  draw(2);m.launch(0,1);d.rip();draw(12);for(const i of [0,1]){m.lock=null;for(const b of m.blades)b.spin=90;m.blades[i].energy=100;m.special(i);draw(14,.1);}return seen.size}''')==1,'made ready before a shared fight'
  smooth.close()
  print('Entrance scene',flush=True)
  # Phases run on a clock that a slow screenshot can outlast, so hold each one until it has been checked.

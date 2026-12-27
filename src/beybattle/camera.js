@@ -19,6 +19,7 @@ export class Director {
   this.focus = new T.Vector3(); this.spread = 6.35; this.side = new T.Vector3(); this.dir = new T.Vector3();
   this.insets = {top:0, bottom:0}; this.band = {below:0, above:0};
   this.motion = true;
+  this.above = false;   // two players at the two ends of one screen: look straight down, blade 0 nearest the bottom
   this.reset();
  }
  reset() { this.trauma = 0; this.punch = 0; this.slow = 0; this.slowScale = 1; this.hold = 0; this.clock = 0; this.spread = 6.35; this.focus.set(0, 0, 0); this.cut('follow'); }
@@ -35,7 +36,7 @@ export class Director {
   const {top, bottom} = this.insets, usable = Math.max(.4, 1-(top+bottom)/height);
   this.portrait = this.aspect < .8;
   this.baseFov = this.portrait ? 50 : this.aspect > 1.9 ? 34 : 38;
-  this.elevation = this.portrait ? .94 : .72;
+  this.elevation = this.above ? 1.32 : this.portrait ? .94 : .72;
   // Distance at which everything within r of the focus stays in the clear area.
   const v = Math.tan(this.baseFov*Math.PI/360), h = v*this.aspect;
   this.reachScale = r => Math.max(r/h, r*Math.sin(this.elevation)/(v*usable)+r*.54);
@@ -69,12 +70,12 @@ export class Director {
   this.trauma = Math.max(0, this.trauma-dt*1.9); this.punch = Math.max(0, this.punch-dt*4);
   // Reduced motion: one still, wide view, at once, whatever was playing before.
   if (!this.motion) this.trauma = this.punch = this.hold = this.slow = 0;
-  const shot = this.motion ? this.shot : 'follow';
+  const still = !this.motion || this.above, shot = still ? 'follow' : this.shot;
   this.track(dt, fighters);
   this.inset = 1;
   this[shot+'Shot'](this.t, fighters);
   if (shot === 'special' || shot === 'signature' || shot === 'finish' || shot === 'lock') this.keepInside();
-  const k = this.blend && this.motion ? ease(clamp(this.t/this.blend, 0, 1)) : 1;
+  const k = this.blend && !still ? ease(clamp(this.t/this.blend, 0, 1)) : 1;
   this.pos.lerpVectors(this.fromPos, this.goalPos, k); this.look.lerpVectors(this.fromLook, this.goalLook, k); this.fov = lerp(this.fromFov, this.goalFov, k);
   const c = this.camera, s = this.trauma*this.trauma, n = this.clock;
   c.position.copy(this.pos);
@@ -84,7 +85,7 @@ export class Director {
   c.fov = this.fov-this.punch*2.2; this.applyInsets(this.inset); c.updateProjectionMatrix();
  }
  track(dt, fighters) {
-  if (!this.motion) { this.focus.set(0, 0, 0); this.spread = 6.35; return; }
+  if (!this.motion || this.above) { this.focus.set(0, 0, 0); this.spread = 6.35; return; }
   if (!fighters) return;
   const [a, b] = fighters, pull = .62, rate = 2;
   this.focus.x = damp(this.focus.x, (a.pos.x+b.pos.x)/2*pull, rate, dt); this.focus.z = damp(this.focus.z, (a.pos.z+b.pos.z)/2*pull, rate, dt);
@@ -92,7 +93,7 @@ export class Director {
   this.spread = damp(this.spread, want, want > this.spread ? 3.5 : 1, dt);
  }
  followShot() {
-  const d = this.reachScale(this.spread), yaw = this.motion ? Math.sin(this.clock*.16)*.13 : 0, e = this.elevation;
+  const d = this.reachScale(this.spread), yaw = this.above ? -Math.PI/2 : this.motion ? Math.sin(this.clock*.16)*.13 : 0, e = this.elevation;
   this.goalLook.set(this.focus.x, .25, this.focus.z);
   this.goalPos.set(this.focus.x*.8+Math.sin(yaw)*Math.cos(e)*d, .25+Math.sin(e)*d, this.focus.z+Math.cos(yaw)*Math.cos(e)*d);
   this.goalFov = this.baseFov;

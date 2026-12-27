@@ -92,7 +92,7 @@ jobs:
       - run: npm run test:accounts
       - run: python -m pip install -r tests/requirements.txt
       - run: python -m playwright install --with-deps chromium
-      - name: Verify real account flows with local Postgres
+      - name: Verify real account flows and two-player battles with local Postgres
         env:
           QA_OUTPUT: ${{ runner.temp }}/qa-accounts
         run: |
@@ -104,6 +104,7 @@ jobs:
             sleep 1
           done
           python tests/accounts_check.py
+          python tests/friend_check.py
       - name: Upload account screenshots and logs
         if: always()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5

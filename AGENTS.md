@@ -94,6 +94,8 @@ current player experience, controls and detailed validation results.
   and pixel density; reuse and cull artwork/geometry to keep frame work bounded.
 - Keep Canvas fallback playable. Self-host runtime assets, fonts and dependencies;
   retain licenses and attribution. Do not introduce runtime CDN dependencies.
+- Two players: online with a four-letter code, or two seats on one screen. No strangers, no chat. Both seats get
+  the same rules, information and room; neither is "player one" on screen.
 - Good blades are won, not given: four plain starters, the rest from the League Run
   (`prize` in `progression.js`). Every locked blade says how to win it, on a button that goes there.
 - Preserve earned unlocks, best results and achievements on losses/replays.

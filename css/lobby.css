@@ -55,7 +55,9 @@ body[data-screen=home] { overflow:hidden; }
 .rail-all { display:grid; place-content:center; border-radius:12px; color:#fff; background:var(--navy-body); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #6d99dd,0 4px 0 2px #050a1e80; } .rail-all b { font:italic 800 22px/.9 var(--font-display); } .rail-all span { font:600 13px/1 var(--font-display); text-transform:uppercase; color:#cfe2ff; }
 .rail-tile:active, .rail-all:active { transform:scale(.95); } @media (prefers-reduced-motion:no-preference) { body:not(.reduced-motion) .rail-tile { transition:transform .16s; } }
 
-.play-now { grid-area:4/1/5/3; justify-self:center; flex-direction:column; gap:1px; width:min(300px,82%); min-height:78px; margin:4px 0 20px; padding:0 20px 7px; }
+.play-row { grid-area:4/1/5/3; justify-self:center; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px; width:min(400px,100%); margin:4px 0 20px; }
+.play-now { flex-direction:column; gap:1px; min-width:0; min-height:78px; padding:0 14px 7px; }
+.play-friend { flex-direction:column; gap:5px; min-height:0; padding:4px 20px 10px; font-size:16px; } .play-friend .ico { font-size:32px; }
 .play-now b { font:italic 800 39px/1 var(--font-wide); } .play-now small { font-size:14px; } .play-now::before { border-radius:16px; }
 
 .mode-league { grid-area:5/1; --a:#ffb73a; --b:#a94c08; } .mode-road { grid-area:5/2; --a:#4fd6a4; --b:#0d6a78; }
@@ -79,9 +81,9 @@ body[data-screen=result] .dock, body[data-screen=bracket] .dock, body[data-scene
 @media (max-width:350px) { .plate-words { padding-right:12px; } .plate-words b { max-width:78px; } .plate-rank { font-size:12px; } .plate-rank span { display:none; } .plate-bar { width:58px; } }
 @media (max-width:479px) { .counters { display:none; } .app-header nav { margin-left:auto; } .dock-tab { padding-inline:0; } }
 @media (max-width:359px) { .dock-tab span { font-size:13px; } .plate-words b, .plate-bar { max-width:72px; } }
-@media (max-width:699px) and (max-height:760px) { .home-screen { padding-bottom:12px; } .play-now { min-height:68px; margin-bottom:14px; } .play-now b { font-size:32px; } .home-screen .g-card { height:78px; } .rail { padding:8px var(--edge-r) 8px var(--edge); } .home-screen { --rw:48px; } .lobby-name .move-chips { display:none; } .lobby-name h2 { font-size:clamp(32px,9.6vw,44px); } .lobby-name #featured-tier { display:none; } }
+@media (max-width:699px) and (max-height:760px) { .home-screen { padding-bottom:12px; } .play-row { margin-bottom:14px; } .play-now { min-height:68px; } .play-friend .ico { font-size:27px; } .play-friend { gap:3px; } .play-now b { font-size:32px; } .home-screen .g-card { height:78px; } .rail { padding:8px var(--edge-r) 8px var(--edge); } .home-screen { --rw:48px; } .lobby-name .move-chips { display:none; } .lobby-name h2 { font-size:clamp(32px,9.6vw,44px); } .lobby-name #featured-tier { display:none; } }
 @media (max-width:389px) { .side-btn span { font-size:12px; } .card-title strong { font-size:19px; } }
-@media (max-width:699px) and (max-height:620px) { :root { --hud:58px; } .rail, .lobby-line { display:none; } .home-screen .g-card { height:66px; } .card-title > span { display:none; } .card-title { bottom:18px; } .play-now { min-height:60px; margin-top:8px; } .play-now b { font-size:27px; } .play-now small { font-size:12px; }  .side-btn span { font-size:12px; } }
+@media (max-width:699px) and (max-height:620px) { :root { --hud:58px; } .rail, .lobby-line { display:none; } .home-screen .g-card { height:66px; } .card-title > span { display:none; } .card-title { bottom:18px; } .play-row { margin-top:8px; } .play-now { min-height:60px; } .play-friend { font-size:13px; padding-inline:16px; } .play-friend .ico { font-size:23px; } .play-now b { font-size:27px; } .play-now small { font-size:12px; }  .side-btn span { font-size:12px; } }
 
 /* --- iPads and wider --------------------------------------------------- */
 @media (min-width:700px) {
@@ -90,7 +92,7 @@ body[data-screen=result] .dock, body[data-screen=bracket] .dock, body[data-scene
  .lobby-name h2 { font-size:clamp(56px,8.4vw,90px); } .lobby-name h2[data-long=true] { font-size:clamp(44px,6.3vw,68px); } .hero-claim, .lobby-line .role-chip { font-size:21px; }
  .lobby-name .stat-bars { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; width:min(600px,100%); margin-top:6px; } .lobby-name .stat-bar { grid-template-columns:auto 1fr 20px; gap:7px; } .lobby-name .stat-bar span, .lobby-name .stat-bar em { -webkit-text-stroke:3px var(--ink); paint-order:stroke fill; }
  .rail { justify-content:safe center; gap:14px; } .home-screen { --rw:74px; --under-logo:86px; } .lobby-name .move-chip { min-height:32px; font-size:17px; } .side-card { width:70px; margin-bottom:3px; } .rail-all b { font-size:27px; } .rail-tile em { font-size:13px; }
- .play-now { width:380px; min-height:100px; margin:8px 0 30px; } .play-now b { font-size:54px; } .play-now small { font-size:19px; } .play-now::before { border-radius:20px; inset:0 8px; }
+ .play-row { width:min(560px,100%); margin:8px 0 30px; } .play-now { min-height:100px; } .play-friend { font-size:23px; padding-inline:30px; } .play-friend .ico { font-size:44px; } .play-now b { font-size:54px; } .play-now small { font-size:19px; } .play-now::before { border-radius:20px; inset:0 8px; }
  .side-btn { min-width:108px; } .side-btn img { width:86px; height:86px; margin-bottom:-12px; } .side-btn span { font-size:17px; } .sides { gap:26px; }
 
  .mode-league .tier-face .spirit { width:64%; } .mode-league .tier-face .blade { width:190px; height:160px; } .mode-league .tier-face .spirit + .blade { width:120px; height:96px; right:112px; }
@@ -99,7 +101,7 @@ body[data-screen=result] .dock, body[data-screen=bracket] .dock, body[data-scene
 /* Sideways iPads and computers: stage in the middle, a mode on each side. */
 @media (min-width:900px) and (orientation:landscape) and (min-height:541px) {
  .home-screen { --rw:68px; --under-logo:16px; grid-template-columns:clamp(240px,25vw,360px) minmax(0,1fr) clamp(240px,25vw,360px); grid-template-rows:minmax(0,1fr) auto auto auto; column-gap:22px; padding-bottom:18px; }
- .hero-space { grid-area:1/2; } .lobby-name { grid-area:2/2; } .rail { grid-area:3/2; margin:0; padding:12px 6px; } .rail { -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); } .play-now { grid-area:4/2; margin:4px 0 14px; min-height:92px; } .play-now b { font-size:46px; }
+ .hero-space { grid-area:1/2; } .lobby-name { grid-area:2/2; } .rail { grid-area:3/2; margin:0; padding:12px 6px; } .rail { -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); } .play-row { grid-area:4/2; margin:4px 0 14px; } .play-now { min-height:92px; } .play-friend { font-size:19px; padding-inline:24px; } .play-friend .ico { font-size:38px; } .play-now b { font-size:46px; }
  .lobby-name h2 { font-size:clamp(46px,min(5.8vw,9.4vh),90px); } .lobby-name h2[data-long=true] { font-size:clamp(34px,min(4.1vw,7vh),64px); } .lobby-name { gap:3px; }
  .home-screen .g-card { height:min(280px,38vh); align-self:end; } .mode-league { grid-area:1/1/3/2; } .mode-road { grid-area:1/3/3/4; } .home-screen .pop { top:-64px; }
  .card-title { bottom:auto; top:16px; right:16px; } .card-title strong { font-size:clamp(30px,3.2vw,44px); }
@@ -114,14 +116,14 @@ body[data-screen=result] .dock, body[data-screen=bracket] .dock, body[data-scene
 @media (min-width:900px) and (max-width:1100px) and (orientation:landscape) { .count-cups { display:none; } }
 @media (min-width:1100px) and (orientation:landscape) and (min-height:541px) { .count-seals { display:inline-flex; } }
 @media (min-width:900px) and (orientation:landscape) and (min-height:541px) and (max-height:880px) { .lobby-name .stat-bars { display:none; } }
-@media (min-width:900px) and (orientation:landscape) and (min-height:541px) and (max-height:780px) { .play-now { min-height:80px; } .play-now b { font-size:39px; } .play-now small { font-size:16px; } .home-screen { --rw:58px; } .side-card { width:58px; } .side-btn img { width:72px; height:72px; } }
+@media (min-width:900px) and (orientation:landscape) and (min-height:541px) and (max-height:780px) { .play-now { min-height:80px; } .play-now b { font-size:39px; } .play-now small { font-size:16px; } .play-friend { font-size:16px; padding-inline:18px; } .play-friend .ico { font-size:32px; } .home-screen { --rw:58px; } .side-card { width:58px; } .side-btn img { width:72px; height:72px; } }
 /* A phone held sideways. */
 @media (orientation:landscape) and (max-height:540px) {
  :root { --hud:56px; } .home-screen { grid-template-columns:minmax(170px,25vw) minmax(0,1fr) minmax(190px,27vw); grid-template-rows:1fr 1fr auto; gap:14px 18px; padding-bottom:16px; padding-top:18px; }
  .hero-space { grid-area:1/2/3/3; } .lobby-name { grid-area:3/2; gap:2px; } .lobby-name h2 { font-size:clamp(28px,10vh,40px); } .lobby-name h2[data-long=true] { font-size:32px; } .lobby-line, .lobby-name #featured-tier, .rail, .lobby-name .move-chips, .lobby-name .stat-bars { display:none; } .home-screen { --under-logo:34px; } .side-card { width:34px; }
  .mode-league { grid-area:1/1; } .mode-road { grid-area:2/1/4/2; } .home-screen .g-card { height:auto; min-height:0; } .home-screen .pop { top:-14px; } .card-title { left:13px; bottom:14px; } .card-title strong { font-size:21px; } .card-title > span { font-size:13px; }
  .sides-left { grid-area:1/3; justify-self:start; } .sides-right { grid-area:1/3; justify-self:end; } .sides { grid-auto-flow:column; gap:8px; align-content:end; padding:0; } .side-btn, .sides .side-btn { min-width:62px; } .side-btn img { width:46px; height:46px; } .side-btn span { font-size:12px; } #learn-button { display:none; }
- .play-now { grid-area:2/3/4/4; align-self:end; width:100%; min-height:82px; margin:0 0 4px; } .play-now b { font-size:34px; } .play-now small { font-size:14px; }
+ .play-row { grid-area:2/3/4/4; align-self:end; grid-template-columns:minmax(0,1fr); gap:9px; width:100%; margin:0 0 4px; } .play-now { min-height:74px; } .play-friend { flex-direction:row; gap:9px; min-height:48px; padding:0 16px 5px; font-size:18px; } .play-friend .ico { font-size:22px; } .play-now b { font-size:34px; } .play-now small { font-size:14px; }
    .plate-blade { width:46px; height:46px; } .plate-bar { display:none; } .count-cups, .count-seals { display:none; }
  .cast img:nth-child(1) { right:-20px; } .cast img:nth-child(2) { right:58px; } .cast img:nth-child(3) { right:16px; }
  .mode-league .tier-face .blade { width:116px; height:104px; right:-14px; } .mode-league .tier-face .spirit + .blade { width:70px; height:56px; right:70px; }
@@ -131,7 +133,7 @@ body[data-screen=result] .dock, body[data-screen=bracket] .dock, body[data-scene
 /* The lobby arrives from its own edges, once per visit. */
 @media (prefers-reduced-motion:no-preference) {
  body:not(.reduced-motion)[data-screen=home] :is(.mode-league,.sides-left) { animation:left-in .42s .05s ease-out backwards; } body:not(.reduced-motion)[data-screen=home] :is(.mode-road,.sides-right) { animation:right-in .42s .05s ease-out backwards; }
- body:not(.reduced-motion)[data-screen=home] :is(.play-now,.rail,.lobby-name) { animation:rise-in .42s .1s ease-out backwards; }
+ body:not(.reduced-motion)[data-screen=home] :is(.play-row,.rail,.lobby-name) { animation:rise-in .42s .1s ease-out backwards; }
  body:not(.reduced-motion):not(.performance-mode) .cast img:nth-child(3) { animation:g-bob 4.2s ease-in-out infinite; } body:not(.reduced-motion):not(.performance-mode) .rail-tile:first-child .tier-frame::before { animation:holo 7s linear infinite; }
 }
 body.page-hidden .home-screen *, body.page-hidden .backdrop img { animation-play-state:paused !important; }

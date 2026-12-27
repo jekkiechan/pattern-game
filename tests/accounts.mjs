@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {accountFixture} from './account-fixture.mjs';
 import {requestURL} from '../server/request.js';
+import {createIce} from '../server/ice.js';
 
 const base='http://localhost:8000',fixture=await accountFixture(base);
 assert.equal(requestURL({url:'/api/trainer?__trainer_route=auth%2Fget-session&disableCookieCache=true'},base).href,base+'/api/auth/get-session?disableCookieCache=true');
 assert.equal(requestURL({url:'/api/trainer',query:{__trainer_route:'auth/sign-up/email'}},base).pathname,'/api/auth/sign-up/email');
 assert.equal(requestURL({url:'/api/auth/get-session'},base).pathname,'/api/auth/get-session');
 function player(){let cookie='',id;return {get id(){return id;},async request(path,body,method=body?'POST':'GET',extra={}){
- const url=requestURL({url:'/api/trainer?__trainer_route='+encodeURIComponent(path)},base);
+ const [route,query]=path.split('?'),url=requestURL({url:'/api/trainer?__trainer_route='+encodeURIComponent(route)+(query?'&'+query:'')},base);
  const response=await fixture.handle(new Request(url,{method,headers:{origin:base,'content-type':'application/json',cookie,...(id?{'x-trainer-id':id}:{}),...extra},...(body?{body:JSON.stringify(body)}:{})}));
  for(const value of response.headers.getSetCookie()){const part=value.split(';')[0];const name=part.split('=')[0];cookie=cookie.split('; ').filter(c=>!c.startsWith(name+'=')).concat(part).filter(Boolean).join('; ');}
  const data=await response.json();if(data.user)id=data.user.id;return {status:response.status,data,cookies:response.headers.getSetCookie()};
@@ -67,5 +68,40 @@ try{
  assert.equal((await anonymous.request('trainer/recover',{username:'nephew',code:'wrong',password:'another-password'})).status,429);
  const rows=await fixture.database.query('SELECT code_hash FROM trainer_recovery WHERE user_id=$1',[nephew.id]);assert.notEqual(rows.rows[0].code_hash,recovered.data.recoveryCode);
  assert.equal((await uncle.request('trainer/progress')).status,200,'Recovery leaves the other account signed in');
- console.log('Accounts: creation, isolation, optimistic saves, CSRF, recovery, revocation and rate limits passed.');
+ // Rooms for playing a friend: no account, the code is the way in, the key belongs to whoever made the room.
+ {
+  const {database}=fixture,host=player(),guest=player(),sdp='v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\n',id='abcdef0123456789',key=k=>({'x-room-key':k});
+  assert.equal((await guest.request('room/BCDF')).status,404,'the first call makes its own table');
+  const made=await host.request('room',{});assert.equal(made.status,200);assert.match(made.data.code,/^[BCDFGHJKLMNPQRTVWXYZ]{4}$/);assert(made.data.ice[0].urls.every(url=>url.startsWith('stun:')));
+  const room='room/'+made.data.code,mine=key(made.data.key);
+  const stored=(await database.query('SELECT * FROM friend_room')).rows[0];assert(!JSON.stringify(stored).includes(made.data.key),'only a hash of the key is kept');
+  assert.equal((await guest.request('room/BCDFG')).status,404);assert.equal((await guest.request(room.toLowerCase())).status,404);
+  assert.deepEqual((await host.request(room+'/offer',null,'GET',mine)).data,{},'nobody has knocked yet');
+  const found=await guest.request(room);assert.equal(found.data.here,true);assert(!('key' in found.data));
+  for(const bad of [{id,sdp:'hello'},{id:'x',sdp},{sdp},{id,sdp:'v=0'+'a'.repeat(13000)},{id:id+"';--",sdp}])assert.equal((await guest.request(room+'/offer',bad)).status,400);
+  assert.equal((await guest.request(room+'/offer',{id,sdp})).status,200);
+  assert.equal((await guest.request(room+'/offer',null,'GET')).status,404,'only the host reads what guests leave');
+  assert.equal((await guest.request(room+'/answer',{id,sdp},'POST',key('wrong'))).status,404,'nobody else can answer for the host');
+  for(const [path,init] of [['/offer',[null,'GET',key('wrong')]],['/answer?id=somebodyelse',[null,'GET']],['/answer',[{id,sdp},'POST',key('wrong')]]]){
+   const real=await guest.request(room+path,...init),none=await guest.request((room==='room/BBBB'?'room/CCCC':'room/BBBB')+path,...init);assert.deepEqual([real.status,real.data],[none.status,none.data],'an uncounted call must not say which codes are real');
+  }
+  assert.deepEqual((await host.request(room+'/offer',null,'GET',mine)).data,{id,sdp});assert.deepEqual((await host.request(room+'/offer?after='+id,null,'GET',mine)).data,{});
+  assert.deepEqual((await guest.request(room+'/answer?id='+id)).data,{here:true,sdp:null});
+  assert.equal((await host.request(room+'/answer',{id,sdp:sdp+'a=1'},'POST',mine)).status,200);
+  assert.equal((await guest.request(room+'/answer?id='+id)).data.sdp,sdp+'a=1');assert.equal((await guest.request(room+'/answer?id=somebodyelse')).data.sdp,null);
+  assert.equal((await host.request('room',{},'POST',{origin:'https://elsewhere.example'})).status,403);
+  await database.query("UPDATE friend_room SET host_seen=now()-interval '1 minute'");assert.equal((await guest.request(room)).data.here,false,'the host has put the game away');
+  await database.query("UPDATE friend_room SET expires_at=now()-interval '1 second'");assert.equal((await guest.request(room)).status,404);
+  assert.equal((await host.request(room+'/offer',null,'GET',mine)).status,404);
+  assert.equal((await host.request('room',{})).status,200);assert.equal((await database.query('SELECT count(*)::int AS n FROM friend_room')).rows[0].n,1,'old rooms are swept out');
+  for(let i=0;i<18;i++)assert.equal((await host.request('room',{})).status,200);assert.equal((await host.request('room',{})).status,429);
+  let status;for(let i=0;i<130;i++)status=(await guest.request('room/BBBB')).status;assert.equal(status,429,'codes cannot be tried one after another');
+  // The relay is an extra: without a key, or when it is down, a direct path is still offered.
+  const urls=list=>list.flatMap(s=>s.urls);let calls=[],answer=()=>Response.json({iceServers:[{urls:['stun:x:3478']},{urls:['turn:x:3478?transport=udp','turn:x:53?transport=udp'],username:'u',credential:'c'}]});
+  const env={TURN_KEY_ID:'id',TURN_KEY_API_TOKEN:'secret'},fetch=async(...a)=>{calls.push(a);return answer();};let time=0;
+  assert((await createIce({env:{},fetch})()).length===1&&!calls.length);
+  const ice=createIce({env,fetch,now:()=>time}),list=await ice();assert.equal(calls[0][1].headers.Authorization,'Bearer secret');assert(!JSON.stringify(list).includes('secret'));assert(urls(list).includes('turn:x:3478?transport=udp')&&!urls(list).some(u=>u.includes(':53?')));
+  await ice();assert.equal(calls.length,1,'one key serves everybody for a while');time=7*3600e3;answer=()=>new Response('',{status:500});const log=console.error;console.error=()=>{};assert.deepEqual(await ice(),list);assert.equal((await createIce({env,fetch})()).length,1);console.error=log;
+ }
+ console.log('Accounts: creation, isolation, optimistic saves, CSRF, recovery, revocation, rate limits, friend rooms and relay fallback passed.');
 }finally{await fixture.close();}

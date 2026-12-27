@@ -15,6 +15,7 @@ import {Popups} from './popups.js';
 import {signatureOf,strikeAt} from './signatures.js';
 import {VisualTutorial} from './tutorial.js';
 import {Practice} from './practice.js';
+import {FriendPlay} from './friend-ui.js';
 import {LESSONS,LessonClip,lesson} from '../../js/lessons.js';
 async function main(){
 const accounts=await window.patternAccountsReady;
@@ -47,6 +48,37 @@ let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,n
 let pointerId=null,inspectX=0,downX=0,downY=0,inspected=0,pointer=null,keys=new Set();
 const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts,display,sound});
 function openJourney(){closeDialogs();setPaused(false);match=null;session=null;mode='journey';show('journey');}
+// --- a friend on the other blade: on their own device, or at the other end of this one
+const friends=new FriendPlay($('friend-screen'),{accounts,display,sound,home,aim,
+ name:()=>accounts.user?.name||journey.state?.name||'',blade:()=>options.player,pick,owned:()=>BY_PRESTIGE.map(c=>c.id).filter(id=>owned.has(id)),
+ arena:()=>options.arena,setArena(id){options.arena=id;save();},dialog:id=>openDialog(id),usable:()=>screen==='battle'&&!paused,
+ enter:openFriends,start:friendRound,launch:friendLaunch,status:friendStatus});
+const shared=()=>mode==='friend'&&friends.shared;   // both players look at this one screen
+function openFriends(){closeDialogs();mode='friend';setPaused(false);match=null;session=null;show('friend');}
+function playFriend(code){openFriends();friends.open(code);}
+// Both sides said yes: the next round, or a new battle.
+function friendRound(){
+ const [left,right]=friends.view.blades,score=friends.score;mode='friend';
+ if(!session||friends.round===1)session={mode,player:left.id,rivals:[right.id],stage:0,score,round:1,won:false,duelComplete:false,stats:{},arena:friends.view.arena,difficulty:'challenger'};
+ session.score=score;session.round=friends.round;newRound();
+}
+function friendLaunch(pulls){if(pulls)match.launch(...pulls);ripped();}
+function friendStatus(){
+ const words=screen==='battle'?friends.holdup:'';$('friend-wait').hidden=!words;say($('friend-wait'),words);
+ if(screen==='result'&&!friends.shared&&friends.duel){const d=friends.duel,name=friends.names[1];$('result-next').disabled=d.iAmReady;nextStep(d.iAmReady?`Waiting for ${name}…`:friendNext(),d.iAmReady?'clock':'next');say($('result-tip'),d.waiting==='lost'?'Connecting again…':d.friendIsReady?`${name} is ready!`:'');$('result-tip').parentElement.hidden=!$('result-tip').textContent;}
+}
+const friendNext=()=>session.duelComplete?'Rematch':'Next round';
+function friendResult(){
+ friends.finish();session.score=friends.score;addStats(session.stats,match.blades[0].stats);
+ const table=friends.shared,names=friends.names,winner=match.winner,done=session.score.some(s=>s>=2),tally=friends.tally;session.duelComplete=done;session.won=session.score[0]>=2;
+ if(done&&session.won&&!table){options.wins++;save();}
+ $('result-eyebrow').textContent=done?'BATTLE COMPLETE':match.reason.toUpperCase();
+ $('result-title').textContent=winner===null?'It’s a tie!':table?names[winner]+' wins!':done?(session.won?'You win!':'Good battle!'):winner===0?'Round won!':'Round lost';
+ $('result-description').textContent=winner===null?'Both blades stopped together. Play it again.':done?`Battles won: ${names[0]} ${tally[0]}, ${names[1]} ${tally[1]}`:Math.min(...session.score)?'Next round decides it!':`One more win takes the battle.`;
+ $('result-score').innerHTML=faceOff();$('result-tip').textContent=table&&done?'Swap ends or pick new blades for the next one.':'';$('result-tip').parentElement.hidden=!$('result-tip').textContent;
+ nextStep(friendNext(),done?'retry':'next');$('result-next').onclick=()=>friends.ready();
+ $('result-loadout').hidden=!done;$('result-loadout').onclick=()=>{openFriends();friends.lobby();};
+}
 function startJourneyBattle(chapter,starter){
  const c=CHAPTERS[chapter];mode='journey';selected=starter;arena=c.arena;rival=c.rival;sound.start();
  session={mode,player:starter,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},chapter,arena,difficulty:c.difficulty};
@@ -60,6 +92,8 @@ const live=()=>!!display.spiritOn;   // a real 3D spirit is on stage, so the sti
 function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
 function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
 function show(next){
+ if(next!=='friend'&&(mode!=='friend'||!['battle','result'].includes(next)))friends.leave();
+ const table=next==='battle'&&shared();document.body.classList.toggle('table',table);document.body.classList.toggle('with-friend',next==='battle'&&mode==='friend');$('seats').hidden=!table;
  specialEffects.clear();
  entrance.cancel();popups.clear();late.length=veiled.length=0;if(next!=='battle')drill.stop();if(next==='home')after=null;
  screen=next;document.querySelectorAll('main>.screen').forEach(el=>el.hidden=el.id!==next+'-screen');
@@ -72,7 +106,10 @@ function show(next){
  if(next==='setup'){$('setup-view').append($('scene'));display.select(selected);renderCollection();updateInspector();updateRival();updateSettings();}
  document.querySelectorAll('.dock-tab[data-place]').forEach(b=>b.dataset.place===next?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  frameStage();
- if(next==='battle'){$('battle-view').prepend($('scene'));display.battle(match);specialEffects.battle(match);updateHUD();placeHUD();}
+ if(next==='battle'){
+  const duo=mode==='friend',names=duo?friends.names:['You','Rival'];display.players?.({even:duo,above:table&&friends.table.facing});specialEffects.called(names,table);
+  for(const id of ['player-who','clash-you'])$(id).textContent=names[0].toUpperCase();for(const id of ['opponent-who','clash-foe'])$(id).textContent=names[1].toUpperCase();$('you-label').textContent=names[0].toUpperCase();$('foe-label').textContent=names[1].toUpperCase();$('foe-label').hidden=!duo;
+  $('battle-view').prepend($('scene'));display.battle(match);specialEffects.battle(match);updateHUD();placeHUD();}
  if(next==='result'&&display.is3D&&match){$('result-view').append($('scene'));display.victory(mode==='practice'?0:match.winner);}
  else if(next!=='battle')display.leave?.();
  display.resize();acc=0;last=performance.now();window.scrollTo(0,0);$('collection').scrollTop=0;
@@ -234,13 +271,13 @@ function startSession(){
 function newRound(){
  if(offerLessons())return;
  session.duelComplete=false;session.won=false;
- closeDialogs();setPaused(false);match=new Match(session.player,session.rivals[session.stage],{seed:Math.floor(Math.random()*1e8),arena:session.arena,difficulty:session.difficulty,practice:mode==='practice'});
+ closeDialogs();setPaused(false);match=mode==='friend'?friends.view:new Match(session.player,session.rivals[session.stage],{seed:Math.floor(Math.random()*1e8),arena:session.arena,difficulty:session.difficulty,practice:mode==='practice'});
  finishHandled=false;finishDelay=0;launchClock=0;setLock(false);display.leave?.();$('launch-panel').hidden=false;$('battle-announcement').textContent='';$('rival-warning').hidden=true;
  battleHeading();if(mode==='practice')drill.begin(match,drillFrom);else drill.stop();
  show('battle');beginEntrance();
 }
 function battleHeading(){
- $('match-label').textContent=mode==='practice'?'PRACTICE · NO LOSING':`${mode==='journey'?CHAPTERS[session.chapter].place:mode==='league'?LEAGUE[session.tier].name.toUpperCase()+' TIER':mode==='championship'?`CHAMPIONSHIP ${session.stage+1}/3`:'DUEL'} · ROUND ${session.round}`;
+ $('match-label').textContent=mode==='practice'?'PRACTICE · NO LOSING':`${mode==='journey'?CHAPTERS[session.chapter].place:mode==='league'?LEAGUE[session.tier].name.toUpperCase()+' TIER':mode==='championship'?`CHAMPIONSHIP ${session.stage+1}/3`:mode==='friend'?'2 PLAYERS':'DUEL'} · ROUND ${session.round}`;
  $('battle-objective').hidden=!['league','journey'].includes(mode);
  if(mode==='journey')$('battle-objective').textContent=CHAPTERS[session.chapter].objective+(touch.matches?'':' Dash · Q / Guard · E / Special · Space');
  $('arena-label').textContent=ARENAS.find(a=>a.id===match.arena).name.toUpperCase();
@@ -248,13 +285,13 @@ function battleHeading(){
 // A full entrance for each new rival; later rounds get a quick title.
 function beginEntrance(){
  const fresh=session.met!==session.stage;session.met=session.stage;
- const kind=!options.intro||mode==='practice'?null:!options.motion||!display.is3D?(fresh?'still':null):fresh?'full':'round';
+ const kind=!options.intro||mode==='practice'||shared()?null:!options.motion||!display.is3D?(fresh?'still':null):fresh?'full':'round';
  document.body.classList.toggle('cinema',!!kind);
  if(!kind)return introDone();
  if(kind==='full')display.intro();else display.launchPose?.(0);
  sound.scene('intro');
- const names={journey:()=>CHAPTERS[session.chapter].place,league:()=>LEAGUE[session.tier].name+' tier',championship:()=>['Opening duel','Semi-final','The final'][session.stage]};
- entrance.play(kind,{player:match.blades[0].cfg,rival:match.blades[1].cfg,arena:ARENAS.find(a=>a.id===match.arena),label:names[mode]?.()??'Quick duel',round:session.round});
+ const names={journey:()=>CHAPTERS[session.chapter].place,league:()=>LEAGUE[session.tier].name+' tier',championship:()=>['Opening duel','Semi-final','The final'][session.stage],friend:()=>'2 players'};
+ entrance.play(kind,{player:match.blades[0].cfg,rival:match.blades[1].cfg,arena:ARENAS.find(a=>a.id===match.arena),label:names[mode]?.()??'Quick duel',round:session.round,foe:mode==='friend'?friends.names[1]:''});
 }
 function introPhase(phase){
  if(['player','rival','versus','round'].includes(phase))sound.play('slam',{pan:phase==='player'?-.4:phase==='rival'?.4:0,power:phase==='versus'?1:.7});
@@ -264,23 +301,30 @@ function introPhase(phase){
 }
 function introDone(){
  document.body.classList.remove('cinema');document.body.classList.add('launching');
- display.launchPose?.(options.motion?.5:0);placeHUD();launchClock=0;
+ display.launchPose?.(options.motion?.5:0);friendStatus();placeHUD();launchClock=0;
  if(mode==='practice'&&drill.skipsLaunch)launch(true);
 }
-function launch(auto=false){if(screen!=='battle'||match?.state!=='ready'||paused||entrance.playing)return;sound.start();document.body.classList.remove('launching');const phase=(Math.sin(launchClock*2.7)+1)/2;const quality=auto?.5:1-Math.abs(phase-.5)*2;if(mode==='practice'&&!drill.launched(quality,auto)){document.body.classList.add('launching');return;}match.launch(quality);display.rip?.();sound.play('launch',{power:quality});sound.play('cheer',{power:.6});sound.scene('battle');$('launch-panel').hidden=true;placeHUD();
- !auto&&quality>=.8?announce('PERFECT LAUNCH!',1.2,'gold','+14 energy'):announce('LET IT RIP!',1.2,'hype');}
+function launch(auto=false){if(screen!=='battle'||match?.state!=='ready'||paused||entrance.playing||shared()||$('launch-panel').hidden)return;sound.start();document.body.classList.remove('launching');const phase=(Math.sin(launchClock*2.7)+1)/2;const quality=auto?.5:1-Math.abs(phase-.5)*2;if(mode==='practice'&&!drill.launched(quality,auto)){document.body.classList.add('launching');return;}pulled=!auto&&quality>=.8;
+ // A friend pulls too; the blades drop once both have.
+ if(mode==='friend'){$('launch-panel').hidden=true;placeHUD();friends.duel.rip(quality);return;}
+ match.launch(quality);ripped(quality);}
+let pulled=false;
+function ripped(quality=.8){
+ document.body.classList.remove('launching');display.rip?.();sound.play('launch',{power:quality});sound.play('cheer',{power:.6});sound.scene('battle');$('launch-panel').hidden=true;placeHUD();
+ pulled&&!shared()?announce('PERFECT LAUNCH!',1.2,'gold','+14 energy'):announce('LET IT RIP!',1.2,'hype');}
 function announce(text,seconds=1.4,tone='',sub=''){if(drill.on&&!cheering)return;const el=$('battle-announcement');el.textContent=text;if(sub){const line=document.createElement('small');line.textContent=sub;el.append(' ',line);}el.dataset.tone=tone;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');noticeTime=seconds;}
 // Tell the camera how much of the view the scoreboard and controls cover.
 function placeHUD(){
  if(!display.insets||screen!=='battle')return;
+ if(shared()){const [near,far]=[...$('seats').children].map(el=>el.getBoundingClientRect());return friends.table.facing?display.insets(far.height,near.height):display.insets(0,0);}
  const view=$('battle-view').getBoundingClientRect(),board=mode==='practice'?drill.layout():$('scoreboard').getBoundingClientRect(),low=match?.lock?$('clash-panel'):match?.state==='ready'&&!$('launch-panel').hidden?$('launch-panel'):$('action-bar'),bar=low.getBoundingClientRect();
  const side=corners.matches,over=side&&(mode!=='practice'||innerHeight<541);   // the coach's words need their own strip on a tall screen
  display.insets(over?0:Math.max(0,board.bottom-view.top),!bar.height?0:Math.max(0,view.bottom-bar.top)*(side?low.id==='action-bar'?0:.5:1));
 }
-function setLock(on){document.body.classList.toggle('clashing',on);$('clash-panel').hidden=!on;if(on){$('rival-warning').hidden=true;$('clash-button').focus({preventScroll:true});}placeHUD();}
-function tapClash(){if(paused||!match?.lock)return false;match.mash(0);const b=$('clash-button');b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');return true;}
-function action(type){if(screen!=='battle'||!match||paused||match.state!=='playing')return;sound.start();if(match.lock)return tapClash();if(mode==='practice'&&!drill.allows(type))return;
- if(type==='dash')match.dash(0,match.blades[0].steer);if(type==='guard')match.guard(0);if(type==='special')match.special(0);updateHUD();
+function setLock(on){document.body.classList.toggle('clashing',on);$('clash-panel').hidden=!on||shared();if(on&&shared())return $('rival-warning').hidden=true;if(on){$('rival-warning').hidden=true;$('clash-button').focus({preventScroll:true});}placeHUD();}
+function tapClash(){if(paused||!match?.lock)return false;mode==='friend'?friends.duel.tap():match.mash(0);const b=$('clash-button');b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');return true;}
+function action(type){if(screen!=='battle'||!match||paused||match.state!=='playing'||shared())return;sound.start();if(match.lock)return tapClash();if(mode==='practice'&&!drill.allows(type))return;
+ if(mode==='friend')friends.duel.press(type,type==='dash'?steerAt:null);else if(type==='dash')match.dash(0,steerAt);else match[type](0);updateHUD();
 }
 // --- guided practice -------------------------------------------------------
 let cheering=false,after=null,drillFrom=null;   // after: where practice returns to
@@ -302,6 +346,7 @@ function bookmark(){
  if(from==='bracket')return {label:'Back to your bracket',go(){back();showBracket();}};
  if(from==='league')return {label:'Back to your league',go(){back();show('league');}};
  if(from==='journey')return {label:'Back to your journey',go:openJourney};
+ if(from==='friend')return {label:'Play a friend',go:()=>playFriend()};
  return null;
 }
 // Put a battle that was left for practice back on screen, paused.
@@ -317,7 +362,7 @@ function leavePractice(){trained();drill.stop();closeDialogs();setPaused(false);
 // A new player's first battle opens with a choice: try the moves, watch them, or skip.
 let firstBattle=null;
 function offerLessons(){
- if(options.trained||mode==='practice')return false;
+ if(options.trained||['practice','friend'].includes(mode))return false;   // a friend is waiting
  const at={mode,session,selected,arena,rival,leagueTier};
  firstBattle=()=>{firstBattle=null;({mode,session,selected,arena,rival,leagueTier}=at);newRound();};
  openDialog('first-dialog');firstClip.show(lesson('goal'));firstClip.auto();return true;
@@ -341,7 +386,8 @@ function updateHUD(){
  $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);say($('special-status'),a.energy>=100?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%');$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
  const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4;
  if(match.lock){$('clash-fill').style.transform=`scaleX(${.5+match.lockLead()*.5})`;}
- const warned=incoming&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),urgent?'RUSH! · GUARD NOW':b.rush>0?'RIVAL RUSHING · GET READY':'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',urgent);
+ if(shared())friends.table.update(launchClock,!paused);
+ const warned=incoming&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),urgent?'RUSH! · GUARD NOW':b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',urgent);
  $('guard-button').classList.toggle('incoming',urgent&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);
  say($('dash-button').querySelector('b'),a.counterReady>0?'COUNTER':'DASH');
  const danger=x=>x.spin<GATE_SPIN&&match.time<32&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
@@ -352,15 +398,17 @@ function updateHUD(){
  }
 }
 // The one big button after a battle: what it does, with its picture.
-function nextStep(words,art){$('result-next').innerHTML=art==='next'?`<b>${words}</b>${icon(art)}`:`${icon(art)}<b>${words}</b>`;}
+// Asked every frame while a friend decides. New contents under a finger would swallow the tap in Safari.
+function nextStep(words,art){const b=$('result-next'),html=art==='next'?`<b>${words}</b>${icon(art)}`:`${icon(art)}<b>${words}</b>`;if(b.dataset.html!==html){b.dataset.html=html;b.innerHTML=html;}}
 function setLine(id,art,words){if($(id).dataset.words===words)return;$(id).dataset.words=words;$(id).innerHTML=art;$(id).append(words);}
 // Both blades and the score between them, for the pause and result slabs.
-function faceOff(label=''){return `<span class="duo-frame">${framed(match.blades[0].id)}</span><div class="duo-words">${label?`<small>${label}</small>`:''}<div class="duo-score" role="img" aria-label="You ${session.score[0]}, rival ${session.score[1]}"><b>${session.score[0]}</b><i></i><b>${session.score[1]}</b></div></div><span class="duo-frame">${framed(match.blades[1].id)}</span>`;}
+function faceOff(label=''){return `<span class="duo-frame">${framed(match.blades[0].id)}</span><div class="duo-words">${label?`<small>${label}</small>`:''}<div class="duo-score" role="img" aria-label="${mode==='friend'?`${friends.names[0]} ${session.score[0]}, ${friends.names[1]}`:`You ${session.score[0]}, rival`} ${session.score[1]}"><b>${session.score[0]}</b><i></i><b>${session.score[1]}</b></div></div><span class="duo-frame">${framed(match.blades[1].id)}</span>`;}
 function finishRound(){
- $('result-reward').hidden=true;let prize=[];
- $('result-loadout').hidden=mode==='journey';
+ $('result-reward').hidden=true;let prize=[];$('result-next').disabled=false;$('result-tip').parentElement.hidden=false;
+ $('result-loadout').hidden=mode==='journey';$('result-loadout').onclick=()=>setup(mode);
  const resultBack=$('result-screen').querySelector('.back-home');$('result-back').textContent=mode==='journey'?'Island':'Home';resultBack.onclick=mode==='journey'?openJourney:home;
- if(mode==='practice'){
+ if(mode==='friend')friendResult();
+ else if(mode==='practice'){
   trained();drill.stop();
   $('result-eyebrow').textContent='PRACTICE COMPLETE';$('result-title').textContent='You’re ready!';$('result-description').textContent='You know every move. Now win a real battle!';$('result-score').innerHTML='';$('result-tip').textContent='Orange warning? Guard. Gold bar? Special!';
   nextStep(after?.label??'Play a real duel','play');$('result-next').onclick=()=>{const back=after;after=null;if(back)back.go();else setup('duel');};
@@ -398,10 +446,10 @@ function finishRound(){
    $('result-next').onclick=session.won?openJourney:()=>startJourneyBattle(chapter,journey.state.starter);
   }
  }
- $('result-emblem').innerHTML=framed(selected);
+ $('result-emblem').innerHTML=framed(mode==='friend'?match.blades[shared()&&match.winner||0].id:selected);$('result-stats').hidden=shared();
  const s=session.duelComplete?session.stats:match.blades[0].stats;$('result-stats').innerHTML=[['Dash hits',s.rushHits,'dash','#6cc6ff'],['Perfect guards',s.perfects,'perfect','#5ff0be'],['Specials',s.specials,'special','#ffd24a']].map(([label,n,art,color])=>`<div class="${n?'':'none'}" style="--c:${color}">${icon(art)}<b>${n||0}</b><span>${label}</span></div>`).join('');
  $('result-title').dataset.long=$('result-title').textContent.length>13;
- $('result-screen').classList.toggle('celebrate',mode==='practice'||match.winner===0);const good=mode==='practice'||match.winner===0;sound.play(good?'win':'lose');sound.scene(good?'victory':'defeat');if($('result-reward').querySelector('.earned'))sound.play('star');show('result');
+ const good=mode==='practice'||match.winner===0||shared()&&match.winner===1;$('result-screen').classList.toggle('celebrate',good);sound.play(good?'win':'lose');sound.scene(good?'victory':'defeat');if($('result-reward').querySelector('.earned'))sound.play('star');show('result');if(mode==='friend')friendStatus();
  if(prize.length)showPrize(prize);
 }
 // The blades a league win brings. Tapping one makes it yours to play next.
@@ -415,13 +463,13 @@ function showBracket(){
 }
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 function openDialog(id,move){if(screen==='battle')setPaused(true);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();if(id==='help-dialog')tutorial.show(Math.max(0,LESSONS.indexOf(lesson(move))));}
-function setPaused(on){paused=on;sound.pause(on);}
+function setPaused(on){if(mode==='friend'&&on!==paused)friends.paused(on);paused=on;sound.pause(on);}
 function pause(){if(screen==='battle'&&!document.querySelector('dialog[open]'))openPause();}
-function openPause(){$('pause-match').innerHTML=mode==='practice'?'':faceOff($('match-label').textContent);$('pause-match').hidden=mode==='practice';openDialog('pause-dialog');}
+function openPause(){$('pause-match').innerHTML=mode==='practice'?'':faceOff($('match-label').textContent);$('pause-match').hidden=mode==='practice';$('pause-help').hidden=mode==='friend';openDialog('pause-dialog');}
 function home(){closeDialogs();setPaused(false);match=null;session=null;selected=featured=options.player;show('home');}
 $('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{after=null;drillFrom=null;setup('practice');};$('play-championship').onclick=()=>setup('championship');
 $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=e.target.closest('[data-tier]');if(b&&!b.disabled){leagueTier=+b.dataset.tier;setup('league');}};
-$('play-journey').onclick=openJourney;
+$('play-journey').onclick=openJourney;$('play-friend').onclick=()=>playFriend();
 $('dock').onclick=e=>{const place=e.target.closest('[data-place]')?.dataset.place;if(place==='home')home();if(place==='league')show('league');if(place==='journey')openJourney();};
 $('tier-jump').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jumpTo(b.dataset.jump);};
 $('play-now').onclick=()=>{if(!owned.has(featured))return show('league');pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
@@ -460,7 +508,7 @@ $('coach-skip').onclick=()=>match?.state==='ready'?launch(true):drill.skip();$('
 $('first-skip').onclick=startFirst;$('first-dialog').addEventListener('cancel',e=>{e.preventDefault();startFirst();});
 $('first-try').onclick=()=>{const go=firstBattle;firstBattle=null;after={label:'Start your battle',go};warmup();};
 $('first-watch').onclick=()=>{trained();$('first-dialog').close();openDialog('help-dialog');};
-$('first-dialog').addEventListener('close',()=>firstClip.stop());$('help-dialog').addEventListener('close',()=>firstBattle?.());$('result-loadout').onclick=()=>setup(mode);
+$('first-dialog').addEventListener('close',()=>firstClip.stop());$('help-dialog').addEventListener('close',()=>firstBattle?.());
 for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]')){setPaused(false);acc=0;last=performance.now();}});
 $('clash-button').onpointerdown=e=>{e.preventDefault();sound.start();tapClash();};
 $('music-setting').checked=options.music;$('intro-setting').checked=options.intro;
@@ -468,7 +516,7 @@ $('music-setting').onchange=e=>{options.music=e.target.checked;applyOptions();};
 $('sound-setting').checked=options.sound;$('motion-setting').checked=!options.motion;$('quality-setting').checked=options.low;
 function applyOptions(){sound.enabled=options.sound;sound.music=options.music;display.motion=options.motion;document.body.classList.toggle('reduced-motion',!options.motion);document.body.classList.toggle('performance-mode',options.low);save();}
 $('sound-setting').onchange=e=>{options.sound=e.target.checked;applyOptions();};$('motion-setting').onchange=e=>{options.motion=!e.target.checked;applyOptions();};$('quality-setting').onchange=e=>{options.low=e.target.checked;display.quality(options.low);applyOptions();if(screen==='home')updateFeatured();if(screen==='setup')updateInspector();};
-$('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null||paused)return;pointerId=e.pointerId;inspectX=downX=e.clientX;downY=e.clientY;inspected=0;$('scene').setPointerCapture(e.pointerId);
+$('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null||paused||shared()&&(screen==='battle'&&match?.state!=='over'))return;pointerId=e.pointerId;inspectX=downX=e.clientX;downY=e.clientY;inspected=0;$('scene').setPointerCapture(e.pointerId);
  if(screen!=='battle'||!match)return;
  if(match.state==='over'){if(finishDelay<1.6)finishDelay=Math.min(finishDelay,.05);return;}
  if(tapClash())return;
@@ -478,12 +526,19 @@ $('scene').addEventListener('pointermove',e=>{if(pointerId!==e.pointerId||paused
 // accepts a slower one, so the first try works.
 function flick(e){
  const p=pointer;if(!p||paused||screen!=='battle'||match?.state!=='playing'||performance.now()-p.at>(mode==='practice'?600:280)||mode==='practice'&&!drill.allows('dash'))return;
- const dx=e.clientX-p.startX,dy=e.clientY-p.startY;if(Math.hypot(dx,dy)<42)return;
- const a=display.point(p.startX,p.startY),b=display.point(e.clientX,e.clientY),me=match.blades[0],foe=match.blades[1];
- const aim=Math.atan2(b.z-a.z,b.x-a.x),direct=Math.atan2(foe.z-me.z,foe.x-me.x),off=Math.abs(Math.atan2(Math.sin(aim-direct),Math.cos(aim-direct)));
- sound.start();match.dash(0,off<.7?null:{x:me.x+Math.cos(aim)*4,z:me.z+Math.sin(aim)*4});updateHUD();
+ const at=aim(match.blades[0],match.blades[1],p.startX,p.startY,e.clientX,e.clientY);if(at===undefined)return;
+ sound.start();if(mode==='friend')friends.duel.press('dash',at);else match.dash(0,at);updateHUD();
 }
-function cancelPointer(){const id=pointerId;pointerId=null;pointer=null;if(id!==null&&$('scene').hasPointerCapture(id))$('scene').releasePointerCapture(id);if(match)match.blades[0].steer=null;}
+// Where a flick sends a blade: null homes in on the rival, undefined was no flick at all.
+function aim(me,foe,x1,y1,x2,y2){
+ if(Math.hypot(x2-x1,y2-y1)<42)return undefined;const a=display.point(x1,y1),b=display.point(x2,y2);
+ const way=Math.atan2(b.z-a.z,b.x-a.x),direct=Math.atan2(foe.z-me.z,foe.x-me.x),off=Math.abs(Math.atan2(Math.sin(way-direct),Math.cos(way-direct)));
+ return off<.7?null:{x:me.x+Math.cos(way)*4,z:me.z+Math.sin(way)*4};
+}
+function cancelPointer(){const id=pointerId;pointerId=null;pointer=null;if(id!==null&&$('scene').hasPointerCapture(id))$('scene').releasePointerCapture(id);steerTo(null);}
+// Where my blade is being steered. A friend's battle keeps its own copy, sent ahead of time.
+let steerAt=null;
+function steerTo(at){steerAt=at;if(mode==='friend')friends.duel?.steer(at);else if(match)match.blades[0].steer=at;}
 $('scene').addEventListener('pointerup',flick);
 // In the menus, dragging turns the blade and tapping it picks up its card. It waits for the click:
 // a dialog opened on pointerup would catch that same tap's click on one of its own buttons.
@@ -500,15 +555,16 @@ document.addEventListener('keydown',e=>{
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();}
+ if(shared()){if(!paused&&friends.table.key(e.code))e.preventDefault();return;}
  if(e.code==='Space'){if(entrance.playing)entrance.finish();else match.state==='ready'?launch():action('special');}
  if(e.code==='KeyQ')action('dash');if(e.code==='KeyE')action('guard');
 });
-document.addEventListener('keyup',e=>keys.delete(e.code));
-window.addEventListener('blur',()=>{keys.clear();cancelPointer();pause();});
+document.addEventListener('keyup',e=>{keys.delete(e.code);friends.table.keys.delete(e.code);});
+window.addEventListener('blur',()=>{keys.clear();friends.table.release();cancelPointer();pause();});
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('page-hidden',document.hidden);if(document.hidden)pause();acc=0;last=performance.now();});
-window.addEventListener('resize',()=>{display.resize();placeHUD();frameStage();spy();});
+window.addEventListener('resize',()=>{if(screen==='battle'&&shared())display.players?.({even:true,above:friends.table.facing});display.resize();placeHUD();frameStage();spy();});
 // Hold a direction, or hold a point on the arena, to steer.
-function steer(){if(!match)return;const b=match.blades[0];if(mode==='practice'&&drill.id!=='steer'){b.steer=null;return;}if(pointer){b.steer=performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null;return;}const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);b.steer=x||z?{x:b.x+x*3,z:b.z+z*3}:null;}
+function steer(){if(!match)return;if(shared())return friends.table.steer();const b=match.blades[0];if(mode==='practice'&&drill.id!=='steer')return steerTo(null);if(pointer)return steerTo(performance.now()-pointer.at>110?display.point(pointer.x,pointer.y):null);const x=(keys.has('ArrowRight')||keys.has('KeyD')?1:0)-(keys.has('ArrowLeft')||keys.has('KeyA')?1:0);const z=(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-(keys.has('ArrowUp')||keys.has('KeyW')?1:0);steerTo(x||z?{x:b.x+x*3,z:b.z+z*3}:null);}
 let frameCount=0;
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('Graphics interrupted. Your battle is paused.');});
 $('scene').addEventListener('webglcontextrestored',()=>{display.restore();if(screen==='journey')journey.open();toast('Graphics restored. Resume when you’re ready.');});
@@ -524,7 +580,7 @@ function landLate(dt){
 function strikeDelay(e){
  if(!['special-impact','heal','absorb'].includes(e.type)||!display.is3D||!options.motion)return 0;
  const by=e.type==='absorb'?e.source:e.i,move=e.kind&&signatureOf(match.blades[by].cfg,e.kind);
- return move?strikeAt(move,e.kind)*(by===0?1:move.rival/move.hold):0;
+ return move?strikeAt(move,e.kind)*(by===0||display.even?1:move.rival/move.hold):0;
 }
 // The healed stretch of the spin bar lights up green.
 function flashSpin(i,amount){
@@ -533,27 +589,27 @@ function flashSpin(i,amount){
  flash.addEventListener('animationend',()=>flash.remove());$(i?'opponent-spin':'player-spin').parentElement.append(flash);
 }
 function present(e,due=false){
- if(!due){display.event(e);specialEffects.event(e);}
- const b=match.blades[e.i],mine=e.i===0,pan=Math.max(-.7,Math.min(.7,(e.x??b?.x??0)/7));
+ if(!due){display.event(e);specialEffects.event(e);if(shared())friends.table.event(e);}
+ const b=match.blades[e.i],mine=e.i===0&&!shared(),pan=Math.max(-.7,Math.min(.7,(e.x??b?.x??0)/7));
  const power={clash:Math.min(1,(e.power||0)/22),wall:Math.min(1,(e.power||0)/12),'special-impact':e.blocked?.3:1,'lock-tap':match.lock?Math.min(1,match.lock.push[e.i]/14):0}[e.type]??.7;
  const move=e.type==='special'||e.type==='special-impact'?signatureOf(b.cfg,e.kind):null,wait=due?0:strikeDelay(e);
  if(wait){late.push({e,wait});return;}
  if(!due&&e.type==='heal'&&specialEffects.active[e.i]?.secret){veiled.push(e);return;}if(e.type==='finish')landLate(9);
  if(!['launch','win','lose'].includes(e.type)&&!(move&&e.type==='special'))sound.play(e.type,{power,pan});
  switch(e.type){
- case 'clash':e.taken?.forEach((n,i)=>{if(n>=1.5)popups.hit(match.blades[i],n,i===0?'mine':'');});break;
+ case 'clash':e.taken?.forEach((n,i)=>{if(n>=1.5)popups.hit(match.blades[i],n,i===0&&!shared()?'mine':'');});break;
  case 'heal':if(e.amount<1){popups.word(b,'SPIN FULL!','heal');break;}popups.word(b,`+${Math.round(e.amount)} SPIN`,'heal');flashSpin(e.i,e.amount);break;
  case 'absorb':popups.saved(b,e.i,e.amount);break;
  case 'rush-miss':popups.word(b,'MISSED!','blue');break;
- case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0?'mine ':'')+(e.blocked?'weak':'big'));break;
- case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
+ case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0&&!shared()?'mine ':'')+(e.blocked?'weak':'big'));break;
+ case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine||display.even?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
  case 'block':if(mine&&b.counterReady<=0)announce('NICE GUARD!',.7);popups.word(b,'BLOCK','blue',-40);break;
  case 'perfect':if(mine)announce('PERFECT GUARD!',1,'gold','Counter now');popups.word(b,'PERFECT!','gold',-72);break;
  case 'counter':if(mine)announce('COUNTER STRIKE!',.8,'gold');break;
  case 'rail':if(mine)announce('RAIL RUSH!',.7,'hype');break;
  case 'finalspin':announce('FINAL SPIN!',1.5,'danger','The ring is closing');sound.scene('final');break;
  case 'lock':keys.clear();setLock(true);sound.play('gasp');break;
- case 'lock-end':setLock(false);announce(e.winner===0?'CLASH WON!':e.winner===1?'CLASH LOST':'EVEN CLASH!',1,e.winner===0?'gold':e.winner===1?'danger':'',e.winner===0?'Rival −9 spin':e.winner===1?'You −9 spin':'');break;
+ case 'lock-end':setLock(false);if(shared()){announce(e.winner===null?'EVEN CLASH!':`${friends.names[e.winner].toUpperCase()} WINS THE CLASH!`,1,'gold');break;}announce(e.winner===0?'CLASH WON!':e.winner===1?'CLASH LOST':'EVEN CLASH!',1,e.winner===0?'gold':e.winner===1?'danger':'',e.winner===0?`${session?.mode==='friend'?friends.names[1]:'Rival'} −9 spin`:e.winner===1?'You −9 spin':'');break;
  case 'finish':setLock(false);break;
  }
 }
@@ -566,19 +622,22 @@ function frame(ts){
  const elapsed=last?Math.max(0,ts-last)/1000:0,dt=Math.min(elapsed,.08);last=ts;frameCount++;
  if(screen==='battle'&&!paused&&match?.time>1&&display.govern?.(elapsed))tuned||=1;
  document.body.classList.toggle('tutorial-paused',paused||document.hidden);
+ if(mode==='friend'){friends.pump(dt);if(screen==='battle')friendStatus();}
  if(!document.hidden){
   if(screen==='battle'&&!paused){
-   const slow=display.timeScale??1,live=dt*slow*(mode==='practice'?drill.pace:1);
+   const slow=display.timeScale??1,live=dt*slow*(mode==='practice'?drill.pace:mode==='friend'&&match.state==='playing'?friends.pace:1);
    if(entrance.playing)entrance.update(Math.min(elapsed,.25));
-   else if(match.state==='ready'){launchClock+=mode==='practice'?dt*.6:dt;$('launch-marker').style.left=`${(Math.sin(launchClock*2.7)+1)*49}%`;}
-   if(match.state==='playing'){steer();acc+=live;let n=0;while(acc>=STEP&&n<10){match.step(STEP);acc-=STEP;n++;}if(n===10)acc=0;
-    for(const e of match.events.splice(0)){present(e);if(mode==='practice')drill.event(e);}
+   else if(match.state==='ready'){launchClock+=mode==='practice'?dt*.6:dt;if(mode==='friend'&&!shared()&&launchClock>20)launch(true);$('launch-marker').style.left=`${(Math.sin(launchClock*2.7)+1)*49}%`;}
+   if(match.state==='playing'){steer();acc+=live;let n=0;
+    // Online, a step waits until the friend's part of it has arrived.
+    while(acc>=STEP&&n<10){if(mode!=='friend')match.step(STEP);else if(!friends.step()){acc=STEP;break;}acc-=STEP;n++;}if(n===10)acc=0;
+    for(const e of mode==='friend'?friends.events():match.events.splice(0)){present(e);if(mode==='practice')drill.event(e);}
     landLate(dt);
    }
    if(mode==='practice'){drill.update(dt);if(drill.single&&match.state==='over')finishHandled=true;}
    if(match.state==='over'&&!finishHandled){
     finishHandled=true;finishDelay=display.is3D&&options.motion?3.1:1.3;
-    announce(match.winner===null?'DOUBLE FINISH!':FINISH_WORDS[match.finishKind],2.6,match.winner===0?'win':'lose',match.winner===null?'Replay the round':match.winner===0?'You win the round':'Rival takes the round');sound.play(match.finishKind==='burst'?'burst':match.finishKind==='over'?'over':'finish',{power:1});sound.play(match.winner===1?'gasp':'cheer',{power:1});
+    announce(match.winner===null?'DOUBLE FINISH!':FINISH_WORDS[match.finishKind],2.6,match.winner===0||shared()?'win':'lose',match.winner===null?'Replay the round':shared()?`${friends.names[match.winner]} wins the round`:match.winner===0?'You win the round':`${mode==='friend'?friends.names[1]:'Rival'} takes the round`);sound.play(match.finishKind==='burst'?'burst':match.finishKind==='over'?'over':'finish',{power:1});sound.play(match.winner===1&&!shared()?'gasp':'cheer',{power:1});
    }
    if(finishDelay>0){finishDelay-=Math.min(elapsed,.25);if(finishDelay<=0){finishRound();if(tuned===1){tuned=2;toast('Graphics tuned for smoother play.');}}}
    noticeTime-=dt;if(noticeTime<=0)$('battle-announcement').textContent='';
@@ -586,6 +645,7 @@ function frame(ts){
    if(screen==='battle'){
     if(display.render(live,match.state==='playing'?acc/STEP:1,dt)==='landed')sound.play('land',{power:.9});specialEffects.render(display.is3D?dt:live);popups.update(dt);
     const me=match.blades[0],pos=display.anchor?display.anchor(0):display.project(me.x,me.z,1.05),label=$('you-label');label.style.transform=`translate(${pos.x}px,${pos.y}px) translate(-50%,-100%)`;label.hidden=pos.visible===false||match.state==='over'||entrance.playing;
+    if(mode==='friend'){const foe=match.blades[1],at=display.anchor?display.anchor(1):display.project(foe.x,foe.z,1.05);$('foe-label').style.transform=`translate(${at.x}px,${at.y}px) translate(-50%,-100%)${shared()&&display.above?' rotate(180deg)':''}`;$('foe-label').hidden=at.visible===false||match.state==='over'||entrance.playing;}
    }
   }else if(screen==='home'||screen==='setup'){if(!document.querySelector('dialog[open]'))display.render(dt);}   // the showroom rests behind a dialog
   else if(screen==='journey'){if(!document.querySelector('dialog[open]')){journey.frame(dt);if(journey.field?.open)display.govern?.(elapsed);}}
@@ -618,11 +678,11 @@ if(outgrown)requestAnimationFrame(()=>requestAnimationFrame(()=>toast(`New! Win 
 new ResizeObserver(()=>{if(screen==='home')frameLobby();}).observe($('hero-space'));
 $('loading-note').classList.add('gone');setTimeout(()=>$('loading-note').hidden=true,options.motion?380:0);
 // beybattle.html#story opens the Wind Road, #learn the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
-function followLink(){if(location.hash==='#story'&&screen==='home'){history.replaceState(null,'',location.pathname+location.search);return openJourney();}const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
+function followLink(){if(location.hash==='#story'&&screen==='home'){history.replaceState(null,'',location.pathname+location.search);return openJourney();}const join=/^#(?:join-([a-z]{4})|friend)$/i.exec(location.hash);if(join){if(screen==='battle')return;history.replaceState(null,'',location.pathname+location.search);return playFriend(join[1]?.toUpperCase());}const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
 followLink();window.addEventListener('hashchange',followLink);
-document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel,.field-act,.talk')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel,.seat,.field-act,.talk')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});
 // Inspection surface for reproducible browser regression tests.
-window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get selected(){return selected;},get featured(){return featured;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},get field(){return journey.field;},display,roster:ROSTER,setup};
+window.__bey={sound,entrance,get match(){return match;},get screen(){return screen;},get selected(){return selected;},get featured(){return featured;},get session(){return session;},get paused(){return paused;},get league(){return options.league;},get journey(){return structuredClone(journey.state);},get field(){return journey.field;},friends,display,roster:ROSTER,setup};
 // An exact match-up for scripts/capture-lessons.py.
 window.__bey.stage=({player,rival:foe,arena:place='stadium'})=>{closeDialogs();mode='duel';selected=player;rival=foe;arena=place;startSession();};
 

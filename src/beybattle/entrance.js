@@ -24,9 +24,10 @@ export class Entrance {
   root.querySelector('#skip-intro').onclick = () => this.finish();
  }
  get playing() { return !!this.steps; }
- play(kind, {player, rival, arena, label, round}) {
+ play(kind, {player, rival, arena, label, round, foe=''}) {
   const q = s => this.root.querySelector(s), fill = (el, small, strong) => { el.querySelector('small').textContent = small; el.querySelector('strong').textContent = strong; };
   fill(q('.entrance-venue'), label, arena.name); q('.entrance-venue span').textContent = arena.tag;
+  q('.entrance-blader.rival small').textContent = foe ? foe+'’s blade' : 'YOUR RIVAL';
   for (const [side, cfg] of [['player', player], ['rival', rival]]) {
    const card = q('.entrance-blader.'+side), role = ROLES[cfg.role];
    card.querySelector('strong').textContent = cfg.name; card.querySelector('i').textContent = role.label.toUpperCase(); card.querySelector('em').textContent = cfg.specialName;

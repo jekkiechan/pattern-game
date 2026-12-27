@@ -33,8 +33,12 @@ export class SpecialEffects {
    parent.append(el);
    return el;
   });
-  this.clear();
+  this.called(['You', 'Rival']); this.clear();
  }
+
+ // How to call blade 0 and blade 1. `shared`: both players look at this screen, so nobody is "you".
+ called(names, shared=false) { this.names = names; this.shared = shared; }
+ line(kind, i) { return SPECIAL_NOW[kind].line[this.shared ? 0 : i]; }
 
  clear() {
   this.active = [null, null];
@@ -64,9 +68,9 @@ export class SpecialEffects {
    el.dataset.kind = e.kind;
    el.style.setProperty('--special-color', this.active[e.i].color);
    el.querySelector('.special-crest').innerHTML = icon(CRESTS[e.kind]);
-   el.querySelector('small').textContent = e.i ? 'RIVAL · SPECIAL MOVE' : 'YOU · SPECIAL MOVE';
+   el.querySelector('small').textContent = `${this.names[e.i].toUpperCase()} · SPECIAL MOVE`;
    el.querySelector('strong').textContent = e.name;
-   el.querySelector('.special-kind').textContent = SPECIAL_NOW[e.kind].line[e.i];
+   el.querySelector('.special-kind').textContent = this.line(e.kind, e.i);
    el.hidden = false;
    this.grand(this.active[e.i], el, e.i, blade.cfg);
   }
@@ -82,12 +86,12 @@ export class SpecialEffects {
   const rank = s.spec ? RANK[cfg.tier] || 1 : 0, art = el.querySelector('.special-portrait'), title = el.querySelector('strong');
   s.rank = rank; el.classList.toggle('grand', rank > 0); el.classList.toggle('god', rank > 2); el.dataset.rank = rank; el.dataset.tier = rank ? cfg.tier : ''; art.hidden = !rank; title.removeAttribute('role'); title.removeAttribute('aria-label');
   if (!rank) { for (const k of ['left', 'right', 'width']) el.style[k] = ''; this.under(s, el); this.cutIn(this.active.some((a, k) => k !== i && a?.rank)); return; }
-  s.life = this.options.motion ? (this.flat ? 1.3 : i ? s.spec.rival : s.spec.hold) : 1.6; s.duration = Math.max(s.duration, s.life);
-  art.src = `assets/blades/${cfg.id}.webp`; el.querySelector('small').textContent = `${BLADE_TIERS[cfg.tier]?.label || ''} tier · ${i ? 'rival' : 'you'}`;
+  s.life = this.options.motion ? (this.flat ? 1.3 : i && !this.display.even ? s.spec.rival : s.spec.hold) : 1.6; s.duration = Math.max(s.duration, s.life);
+  art.src = `assets/blades/${cfg.id}.webp`; el.querySelector('small').textContent = `${BLADE_TIERS[cfg.tier]?.label || ''} tier · ${this.names[i]}`;
   // Every letter is its own tile, so the title can assemble; readers get the whole name.
   title.setAttribute('role', 'img'); title.setAttribute('aria-label', title.textContent);
   title.replaceChildren(...title.textContent.split(' ').flatMap((word, w) => { const box = document.createElement('span'); for (const [n, ch] of [...word].entries()) { const l = document.createElement('b'); l.textContent = ch; l.style.setProperty('--n', n+w*4); box.append(l); } return w ? [' ', box] : [box]; }));
-  if (cfg.special === 'chaos' && this.options.motion) { s.secret = SPECIAL_NOW[s.kind].line[i]; el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
+  if (cfg.special === 'chaos' && this.options.motion) { s.secret = this.line(s.kind, i); el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
   this.place(s, el, i); this.cutIn(true);
  }
  // The small card hangs under the scoreboard, so the spin it talks about stays readable.

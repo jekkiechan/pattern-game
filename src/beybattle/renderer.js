@@ -89,6 +89,10 @@ export class Display {
  tune() { this.stadium?.setLowProfile(this.lean); this.quality(this.low); }
  // A new fight or map is the moment to try for a sharper picture.
  retune() { if (!this.fixed && !this.low && this.governor.begin()) this.tune(); }
+ // Two people see each other's specials for the same time; the AI rival's are shorter than yours.
+ holdOf(i, spec) { return i && !this.even ? spec.rival : spec.hold; }
+ // even: two people are playing. above: they sit at the two ends of this one screen.
+ players({even=false, above=false}={}) { this.even = even; this.above = this.director.above = above; }
  insets(top, bottom) { this.director.insets = {top, bottom}; if (this.mode === 'battle') this.resize(); }
  // Resizing empties the canvas: `stale` asks the app for one redraw, even while paused.
  resize() {
@@ -196,7 +200,7 @@ export class Display {
   this.loadStadium(match.arena);
   this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
   this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n), land:e => this.bang(e)});
-  this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.begin(match, this.fighters);
+  this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.even = this.even; this.fx.begin(match, this.fighters);
   this.landed = match.state !== 'ready'; this.ripTime = -1; this.finish = null; this.summon = null; this.excitement = .35;
   // Quality may have changed since a cached spirit was built.
   for (const [id, b] of this.beasts) if (b.tier !== this.tier) { b.dispose(); this.beasts.delete(id); }
@@ -340,13 +344,13 @@ export class Display {
   this.stadium.flash(this.match.blades[e.i].cfg.accent, e.blocked ? .3 : 1);
  }
  summonBeast(i, kind) {
-  const spec = signatureOf(this.fighters[i].blade, kind), hold = spec && (i ? spec.rival : spec.hold), f = this.fighters[i], foe = this.fighters[1-i], beast = this.beast(f.blade.id);
+  const spec = signatureOf(this.fighters[i].blade, kind), hold = spec && this.holdOf(i, spec), f = this.fighters[i], foe = this.fighters[1-i], beast = this.beast(f.blade.id);
   if (this.summon) this.world.remove(this.summon.beast.group);
   this.summon = {i, beast, t:0, spec, life:spec ? spec.spirit*hold/spec.hold : BEAST_TIME}; const g = beast.group; g.position.copy(f.pos); g.rotation.set(0, Math.atan2(foe.pos.x-f.pos.x, foe.pos.z-f.pos.z), 0); g.scale.setScalar(this.director.portrait ? .74 : .82); this.world.add(g);
   this.stadium.flash(f.accent, 1); this.stadium.cheer(1); this.excitement = 1;
   if (this.match.lock) return;
   if (spec) { this.director.play('signature', {i, shots:spec.shots, rate:spec.hold/hold}, .22); this.director.slowMotion(hold-.12, spec.slow ?? .13); this.cutIn = hold; return; }
-  this.director.play('special', {i}, .28); this.director.slowMotion(i ? .95 : 1.25, .13); this.cutIn = i ? 1.15 : 1.5;
+  this.director.play('special', {i}, .28); const brief = i && !this.even; this.director.slowMotion(brief ? .95 : 1.25, .13); this.cutIn = brief ? 1.15 : 1.5;
  }
  beginFinish(e) {
   const d = this.director, loser = e.loser, f = loser === null ? null : this.fighters[loser];
