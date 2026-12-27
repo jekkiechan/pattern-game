@@ -454,6 +454,18 @@ export const SPECIALS = {
  counter:{label:'Counter stance',text:'Recover 6 spin. For 3 seconds, block 50% damage and reflect some back.',duration:3},
  chaos:{label:'Wild card',text:'Unleash a rush, shield, recovery or shockwave. Each has the same power budget.',duration:1.5}
 };
+// What the move is doing right now, said at the moment it is used: [yours, the rival's], the
+// Special button's ready word, and the scoreboard word for moves still to pay off: a rush until it
+// hits, a shield while it counts down. "Bounce", not "Counter": the counter-dash owns that word.
+export const SPECIAL_NOW = {
+ rush:{line:['Rushing in for a big hit!','Big hit coming. Guard!'],ready:'Rush!',status:'RUSHING'},
+ wave:{line:['Blasts the rival back!','Blasting you back!'],ready:'Blast!'},
+ guard:{line:['Heal + shield','Heal + shield'],ready:'Shield!',status:'SHIELD',timed:true},
+ mend:{line:['Healing spin','Healing spin'],ready:'Heal!'},
+ drain:{line:['Stealing spin!','Stealing your spin!'],ready:'Steal!'},
+ counter:{line:['Shield that hits back','Shield that hits back'],ready:'Bounce!',status:'BOUNCE',timed:true},
+ chaos:{ready:'Surprise!'}
+};
 export const ARENAS = [
  {id:'stadium',name:'Bey Stadium',tag:'PURE COMPETITION',color:'#70baff',description:'The classic stadium. No hazards. Just you, your rival and your timing.'},
  {id:'rail',name:'Neon Rail',tag:'RIDE THE RIM',color:'#57d9ca',description:'Dash near the outside rail for a brief speed boost. Both blades can ride it.'},
