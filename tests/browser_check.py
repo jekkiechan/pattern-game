@@ -6,8 +6,15 @@ def body(browser):
  print('Roster and duel flow',flush=True)
  page.click('#play-duel');assert page.locator('.blade-card').count()==33
  assert not page.locator('#special-desc').is_visible()
- page.locator('.blade-details summary').click();assert page.locator('#special-desc').is_visible()
- page.locator('.blade-details summary').click()
+ # The big card: a tap turns it over to the exact numbers, the arrows leaf through the collection, and closing it changes nothing.
+ was=page.evaluate('__bey.selected');page.click('#see-card');front=page.locator('.card-front .bey-card');assert front.is_visible() and 'THE PATTERN' in front.inner_text()
+ page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and 'Recover' in page.locator('#special-desc').inner_text()
+ page.wait_for_timeout(500);page.screenshot(path=str(OUT/'card-back.png'));page.keyboard.press('ArrowRight');assert page.locator('.card-turn.over').count()==0 and 'THE UNKNOWN' in front.inner_text()
+ page.keyboard.press('Escape');assert page.evaluate('__bey.selected')==was
+ page.click('#see-card');page.click('#card-next');page.click('#card-pick');assert page.evaluate('__bey.selected')==32 and not page.locator('#card-dialog').is_visible()
+ # A rival's card is only to read.
+ page.click('#rival-card');assert page.locator('#rival-name').inner_text().upper() in front.inner_text().upper() and not page.locator('#card-next').is_visible()
+ page.click('#card-pick');assert page.evaluate('__bey.selected')==32
  page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==33
  page.fill('#blade-search','not a blade');assert page.locator('#empty-search').is_visible()
  page.fill('#blade-search','god tier');assert page.locator('.blade-card').count()==1,'search knows tiers'
@@ -93,7 +100,7 @@ def body(browser):
  page.evaluate("__bey.setup('duel')")
  print('Championship',flush=True)
  page.locator('#setup-screen .back-home').click();page.click('#play-championship');page.click('#start-match')
- assert page.locator('.bracket-rival').count()==3
+ assert page.locator('.bracket-rival .bey-card').count()==3
  for stage in range(3):
   page.click('#bracket-next');assert page.evaluate('__bey.session.stage')==stage
   if stage==0:

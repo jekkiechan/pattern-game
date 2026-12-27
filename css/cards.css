@@ -1,0 +1,176 @@
+/* Collector cards (src/beybattle/cards.js) and the big card you can hold. Loads after beybattle-roster.css.
+   A card is laid out in its own width (cqw): 100cqw is the whole card, whatever its size. */
+
+/* --- the shape: every card ends in a point, and the top edge gets grander with the tier ----- */
+.bey-card { --cut:polygon(0 0,100% 0,100% 91%,50% 100%,0 91%); }
+.bey-card:is(.t-advanced,.t-elite,.t-champion), .blade-card:is(.t-advanced,.t-elite,.t-champion) { --cut:polygon(9% 0,91% 0,100% 6.5%,100% 91%,50% 100%,0 91%,0 6.5%); }
+.bey-card:is(.t-legendary,.t-mythical), .blade-card:is(.t-legendary,.t-mythical) { --cut:polygon(0 5%,8% 5%,15% 1.5%,38% 1.5%,50% 0,62% 1.5%,85% 1.5%,92% 5%,100% 5%,100% 90%,50% 100%,0 90%); }
+.bey-card:is(.t-transcendent,.t-unknown,.t-god), .blade-card:is(.t-transcendent,.t-unknown,.t-god) { --cut:polygon(0 3%,10% 6%,20% 2.5%,38% 2.5%,50% 0,62% 2.5%,80% 2.5%,90% 6%,100% 3%,100% 44%,97% 47%,97% 53%,100% 56%,100% 89%,50% 100%,0 89%,0 56%,3% 53%,3% 47%,0 44%); }
+.bey-card { container-type:inline-size; position:relative; isolation:isolate; display:block; width:100%; aspect-ratio:5/7; color:#fff; text-align:center; -webkit-user-select:none; user-select:none; }
+.bey-card > .tier-frame { position:absolute; inset:0; padding:max(2px,1.6cqw); }
+.bey-card :is(.tier-frame,.bc-inlay,.bc-line,.tier-face) { border-radius:0; -webkit-clip-path:var(--cut); clip-path:var(--cut); }
+.bey-card :is(.bc-inlay,.bc-line) { position:relative; z-index:1; display:block; height:100%; }
+
+/* --- the picture ----- */
+.bey-card .tier-face::before { top:36%; }
+.bey-card > img { position:absolute; left:50%; display:block; transform:translateX(-50%); object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
+.bey-card > .blade { top:17%; width:80%; height:41%; }
+/* Words stand on the card's own dark floor. */
+.bey-card .tier-face::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 47%,#070c20d9 62%,#070c20f2); }
+
+/* --- prestige: the first five tiers are plain metal and a flat colour, then every step adds something ----- */
+.bey-card:is(.t-novice,.t-apprentice,.t-advanced) .tier-face { background:linear-gradient(180deg,#1f2a42,#121a2e); } .bey-card.t-apprentice .tier-face { background:linear-gradient(180deg,#18382f,#10202a); } .bey-card.t-advanced .tier-face { background:linear-gradient(180deg,#17355c,#0e1c36); }
+/* Legendary: thick polished gold, a dark inlay, an inner line, a gem, and the spirit out over the top edge. */
+.bey-card.rich > .tier-frame { padding:max(3px,2.6cqw); } .rich .bc-inlay { padding:max(1px,.9cqw); background:#0a0d22; } .rich .bc-line { padding:max(1px,.7cqw); background:var(--tc); }
+.bey-card.rich > .spirit { left:55%; top:-5%; width:98%; height:56%; -webkit-mask:linear-gradient(#000 78%,transparent 98%); mask:linear-gradient(#000 78%,transparent 98%); }
+.bey-card.rich > .blade { top:29.5%; width:62%; height:26%; }
+.bc-burst { position:absolute; z-index:-1; inset:-9% -13%; background:radial-gradient(closest-side,var(--tc),transparent); opacity:.34; }
+.bc-gem { position:absolute; z-index:3; left:50%; bottom:-1.5%; width:max(11px,9.5cqw); aspect-ratio:1; transform:translateX(-50%) rotate(45deg); border-radius:18%; background:linear-gradient(135deg,#fff 8%,var(--tc) 42%,#0a1433 130%); box-shadow:0 0 0 max(1.5px,1.1cqw) #0a0d22,0 0 0 max(2.5px,1.9cqw) var(--tc); }
+.t-legendary { --lit:#ffe59a; --deep:#7a4300; } .t-mythical { --lit:#ffd0f3; --deep:#5c0a78; } .t-transcendent { --lit:#e4fdff; --deep:#0a3f9c; } .t-unknown { --lit:#e9dcff; --deep:#2c0b6e; } .t-god { --lit:#fff; --deep:#3a1f8a; }
+.bey-card.rich .tier-face { background:radial-gradient(ellipse 78% 46% at 52% 30%,var(--lit),var(--tc) 26%,var(--deep) 66%,#0a0d22); }
+.bey-card.t-mythical .tier-face { background:radial-gradient(ellipse 80% 48% at 52% 30%,#ff8fdc,#a81590 34%,#3d0656 70%,#0a0d22); }
+.bey-card.t-unknown .tier-face { background:radial-gradient(ellipse 80% 48% at 52% 30%,#8a4dff,#3d12a0 42%,#14052f 74%,#0a0d22); }
+.bey-card.t-god .tier-face { background:radial-gradient(ellipse 84% 50% at 52% 30%,#a56bff,#4b1fb0 36%,#1a0b52 68%,#0a0d22); }
+.bey-card.rich .tier-face::before { opacity:1; background:repeating-conic-gradient(#ffffff3d 0 6deg,transparent 6deg 18deg); }
+.bey-card.rich .tier-face::after { background:linear-gradient(180deg,transparent 45%,#070a1cc7 58%,#070a1cf0 74%,var(--deep)); }
+.bey-card.rich .bc-words b { filter:drop-shadow(0 .06em 0 #0a1433); }
+.rich .bc-rank .tier-mark { width:max(24px,20cqw); height:max(24px,20cqw); } .rich .bc-rank { color:#fff; } .rich .bc-rank .tier-mark { color:var(--lit); filter:drop-shadow(0 0 1px #0a0d22) drop-shadow(0 .8cqw 0 #0a0d22); } .rich .bc-rank .role-mark { padding:1.6cqw; box-sizing:content-box; width:max(12px,8cqw); height:max(12px,8cqw); border-radius:30%; background:#0a0d22cc; }
+.rich .bc-stats { left:8cqw; right:8cqw; bottom:16.5cqw; padding-top:2cqw; border-top-color:var(--lit); } .rich .bc-words { bottom:42cqw; } .t-god .bc-stats { left:9.5cqw; right:9.5cqw; bottom:17cqw; }
+/* Mythical and up: rainbow foil in the face, letters of light, a real glow, stars. */
+.shiny .bc-foil { position:absolute; z-index:0; inset:0 -60%; background:repeating-linear-gradient(112deg,transparent 0 7%,#ff8fe04d 9%,#ffe98a59 11%,#8ff5d04d 13%,#7fc4ff59 15%,transparent 18% 25%); mix-blend-mode:screen; }
+.t-transcendent .bc-foil { background:repeating-linear-gradient(64deg,transparent 0 5%,#ffffff40 5% 5.6%,#8ffcff2e 5.6% 10%,transparent 10% 14%),repeating-linear-gradient(118deg,transparent 0 7%,#ffffff38 7% 7.5%,#4aa8ff3d 7.5% 13%,transparent 13% 17%); }
+.t-unknown .bc-foil { background:repeating-linear-gradient(0deg,#0000 0 1.6cqw,#12032e6b 1.6cqw 2.4cqw),repeating-linear-gradient(112deg,transparent 0 6%,#3fe6ff66 6% 8%,transparent 8% 13%,#ff5fc866 13% 14.5%,transparent 14.5% 21%); }
+.t-god .bc-foil { background:repeating-linear-gradient(112deg,transparent 0 3%,#ff8fe07a 6%,#ffe98a85 8.5%,#8ff5d07a 11%,#7fc4ff85 13.5%,#b79bff7a 16%,transparent 19% 22%); opacity:.8; }
+.shiny .bc-burst { opacity:.62; } .t-transcendent > .bc-burst, .t-unknown > .bc-burst { opacity:.8; inset:-12% -18%; }
+.bey-card.t-unknown > .spirit { filter:drop-shadow(-1.6cqw 0 0 #3fe6ff99) drop-shadow(1.6cqw 0 0 #ff5fc899); }
+@supports ((-webkit-background-clip:text) or (background-clip:text)) {
+ .rich .bc-words b { position:relative; }
+ .rich .bc-words b::after { content:attr(data-text); content:attr(data-text) / ''; position:absolute; inset:0; -webkit-text-stroke:0; background:linear-gradient(180deg,#fff 30%,var(--tc) 88%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+ .t-god .bc-words b::after { background-image:linear-gradient(100deg,#fffbe8,#ffe27a 24%,#ffb3e6 46%,#c3adff 64%,#a5f0ff 84%,#fff6cf); }
+}
+.bc-star { position:absolute; z-index:4; transform:translate(-50%,-50%); font-size:calc(var(--s)*1cqw); line-height:0; color:#fff; text-decoration:none; pointer-events:none; } .bc-star .ico { width:1em; height:1em; filter:drop-shadow(0 0 .25em var(--tc)); }
+/* THE PATTERN alone stands in front of a golden sunburst, with the widest frame of moving holographic metal. */
+.bey-card.t-god > .tier-frame { padding:max(4px,3.8cqw); }
+.t-god > .bc-burst { inset:-17% -24%; opacity:1; background:repeating-conic-gradient(from -4deg at 50% 50%,#ffe27a 0 8deg,transparent 8deg 20deg),radial-gradient(closest-side,#ffd24a,#ff9be080 60%,transparent); -webkit-mask:radial-gradient(closest-side,#000 62%,transparent); mask:radial-gradient(closest-side,#000 62%,transparent); }
+.bey-card.t-god > .spirit { top:-9%; width:108%; height:64%; } .bey-card.t-god > .blade { top:30%; width:66%; height:27%; }
+.t-god > .bc-gem { width:max(14px,13cqw); background:linear-gradient(135deg,#fff 8%,#ffe27a 30%,#ff9be0 55%,#7fe9ff 90%); }
+
+/* --- the words ----- */
+.bc-rank { position:absolute; z-index:2; left:7cqw; top:9cqw; display:grid; justify-items:center; gap:3cqw; color:var(--tc); }
+.bc-rank .tier-mark { display:block; width:max(20px,17cqw); height:max(20px,17cqw); filter:drop-shadow(0 1px 1px #000); } .bc-rank .role-mark { display:block; width:max(14px,10cqw); height:max(14px,10cqw); filter:drop-shadow(0 1px 1px #000); }
+.bc-words { position:absolute; z-index:2; left:4cqw; right:4cqw; bottom:39cqw; display:grid; justify-items:center; gap:1.5cqw; }
+.bc-words b { font:italic 800 max(14.5px,11.5cqw)/.9 var(--font-display); text-transform:uppercase; text-wrap:balance; -webkit-text-stroke:.14em var(--outline); paint-order:stroke fill; }
+.bc-words b[data-long=true] { font-size:max(13px,9.6cqw); }
+.bc-words small { font:600 max(12px,5.6cqw)/1 var(--font-display); text-transform:uppercase; letter-spacing:.05em; color:var(--tc); text-shadow:0 1px 3px #000,0 0 6px #000; }
+.bc-words i { display:flex; align-items:center; gap:.3em; font:600 max(12.5px,6cqw)/1 var(--font-display); color:#ffe08a; }
+.bc-stats { position:absolute; z-index:2; left:5cqw; right:5cqw; bottom:13cqw; display:grid; grid-template-columns:repeat(3,1fr); padding-top:2.5cqw; border-top:max(1px,.6cqw) solid var(--tc); }
+.bc-stats span { display:grid; justify-items:center; gap:.6cqw; } .bc-stats span + span { border-left:max(1px,.4cqw) solid #ffffff2e; }
+.bc-stats b { font:italic 800 max(17px,14cqw)/.95 var(--font-display); }
+.bc-stats i { display:flex; align-items:center; gap:.25em; font:600 max(11.5px,5.2cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-stats em { font-style:normal; } .bc-stats .role-mark { color:var(--rc); }
+.bc-stats .best b, .bc-stats .best i { color:var(--rc); } /* gold: above what the role gives */ .bc-stats .extra b { color:#ffdc6a; }
+/* A small card keeps its picture, name and numbers. The group it sits in says the tier in words. */
+@container (max-width:149px) {
+ .bc-words, .rich .bc-words { bottom:47cqw; } .bc-words small, .bc-words i, .bc-stats em { display:none; }
+ .bc-stats .role-mark { width:12px; height:12px; }
+ .bey-card:not(.rich) > .blade { top:12%; height:40%; }
+}
+/* Smaller still (three rivals on a little phone): the picture and the name. */
+@container (max-width:85px) { .bc-stats { display:none; } .bc-words, .rich .bc-words { bottom:19cqw; } }
+@container (max-width:200px) { .bc-stats .role-mark { display:none; } .bc-stats i { font-size:max(11.5px,6.4cqw); } }
+@container (max-width:149px) { .bc-stats .role-mark { display:block; } }
+
+/* --- cards in blade select ----- */
+.cards { --min:104px; display:grid; gap:14px 12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min)),1fr)); }
+.t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:150px; }
+.blade-card { position:relative; display:block; width:100%; padding:0; border:0; background:none; color:#fff; }
+.blade-card::before { content:''; position:absolute; inset:-5px; background:#fff; -webkit-clip-path:var(--cut,polygon(0 0,100% 0,100% 91%,50% 100%,0 91%)); clip-path:var(--cut,polygon(0 0,100% 0,100% 91%,50% 100%,0 91%)); opacity:0; }
+.blade-card[aria-pressed=true]::before { opacity:1; }
+.blade-card[aria-pressed=true]::after { content:''; position:absolute; z-index:4; right:-6px; top:-6px; width:32px; height:32px; border-radius:9px; transform:skewX(-10deg); background:var(--tick) center/24px no-repeat,var(--gold-body); box-shadow:0 0 0 2.5px var(--ink); }
+/* The two tiers with a single blade put their card on show, with a word beside it. */
+.t-god .cards, .t-unknown .cards { grid-template-columns:1fr; }
+.blade-card.solo { display:grid; grid-template-columns:min(52%,300px) minmax(0,1fr); align-items:center; gap:16px; padding:14px; text-align:left; background:var(--tb); border-radius:16px; box-shadow:inset 0 0 0 2px var(--tc); }
+.blade-card.solo::before { inset:0; opacity:0 !important; }
+.blade-card.solo[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--tc),0 0 0 3px #070b16,0 0 0 7px #fff; }
+.blade-card.solo { background:linear-gradient(100deg,var(--deep),#0c1230 78%); }
+.solo-words { display:grid; gap:10px; font:italic 800 clamp(21px,6.2vw,28px)/.98 var(--font-display); text-transform:uppercase; -webkit-text-stroke:.13em var(--outline); paint-order:stroke fill; }
+.solo-words small { font:600 15px/1.15 var(--font-display); color:var(--tc); }
+
+/* --- the button to it ----- */
+.see-card { position:absolute; z-index:3; right:max(10px,env(safe-area-inset-right,0px)); bottom:10px; display:inline-flex; align-items:center; gap:7px; min-height:48px; padding:0 16px; border:0; background:none; isolation:isolate; color:#fff; font:italic 800 17px/1 var(--font-display); text-transform:uppercase; cursor:pointer; touch-action:manipulation; }
+.see-card::before { content:''; position:absolute; z-index:-1; inset:2px 4px 4px; transform:skewX(var(--slant)); border-radius:11px; background:var(--navy-body); box-shadow:0 0 0 2.5px var(--ink),inset 0 2px 0 #6d99dd,inset 0 -4px 0 #162b56; }
+.see-card .ico { font-size:22px; color:#9fdcff; } .see-card:active { transform:translateY(2px); }
+
+/* --- the big card ----- */
+#card-dialog { width:100vw; max-width:none; height:100vh; height:100dvh; max-height:none; margin:0; padding:0; border-radius:0; overflow:hidden; box-shadow:none; background:none; }
+#card-dialog::before { content:''; position:absolute; z-index:-1; inset:0; opacity:.42; background:radial-gradient(ellipse 80% 56% at 50% 42%,var(--tc),transparent 74%); }
+#card-dialog::backdrop { background:#050d26f2; }
+#card-dialog[open] { --ch:min(100dvh - 250px,128vw,680px); display:grid; grid-template-columns:auto; grid-template-rows:auto auto auto; place-content:center; justify-items:center; gap:14px; padding:12px 16px calc(12px + var(--safe-b)); }
+#card-dialog .dialog-close { top:max(12px,env(safe-area-inset-top,0px)); right:max(12px,env(safe-area-inset-right,0px)); }
+.card-count { min-height:26px; display:grid; place-items:center; } .card-count > b { font:italic 800 24px/1 var(--font-display); text-transform:uppercase; color:#ffb491; }
+.card-space { position:relative; height:var(--ch); aspect-ratio:5/7; perspective:1100px; }
+.card-turn { --lx:0; --ly:0; --turn:0deg; position:absolute; inset:0; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transform:rotateX(calc(var(--ly)*-13deg)) rotateY(calc(var(--turn) + var(--lx)*16deg)); cursor:pointer; touch-action:none; }
+.card-turn.over { --turn:180deg; }
+.card-side { position:absolute; inset:0; -webkit-backface-visibility:hidden; backface-visibility:hidden; } .card-back { transform:rotateY(180deg); }
+.card-side[aria-hidden=true] { pointer-events:none; }
+body:not(.reduced-motion) .card-turn:not(.held) { transition:transform .42s cubic-bezier(.2,.8,.3,1); } body:not(.reduced-motion) .card-turn.held { transition:transform .06s linear; }
+/* As the card leans, light slides over it and the picture floats above the foil. */
+#card-dialog .bey-card > .tier-frame::after { z-index:3; top:0; bottom:0; left:-60%; width:220%; opacity:.6; animation:none; transform:translateX(calc(var(--lx,0)*34%)); background:linear-gradient(112deg,transparent 40%,#ffffff40 47%,#ffffff12 51%,transparent 56%); }
+#card-dialog .shiny .bc-foil { transform:translateX(calc(var(--lx,0)*16%)); }
+#card-dialog .rich > .spirit { transform:translate(calc(-50% + var(--lx,0)*4cqw),calc(var(--ly,0)*3cqw)); } #card-dialog .rich > .blade { transform:translate(calc(-50% + var(--lx,0)*6.5cqw),calc(var(--ly,0)*4.5cqw)); }
+.bc-back { text-align:left; } .bey-card.bc-back .tier-face { background:linear-gradient(180deg,#1a3064,#0a1431); } .bey-card.bc-back.rich .tier-face { background:linear-gradient(180deg,var(--deep),#0a1431 70%); } .bey-card.bc-back .tier-face::after { background:none; } .bey-card.bc-back .tier-face::before { display:none; }
+.bc-info { position:absolute; z-index:2; inset:9.5cqw 8cqw 12cqw; display:flex; flex-direction:column; gap:2cqw; }
+.bc-info h3 { font:italic 800 10cqw/.92 var(--font-display); text-transform:uppercase; color:var(--tc); }
+.bc-info h3[data-long=true] { font-size:7.8cqw; }
+.bc-kind { display:flex; justify-content:space-between; font:600 max(13px,5.2cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-kind span { display:inline-flex; align-items:center; gap:.35em; }
+.bc-info .stat-bars { gap:1.8cqw; margin:1cqw 0; } .bc-info .stat-bar { grid-template-columns:20cqw 1fr 7cqw; gap:2cqw; } .bc-info .stat-bar span { font-size:max(12px,4.6cqw); } .bc-info .stat-bar em { font-size:max(14px,5.6cqw); } .bc-info .stat-bar i { height:3.4cqw; }
+.bc-info h4 { display:flex; align-items:center; gap:.35em; margin-top:1.5cqw; font:italic 800 max(16px,6.4cqw)/1 var(--font-display); text-transform:uppercase; } .bc-info h4 .ico { color:var(--gold); }
+.bc-info p:not(.bc-kind) { font:400 max(13px,4.9cqw)/1.34 var(--font-ui); color:#e3edfb; } .bc-info .bc-flavour { margin-top:auto !important; padding:0 6cqw; text-align:center; font-style:italic !important; color:#a9c1e6 !important; }
+@container (max-width:280px) { .bc-flavour { display:none; } }
+.rich .bc-info { inset:12cqw 11cqw 15cqw; gap:1.6cqw; } .rich .bc-info p:not(.bc-kind) { font-size:max(13px,4.5cqw); line-height:1.3; } .rich .bc-info .bc-flavour { padding:0 8cqw; font-size:4cqw !important; }
+.card-actions { position:relative; z-index:2; margin-top:14px; display:grid; grid-template-columns:auto auto auto; justify-content:center; align-items:center; gap:6px 14px; }
+.card-actions .g-square { width:56px; height:56px; } .single .card-actions .g-square { display:none; }
+.card-actions .text-button::before { background:#1d3566; } .card-actions .text-button { grid-column:2; white-space:nowrap; min-height:56px; font-size:18px; } .card-actions .text-button .ico { font-size:22px; }
+.card-actions .g-btn { grid-column:1/-1; justify-self:center; min-width:270px; }
+@media (min-width:700px) and (min-height:600px) { #card-dialog[open] { --ch:min(100dvh - 272px,760px,110vw); gap:18px; } }
+/* A phone held sideways: the card on the left, what to do on the right. */
+@media (orientation:landscape) and (max-height:540px) {
+ #card-dialog[open] { --ch:calc(100dvh - 20px); grid-template-columns:auto auto; grid-template-rows:1fr auto auto 1fr; column-gap:44px; row-gap:14px; padding-block:10px; }
+ .card-space { grid-area:1/1/5/2; } .card-count { grid-area:2/2; } .card-actions { grid-area:3/2; margin:0; }
+}
+
+@media (max-width:699px) {
+ /* Two to a row, and an odd one out stands in the middle. */
+ .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { grid-template-columns:repeat(4,minmax(0,1fr)); } :is(.t-legendary,.t-mythical,.t-transcendent) .cards > * { grid-column:span 2; } :is(.t-legendary,.t-mythical,.t-transcendent) .cards > :last-child:nth-child(odd) { grid-column:2/span 2; }
+}
+@media (min-width:700px) {
+ .cards { --min:136px; gap:16px 14px; } .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:190px; }
+ .blade-card.solo { grid-template-columns:min(46%,320px) minmax(0,1fr); gap:28px; padding:20px; } .solo-words { font-size:clamp(34px,4vw,54px); } .solo-words small { font-size:21px; }
+}
+/* Sideways, the chosen blade fills the top left, and a whole card must fit beside it. */
+@media (min-width:900px) and (orientation:landscape) and (min-height:541px) { .see-card { top:10px; bottom:auto; } .blade-card.solo { grid-template-columns:clamp(190px,(100vh - 490px)*.714,320px) minmax(0,1fr); } }
+@media (orientation:landscape) and (max-height:540px) {
+ .cards { --min:104px; gap:12px; } .t-legendary .cards, .t-mythical .cards, .t-transcendent .cards { --min:128px; }
+ .blade-card.solo { grid-template-columns:140px minmax(0,1fr); gap:18px; padding:10px 14px; } .solo-words { font-size:26px; } .solo-words small { font-size:16px; }
+}
+@media (max-width:360px) { #card-dialog[open] { --ch:min(100dvh - 224px,128vw); gap:10px; } .card-actions { column-gap:6px; } .card-actions .text-button { padding:0 14px; } .card-actions .g-btn { min-width:0; } }
+
+/* --- the championship line-up ----- */
+.bracket-rival > .bey-card { width:min(100%,220px); height:auto; }
+/* A small card leaves out the tier's name, so it stands below. */
+@media (min-width:700px) and (min-height:541px) { .bracket-rival > .tier-plate { display:none; } }
+@media (max-width:699px) { #bracket-screen #bracket-list { gap:8px; } #bracket-list .bracket-rival { grid-template-columns:minmax(0,1fr); padding-inline:5px; } }
+@media (max-width:699px), (max-height:540px) { #bracket-list .tier-plate { font-size:clamp(9.5px,3vw,13px); } #bracket-list .tier-plate i { display:none; } }
+@media (orientation:landscape) and (max-height:540px) {
+ #bracket-list .bracket-rival { grid-template-columns:auto minmax(0,1fr); align-content:center; align-items:center; gap:8px 10px; } .bracket-rival > .bey-card { grid-area:1/1/4/2; width:max(92px,(100vh - 244px)*.714); width:max(92px,(100svh - 244px)*.714); }
+ .bracket-screen .bracket-rival > .tier-plate { display:inline-flex; } .bracket-rival > :not(.bey-card) { grid-column:2; }
+}
+
+/* --- movement: only the shiny tiers, only what is on screen ----- */
+@keyframes twinkle { 0%,100% { opacity:.15; transform:translate(-50%,-50%) scale(.5); } 50% { opacity:1; transform:translate(-50%,-50%) scale(1.15) rotate(20deg); } }
+@keyframes foil { from { transform:translateX(-9%); } to { transform:translateX(9%); } }
+body:not(.reduced-motion):not(.performance-mode) .bc-star { animation:twinkle 2.6s var(--d) ease-in-out infinite; }
+body:not(.reduced-motion):not(.performance-mode) .blade-card.throne .bc-foil { animation:foil 5s ease-in-out infinite alternate; }
+body:not(.reduced-motion):not(.performance-mode) :is(.blade-card,.bracket-rival) > .shiny > .tier-frame::after { animation:sweep 5.2s ease-in-out infinite; }
+body:not(.reduced-motion):not(.performance-mode) .blade-card[aria-pressed=true] > .bey-card > .tier-frame::after { animation:sweep 3.4s ease-in-out infinite; }
+@media (hover:hover) { body:not(.reduced-motion):not(.performance-mode) .blade-card:hover > .bey-card > .tier-frame::after { animation:sweep 1.4s ease-out; } }
+@media (prefers-reduced-motion:reduce) { .bc-star, .bc-foil { animation:none !important; } }

@@ -29,6 +29,8 @@ Story progress, your place on the island and dialogue save on this device, separ
 
 Blades are listed strongest tier first: **God, Unknown, Transcendent, Mythical, Legendary, Champion, Elite, Advanced, Apprentice, Novice**. Each tier has its own name plate, badge shape and card frame, and higher tiers get bigger cards with their spirit on them. Tap a tier to jump to it, or search for one.
 
+Every blade is a collector card: its tier emblem and role, its picture, its name and special move, and its Attack, Defense and Stamina out of 10, with the best number in its role's colour. The better the tier, the richer the card: from Legendary up the spirit climbs out of a gold-ringed frame, from Mythical up the card is foil with stars, and THE PATTERN alone stands in a golden sunburst. **See card** opens it full size. Tap to turn it over for what the move does and how to win with it, drag to tilt it in the light, and use the arrows to leaf through the collection. Tap your rival to read their card before a duel. There is no overall score, because blades of one role have equal numbers and a tier is not strength.
+
 A tier says how rare and spectacular a blade is. It does not change its strength, with one open exception: THE PATTERN hits a little harder, takes a little less damage and has the strongest counter. The gold part of his stat bars is that edge. In automated matches between equal players he wins 57–59% and ranks first in all six arenas; every blade stays between 40% and 60%.
 
 The eight blades of Mythical tier and above have a special move nobody else has:
