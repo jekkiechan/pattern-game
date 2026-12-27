@@ -77,6 +77,8 @@ def body(browser):
  print('Nothing new mid-fight',flush=True)
  # Building a shader or uploading a shape takes several frames, so all of it is done before the fight: entrance, both specials, guard, dash and a burst add nothing.
  smooth=browser.new_page(viewport={'width':260,'height':420});observe(smooth);smooth.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({player:31,trained:true,league:%s}))"%json.dumps(ALL_WON))
+ # It counts what is built, so the drawing itself is left out: done in software, a hundred full-quality frames would hold up everything after them.
+ smooth.add_init_script("for(const n of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[n]=()=>{}")
  for tier in (1,2):
   load(smooth,f'beybattle.html?quality={tier}')
   held=smooth.evaluate('''()=>{window.requestAnimationFrame=()=>0;__bey.stage({player:31,rival:19});const d=__bey.display,m=__bey.match,held={},count=()=>{const i=d.renderer.info;return [i.programs.length,i.memory.geometries,i.memory.textures];};
