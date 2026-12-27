@@ -9,7 +9,7 @@ def body(browser):
  assert not page.locator('#special-desc').is_visible()
  # The big card: a tap turns it over to the exact numbers, the arrows leaf through the collection, and closing it changes nothing.
  was=page.evaluate('__bey.selected');page.click('#see-card');front=page.locator('.card-front .bey-card');assert front.is_visible() and 'THE PATTERN' in front.inner_text()
- page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and page.locator('.move-meter b').all_inner_texts()==['52%','14%','+6'] and page.locator('#special-desc').is_visible()
+ page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and page.locator('.move-meter b').all_inner_texts()==['−39'] and page.locator('#special-desc').is_visible()
  page.wait_for_timeout(500);page.screenshot(path=str(OUT/'card-back.png'));page.keyboard.press('ArrowRight');assert page.locator('.card-turn.over').count()==0 and 'THE UNKNOWN' in front.inner_text()
  # It turns with the pointer: held half way, let go past a third, back again, and a short drag falls back.
  # A mouse passing over already tips it by up to 16 degrees, and the drag starts from there.

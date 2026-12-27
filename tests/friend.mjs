@@ -5,6 +5,7 @@ import {Match, STEP, GATES, rng} from '../src/beybattle/engine.js';
 import {Lockstep, encode, decode, digest, fingerprint, delayFor, TURN} from '../src/beybattle/friend-lockstep.js';
 import {mirrorMatch, mirrorEvent} from '../src/beybattle/friend-view.js';
 import {FriendMatch} from '../src/beybattle/friend-match.js';
+import {tileOf} from '../src/beybattle/signature-rules.js';
 
 // --- arithmetic that cannot depend on the browser
 {
@@ -36,6 +37,11 @@ import {FriendMatch} from '../src/beybattle/friend-match.js';
  assert.deepEqual(mirrorEvent({type:'lock-end', winner:0, x:2, z:1, push:[3, 5]}), {type:'lock-end', winner:1, x:-2, z:1, push:[5, 3]}); assert.equal(mirrorEvent({type:'finish', winner:null, loser:null}).winner, null);
  m.startLock(1, 0); m.mash(0); assert.equal(v.lockLead(), -m.lockLead()); assert.deepEqual(v.lock.push, [0, 1]);
  m.blades[0].spin = 0; m.lock = null; m.step(); assert.equal(m.winner, 1); assert.equal(v.winner, 0);
+ // What the top-tier moves leave on the floor turns round with everything else, so the guest runs from the right shadow.
+ const play = id => { const m = new Match(id, 6, {versus:true}), v = mirrorMatch(m); m.launch(); m.blades[0].energy = 100; m.special(0); return {m, v, mine:m.blades[0], seen:v.blades[1], foe:m.blades[1]}; };
+ { const {m, seen, mine, foe} = play(31); for (let k = 0; k < 240; k++) { foe.vx = 3; m.step(); } assert(mine.tiles.length > 1); seen.tiles.forEach((o, k) => { assert(Math.abs(o.x+mine.tiles[k].x) < 1e-9 && o.z === mine.tiles[k].z); const t = tileOf(o.x, o.z); assert(Math.abs(t.x-o.x) < 1e-6 && Math.abs(t.z-o.z) < 1e-6, 'a gold tile lands on a tile in the mirror'); }); }
+ { const {m, seen, mine} = play(20); for (let k = 0; k < 600 && !mine.rocks.length; k++) m.step(); assert(mine.rocks.length); assert.equal(seen.rocks[0].x, -mine.rocks[0].x); assert.equal(seen.rocks[0].z, mine.rocks[0].z); assert.equal(seen.rocks[0].t, mine.rocks[0].t); }
+ { const {m, seen, mine} = play(22); for (let k = 0; k < 60; k++) m.step(); assert.equal(seen.lap, -mine.lap); assert(Math.abs(Math.cos(seen.turn)+Math.cos(mine.turn)) < 1e-9 && Math.abs(Math.sin(seen.turn)-Math.sin(mine.turn)) < 1e-9, 'the gates still ahead are on the guest\u2019s side of the rim too'); }
 }
 
 // --- hostile or broken packets do nothing worse than nothing
@@ -87,6 +93,15 @@ for (const [name, net] of Object.entries(NETS)) for (let seed = 1; seed <= 3; se
  }
  assert.equal(d.a.log.starts, rounds); assert.equal(d.b.log.launches, rounds); assert.deepEqual(d.a.m.tally, d.b.m.tally); assert.equal(d.a.m.tally[0]+d.a.m.tally[1], 1); assert.deepEqual(d.a.m.mine(d.a.m.tally), d.b.m.mine(d.b.m.tally).reverse());
  d.start(); assert.deepEqual(d.b.m.game.score, [0, 0], 'a rematch starts level'); assert.equal(d.b.m.game.round, 1);
+}
+// All eight top-tier moves over a bad line: tiles, rocks, chains and gates come out the same on both devices.
+{
+ const used = new Set();
+ for (const [j, blades] of [[31, 32], [30, 22], [21, 19], [20, 26]].entries()) {
+  const d = devices({...NETS['busy mobile'], seed:20+j, blades}); d.join(); d.run(2500); d.start();
+  assert(d.run(200000, () => { d.sides.forEach(s => s.m.raw.blades.forEach(b => b.specialTime > 0 && used.add(b.specialType))); return d.over(); }), 'top-tier battle finishes'); same(d);
+ }
+ assert.deepEqual([...used].sort(), ['dragon', 'drive', 'hole', 'jaws', 'orbit', 'pattern', 'thorns', 'void'], 'every top-tier move was used');
 }
 const summary = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, {inputDelayMs:Math.round(v.reduce((n, r) => n+r.delay, 0)/v.length*TURN*STEP*1000), waiting:(v.reduce((n, r) => n+r.stall, 0)/v.length*100).toFixed(1)+'%'}]));
 // A phone that cannot keep up holds the other one back by that much; a slow network alone must not.

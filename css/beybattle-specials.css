@@ -20,7 +20,7 @@
 .special-callout.grand strong span { display:inline-block; white-space:nowrap; }
 .special-callout.grand strong b { display:inline-block; font:inherit; will-change:transform,opacity; }
 .special-callout.grand .special-kind { color:#e9effb; font:600 clamp(14px,calc(var(--tall)*.14),18px)/1 var(--font-ui); }
-/* A short upright phone: the colours already say the tier, so keep the name and what it does. */
+/* A short card: the colours already say the tier, so keep the name and what it does. */
 .special-callout.grand.slim small { display:none; }
 .special-callout.grand.slim>div { gap:3px; }
 /* THE PATTERN: pearl light runs through the edge and every letter. Nobody else gets this. */

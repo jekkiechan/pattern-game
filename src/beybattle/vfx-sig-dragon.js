@@ -1,10 +1,13 @@
 // L-DRAGO DESTROY · Dragon Emperor. Three armoured fire serpents leave the blade, wind
-// round the rival and haul its spin back along their bodies.
+// round the rival and drink its spin for as long as it stays inside the burning ring.
 import * as T from 'three';
 import {Signature, TAU, clamp, lerp, inOut, back, span, lathe, claw, weld, place, PRELUDE, EMIT, STUDIO} from './vfx-sig-kit.js';
 import {SPRITE} from './vfx-shaders.js';
-import {EMBER} from './vfx-particles.js';
+import {EMBER, ENERGY} from './vfx-particles.js';
 import {surfaceY} from './surface.js';
+import {REACH} from './signature-rules.js';
+
+const LAND = .85;   // when the heads arrive, in cut-in seconds
 
 const floorAt = (x, z) => surfaceY(Math.min(6, Math.hypot(x, z)));
 const CRIMSON = [.62, .03, .05], FIRE = [1, .30, .06], GOLD = [1, .74, .30], HORN = [.96, .80, .52];
@@ -26,6 +29,9 @@ vec4 lay(vec2 p,float r){
  col+=lava*seam*(.22+heat*1.9)+uB*heat*heat*.30;
  float ring=line(d-1.62,.03)+line(d-1.76,.01);float claws=past(.10-abs(fract(atan(q.y,q.x)/TAU*9.+uTime*.12)-.5)*(2.15-d)*1.3)*step(1.76,d)*step(d,2.15);
  col+=mix(uB,uC,.55)*(ring*.75+claws*.42)*uGrip;
+ // How far they stretch: outside this ring they have to let go.
+ float far=length(p-uAt.xz)-REACH,teeth=abs(fract(atan(p.y-uAt.z,p.x-uAt.x)/TAU*36.-uTime*.25)-.5);col*=1.-.55*step(0.,far)*uGrip;
+ col+=mix(uB,uC,.4)*uGrip*(line(far,.045)*1.7+past(.16-abs(far+.2)-teeth*.5)*.8+exp(-max(-far,0.)*2.6)*step(far,0.)*.30);
  float reach=uAge*8.5;vec2 z=p-uAt.xz;float e=length(z)+n2*.8,k=sstep(reach,reach-1.,e);col+=uB*exp(-abs(e-reach+.5)*3.2)*1.8*step(uAge,1.6);
  return vec4(col*k,.95*k);
 }`;
@@ -69,7 +75,7 @@ const bodyMaterial = u => {
 const tube = (rings, sides) => { const position = [], index = []; for (let j = 0; j < 3; j++) { const o = position.length/3; for (let i = 0; i <= rings; i++) for (let k = 0; k <= sides; k++) position.push(i/rings, k/sides, j); for (let i = 0; i < rings; i++) for (let k = 0; k < sides; k++) { const a = o+i*(sides+1)+k, b = a+sides+1; index.push(a, b, a+1, a+1, b, b+1); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(position, 3)); g.setIndex(index); return g; };
 export class DragonSignature extends Signature {
  constructor(fx, i, spec) {
-  super(fx, i, spec, [CRIMSON, FIRE, GOLD]); this.f = {uGrip:{value:0}, uFrom:{value:new T.Vector4()}, uCoil:{value:new T.Vector4()}, uGrow:{value:new T.Vector3(0, 0, 1)}}; this.floor(HIDE, {extra:this.f});
+  super(fx, i, spec, [CRIMSON, FIRE, GOLD]); this.strike = LAND; this.f = {uGrip:{value:0}, uFrom:{value:new T.Vector4()}, uCoil:{value:new T.Vector4()}, uGrow:{value:new T.Vector3(0, 0, 1)}}; this.floor(HIDE.replaceAll('REACH', REACH.toFixed(2)), {extra:this.f});
   this.body = this.solid(tube([40, 64, 88][this.tier], [8, 10, 12][this.tier]), bodyMaterial({...this.u, ...this.f}));
   this.heads = this.pieces(head(), ARMOUR, {capacity:3}); this.eyes = this.pieces(eye(), ARMOUR, {capacity:6}); this.release = .65;
  }
@@ -83,11 +89,11 @@ export class DragonSignature extends Signature {
   const {clock:c, still, strike, f} = this, gone = inOut(this.gone), after = c-strike, t = still ? .4 : this.time;
   if (this.on) f.uCoil.value.set(foe.pos.x, floorAt(foe.pos.x, foe.pos.z), foe.pos.z, 0); const X = f.uCoil.value.x, Z = f.uCoil.value.z;
   f.uFrom.value.set(me.pos.x, floorAt(me.pos.x, me.pos.z)+.3, me.pos.z, t); f.uCoil.value.w = (still ? .6 : 1.2)+t*.9; f.uGrip.value = still ? 1 : span(c, strike-.15, strike+.1)*(1-gone);
-  const reach = still ? 1 : .02+.98*inOut(span(c, .06, strike)); f.uGrow.value.set(gone*reach, reach, still ? 1 : after < 0 ? 1.25-.1*span(c, .3, strike) : 1-.17*Math.exp(-after*4)*Math.cos(after*16)); this.body.visible = gone < .98;
+  const reach = still ? 1 : .02+.98*inOut(span(c, .06, strike)); f.uGrow.value.set(gone*reach, reach, still ? 1 : after < 0 ? 1.25-.1*span(c, .3, strike) : 1-.17*Math.exp(-after*4)*Math.cos(after*16)-.2*Math.exp(-this.hitAge*6)); this.body.visible = gone < .98;
   for (let j = 0; j < 3; j++) {
    this.path(j, reach, a); this.path(j, Math.max(0, reach-.03), b); n.subVectors(a, b).normalize(); a.addScaledVector(n, .12);
    if (after > -.1 || still) n.lerp(v.set(X-a.x, -.1, Z-a.z).normalize(), .5).normalize(); const size = .46*(1-gone)*(still ? 1 : back(span(c, .04, .3), 1.6)); if (size < .02) continue;
-   const m = this.basis(a, n, X, Z, size, size); this.heads.put(m, CRIMSON, .14+.6*Math.exp(-Math.abs(after)*4)*(after > 0 ? 1 : 0)); m0.copy(m);
+   const m = this.basis(a, n, X, Z, size, size); this.heads.put(m, CRIMSON, .14+.6*Math.exp(-Math.abs(after)*4)*(after > 0 ? 1 : 0)+.9*Math.exp(-this.hitAge*5)); m0.copy(m);
    for (const e of [-1, 1]) this.eyes.put(this.eyes.at(-.50, .22, e*.40, 0, 0, .2, .15, .38, .15, m0), GOLD, 3.2);
   }
   if (still || !this.on) return;
@@ -97,8 +103,9 @@ export class DragonSignature extends Signature {
  // Frame along `dir` with the crown turned away from the rival.
  basis(p, dir, X, Z, wide, long) { const y = v.copy(dir).normalize(), x = a2.set(X-p.x, -.35, Z-p.z); x.addScaledVector(y, -x.dot(y)); if (x.lengthSq() < 1e-6) x.set(1, 0, 0); x.normalize(); const z = b2.crossVectors(x, y); m1.makeBasis(x, y, z); m1.scale(s.set(wide, long, wide)); return m1.setPosition(p); }
  impact(e) {
-  const {fx} = this, y = floorAt(e.x, e.z)+.5, rgb = e.blocked ? [.5, .85, 1] : GOLD; this.hitAge = 0; fx.shake(e.blocked ? .3 : .7);
-  fx.spray(EMBER, e.x, y, e.z, 130, 7, 7, .8, FIRE, .04); fx.ring(e.x, e.z, FIRE, .4, 4.2, .6, 1.3); fx.ring(e.x, e.z, GOLD, .2, 3, .45, 1, .07); fx.light(0, e.x, y+1, e.z, FIRE, 65, .5); fx.sprite(SPRITE.STAR, e.x, y+.3, e.z, rgb, 1.7, .4, .13, 1);
+  const {fx} = this, y = floorAt(e.x, e.z)+.5, rgb = e.blocked ? [.5, .85, 1] : GOLD; this.hitAge = 0; const me = fx.fighters[this.i].pos, dx = me.x-e.x, dz = me.z-e.z, d = Math.hypot(dx, dz) || 1; fx.shake(e.blocked ? .15 : .3);
+  // A swallow: light runs home along the bodies.
+  fx.jet(ENERGY, e.x, y, e.z, dx/d, dz/d, .35, e.blocked ? 20 : 70, d*2.6, 4, .5, GOLD, .04); fx.spray(EMBER, e.x, y, e.z, 50, 6, 6, .6, FIRE, .036); fx.ring(e.x, e.z, FIRE, 2.4, .5, .4, 1.2).fade = .2; fx.ring(me.x, me.z, GOLD, .5, 2.2, .5, .9).wait(.22); fx.light(0, e.x, y+1, e.z, FIRE, 40, .4); fx.sprite(SPRITE.STAR, e.x, y+.3, e.z, rgb, 1.3, .4, .13, 1);
   if (e.blocked) fx.chips(SPRITE.HEXCHIP, e.x, y, e.z, 12, rgb, .18, 5);
  }
 }

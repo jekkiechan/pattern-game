@@ -198,9 +198,9 @@ def special(b,base,q):
   if i==3:t.mark(1)
   if i==9:t.point('#special-button')
  t.spot('#special-button');t.run(.4,.3);t.mark(2);t.tap('#special-button');t.run(.12,.3);t.spot();t.lift('#special-button');t.leave()
- t.run(1.2,1.25);t.mark(3,.3);t.mark('poster');t.run(.6,1.25)
- # Then let the rival run into it, so the power visibly lands.
- t.js(f"()=>{{document.getElementById('rival-warning').style.visibility='hidden';{ME_FOE}foe.dashCD=0;__bey.match.dash(1);}}");t.run(1.4)
+ t.run(1.2,1.25);t.mark('poster');t.js("()=>{document.getElementById('rival-warning').style.visibility='hidden';__bey.match.cue='';}")
+ # The rival crosses the floor, tile after tile turns gold, and all of it strikes at once.
+ t.need(3,1.9,"__bey.match.blades[0].specialHit");t.run(.2,.8);t.mark(3,.18);t.run(1,1.1)
  return t
 
 def clash(b,base,q):
