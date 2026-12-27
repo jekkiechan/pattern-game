@@ -69,6 +69,8 @@ def saved_blade(browser,save):
  context=browser.new_context(viewport={'width':1180,'height':820});page=context.new_page();observe(page)
  if save is not None:page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',%s)}"%json.dumps(json.dumps(save)))
  load(page);return context,page
+# What the game has said since it opened, a few frames in. The words stay in the page after the message hides, however slow the machine.
+SAID="()=>new Promise(done=>{let n=4;const f=()=>n--?requestAnimationFrame(f):done(document.getElementById('toast').textContent);f();})"
 def prestige(browser):
  # A new player starts with a plain blade. THE PATTERN leads the rail as the one to win: he takes the stage, and the big button shows the way.
  context,page=saved_blade(browser,None)
@@ -93,9 +95,9 @@ def prestige(browser):
  page.click('#play-now');page.click('#first-skip');assert page.evaluate('[__bey.screen,__bey.match.blades[0].id]')==['battle',chosen]
  page.reload();page.wait_for_function('window.__bey');assert page.evaluate('[__bey.selected,__bey.featured]')==[chosen]*2,'the choice is saved';context.close()
  # Saves from when every blade was free keep what their league wins have earned, and swap a locked blade for a starter, once, with a word about it.
- context,page=saved_blade(browser,{'player':31,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[16,16] and page.locator('#toast').is_visible()
- page.reload();page.wait_for_function('window.__bey');assert not page.locator('#toast').is_visible()
- context.close();context,page=saved_blade(browser,{'player':4,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[4,4] and not page.locator('#toast').is_visible()
+ context,page=saved_blade(browser,{'player':31,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[16,16] and page.evaluate(SAID)=='New! Win blades in the League. You have 5 so far.'
+ page.reload();page.wait_for_function('window.__bey');assert page.evaluate(SAID)==''
+ context.close();context,page=saved_blade(browser,{'player':4,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[4,4] and page.evaluate(SAID)==''
  assert page.locator('.rail-tile[data-id="4"] em').inner_text().upper()=='YOUR BLADE';page.click('#play-duel');assert page.locator('#blade-grid [aria-pressed="true"]').get_attribute('data-id')=='4'
  assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).wins")==7;context.close()
  # The arcade links straight to a blade. It takes the stage, but the saved blade stays until this one is played.

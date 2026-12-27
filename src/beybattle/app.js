@@ -52,7 +52,7 @@ function startJourneyBattle(chapter,starter){
  session={mode,player:starter,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},chapter,arena,difficulty:c.difficulty};
  newRound();
 }
-function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,2700);}
+function toast(message,seconds=2.7){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,seconds*1000);}
 // Touch players never see keyboard hints. In landscape their controls sit in the bottom corners;
 // css/beybattle-roster.css uses the same query.
 const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px)');
@@ -594,7 +594,8 @@ const news=()=>$('trainer-status').classList.toggle('quiet',/^(Guest · saved|Pr
 new MutationObserver(news).observe($('trainer-status'),{childList:true,characterData:true,subtree:true});news();
 document.body.classList.toggle('no-accounts',!accounts.enabled);
 applyOptions();show('home');display.render(0);requestAnimationFrame(frame);
-if(outgrown)toast(`New! Win blades in the League. You have ${owned.size} so far.`);
+// Said once, so it waits for the lobby to be drawn: a slow device can spend seconds on the first frame.
+if(outgrown)requestAnimationFrame(()=>requestAnimationFrame(()=>toast(`New! Win blades in the League. You have ${owned.size} so far.`,6)));
 new ResizeObserver(()=>{if(screen==='home')frameLobby();}).observe($('hero-space'));
 $('loading-note').classList.add('gone');setTimeout(()=>$('loading-note').hidden=true,options.motion?380:0);
 // beybattle.html#story opens the Wind Road, #learn the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
