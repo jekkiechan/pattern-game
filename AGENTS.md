@@ -25,10 +25,20 @@ current player experience, controls and detailed validation results.
 - Build Beybattle: `npm run build`.
 - Run the core checks: `npm test`.
 - Browser setup and change-specific checks: [tests/AGENTS.md](tests/AGENTS.md).
-- No build or install is needed to play the committed site. GitHub Pages serves
-  the repository root of `main`; keep direct links and relative asset paths working.
+- No build or install is needed to play the committed site; keep direct links and
+  relative asset paths working.
 - Entry points: `index.html` (arcade), `beybattle.html`,
   `beyblade-climber.html` (Skybound), `how-to-play.html` (field guide).
+
+## Where the game is live
+
+- The live game is on **Vercel**: https://pattern-games.vercel.app (Beybattle is
+  `/beybattle.html`). Give players and the owner this address, never a `github.io` one.
+- A merge to `main` deploys to Vercel production by itself. Before calling a change live,
+  check that the merge commit's `Vercel` status passed and that the page above serves the
+  new asset versions. A finished GitHub Pages build does not prove it.
+- GitHub Pages still publishes a second copy of `main`, without trainer accounts. Keep it
+  working: guests may have saves there that only that address can export.
 
 ## Product principles
 
@@ -105,7 +115,7 @@ current player experience, controls and detailed validation results.
   code; rerun their scripts (`scripts/`) when what they show changes.
   Treat code on `main` as shipped; an open PR is not evidence of a released feature.
 - Use the existing CI-gated PR workflow for code changes. Preserve merge-policy,
-  current-head checks, branch rules and the explicit Pages rebuild after merging.
+  current-head checks, branch rules and the explicit Pages rebuild (for the second copy) after merging.
   Failed/skipped jobs and stale-head protection must not be bypassed. A draft PR
   prevents automatic merging.
 - Report the concrete result, checks run and remaining limitations. Desktop

@@ -1,6 +1,6 @@
 # Pattern Spin League
 
-[Play Beybattle](https://jekkiechan.github.io/pattern-game/beybattle.html) · [Pattern Arcade](https://jekkiechan.github.io/pattern-game/) · [Skybound](https://jekkiechan.github.io/pattern-game/beyblade-climber.html)
+[Play Beybattle](https://pattern-games.vercel.app/beybattle.html) · [Pattern Arcade](https://pattern-games.vercel.app/) · [Skybound](https://pattern-games.vercel.app/beyblade-climber.html)
 
 Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. THE PATTERN is the strongest blade in the game and greets new players in the lobby: one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. All 33 blades are playable from the start. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
 
