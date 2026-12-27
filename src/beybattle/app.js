@@ -1,8 +1,8 @@
-import {ROSTER,ROLES,ARENAS,STARTERS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,THE_PATTERN,moveLine,SPECIAL_NOW} from './roster.js';
+import {ROSTER,ROLES,ARENAS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,moveLine,SPECIAL_NOW} from './roster.js';
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
-import {LEAGUE,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
+import {LEAGUE,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
 import {Display} from './renderer.js';
 import {Sound} from './audio.js';
@@ -25,9 +25,12 @@ function read(key,fallback){return accounts.read(key,fallback);}
 const saved=read('beybattleLeague',{}),old=read('beybattleSave',{}),oldSettings=read('patternSettings',{});
 const options={sound:saved.sound??oldSettings.sound??true,music:saved.music??true,intro:saved.intro??true,motion:saved.motion??!matchMedia('(prefers-reduced-motion: reduce)').matches,
  low:saved.low??false,difficulty:['rookie','challenger','expert'].includes(saved.difficulty)?saved.difficulty:'rookie',
- player:Number.isInteger(saved.player)&&ROSTER[saved.player]?saved.player:THE_PATTERN,picked:!!saved.picked,arena:ARENAS.some(a=>a.id===saved.arena)?saved.arena:'stadium',
+ player:Number.isInteger(saved.player)&&ROSTER[saved.player]?saved.player:STARTERS[0],arena:ARENAS.some(a=>a.id===saved.arena)?saved.arena:'stadium',
  wins:Number(saved.wins)||0,trophies:Math.max(Number(saved.trophies)||0,Number(old.wins)||0),league:readLeague(saved.league),trained:!!saved.trained};
 function save(){accounts.write('beybattleLeague',options);}
+let owned=ownedBlades(options.league);
+// Saves from when every blade was free may hold one that has to be won now.
+const outgrown=!owned.has(options.player);if(outgrown)options.player=STARTERS[0];
 const sound=new Sound(options.sound,{music:options.music});
 let display;
 try{display=new Display($('scene'),{low:options.low,motion:options.motion});}catch(error){
@@ -38,8 +41,8 @@ try{display=new Display($('scene'),{low:options.low,motion:options.motion});}cat
 const specialEffects=new SpecialEffects($('battle-view'),display,options);
 const popups=new Popups($('battle-view'),display);
 const entrance=new Entrance($('entrance'),{onPhase:introPhase,onDone:introDone});
-// Older saves store blade 0 whether or not it was chosen, so home features THE PATTERN until a real pick.
-let screen='home',mode='duel',filter='all',selected=options.player,featured=options.picked?selected:THE_PATTERN,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
+// `selected` and `featured` may be a locked blade the player is only looking at; options.player is always owned.
+let screen='home',mode='duel',filter='mine',selected=options.player,featured=selected,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
 let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,noticeTime=0,finishDelay=0,finishHandled=false;
 let pointerId=null,inspectX=0,pointer=null,keys=new Set();
 const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts,display,sound});
@@ -49,7 +52,7 @@ function startJourneyBattle(chapter,starter){
  session={mode,player:starter,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},chapter,arena,difficulty:c.difficulty};
  newRound();
 }
-function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,2700);}
+function toast(message,seconds=2.7){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').hidden=true,seconds*1000);}
 // Touch players never see keyboard hints. In landscape their controls sit in the bottom corners;
 // css/beybattle-roster.css uses the same query.
 const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px)');
@@ -99,7 +102,7 @@ function frameLobby(){
 function updateRecord(){
  const frontier=unlockedTier(options.league),complete=options.league.medals.every(Boolean),stars=totalStars(options.league),tier=LEAGUE[frontier];
  $('record-line').textContent=options.wins||options.trophies?`${options.wins} duel wins · ${options.trophies} trophies · ${stars} league stars`:'Progress saves on this device.';
- $('league-preview-rank').textContent=complete?'God tier beaten!':'Next: '+tier.name+' tier';
+ $('league-preview-rank').textContent=complete?'God tier beaten!':prizeLine(tier);
  $('league-preview-stars').textContent=stars+' / 27 ★';
  // One rising bar per tier, one block per star, as on the arcade page.
  $('league-ladder').innerHTML=LEAGUE.map((t,i)=>`<i class="${tierClass(t.name.toUpperCase())} ${i===frontier&&!complete?'next':''}" style="--h:${46+6.75*i}%">${[1,2,3].map(n=>`<s class="${options.league.medals[i]>=n?'on':''}"></s>`).join('')}</i>`).join('');
@@ -112,14 +115,16 @@ function updateRecord(){
  $('count-stars').textContent=stars;$('count-cups').textContent=options.trophies;$('count-seals').textContent=seals;
  $('road-line').textContent=!road?.name?'Story adventure':seals>5?'The wind is free!':'Chapter '+(seals+1);
 }
+// What a tier still has to give: one blade by name, more by number.
+function prizeLine(tier){return tier.prize.length>1?`Win ${tier.prize.length} blades`:'Win '+title(ROSTER[tier.prize[0]].name);}
 function renderLeague(){
  const frontier=unlockedTier(options.league),stars=totalStars(options.league),done=options.league.medals.every(Boolean);
  $('league-stars').textContent=stars+' / 27';
  $('league-map').innerHTML=LEAGUE.map((tier,i)=>{
   const medals=options.league.medals[i],locked=i>frontier,key=tier.name.toUpperCase(),current=i===frontier&&!medals;
-  return `<button class="league-node ${tierClass(key)} ${current?'current':''} ${medals?'complete':''}" data-tier="${i}" ${locked?'disabled':''} aria-label="${tier.name} tier. ${ROSTER[tier.rival].name}. ${locked?'Win the previous tier to unlock':medals?medals+' of 3 stars. Replay':'Ready to play'}">
+  return `<button class="league-node ${tierClass(key)} ${current?'current':''} ${medals?'complete':''}" data-tier="${i}" ${locked?'disabled':''} aria-label="${tier.name} tier. ${ROSTER[tier.rival].name}. ${medals?'':prizeLine(tier)+'. '}${locked?'Win the previous tier to unlock':medals?medals+' of 3 stars. Replay':'Ready to play'}">
    <span class="node-step">${i+1}</span>${framed(tier.rival,'node-art')}
-   <span class="node-words">${tierPlate(key)}<strong>${title(ROSTER[tier.rival].name)}</strong><small>${ARENAS.find(a=>a.id===tier.arena).name}</small></span>
+   <span class="node-words">${tierPlate(key)}<strong>${title(ROSTER[tier.rival].name)}</strong><small ${medals?'':'class="node-prize"'}>${medals?ARENAS.find(a=>a.id===tier.arena).name:icon('blade')+prizeLine(tier)}</small></span>
    <span class="node-state">${locked?`${icon('lock')}<b>Locked</b>`:`${starRow(medals)}<b>${medals?'Play again':'Battle'}</b>`}</span></button>`;}).join('');
  $('league-summary').textContent=done?'All nine beaten! Now collect every star.':'Beat each rival to climb. Win up to 3 stars!';
 }
@@ -131,49 +136,66 @@ function updateFeatured(){
  $('featured-role').innerHTML=roleMark(c.role)+ROLES[c.role].label;$('featured-role').style.color=ROLES[c.role].color;
  $('featured-stats').innerHTML=statBars(c);
  $('hero-spirit').hidden=live()||!spiritArt(c.id);if(!$('hero-spirit').hidden)$('hero-spirit').src=spiritArt(c.id);
- $('play-now-blade').textContent='with '+title(c.name);
- // The rail leads with THE PATTERN; a chosen blade from a lower tier joins right after him.
- const mine=options.player,rail=ELITE_BLADES.map(b=>b.id);for(const id of [mine,featured])if(!rail.includes(id))rail.splice(1,0,id);
- $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id];return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':''}">${framed(id)}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All 33 blades"><b>All</b><span>33</span></button>`;
+ goButton($('play-now'),c.id,'Battle!','with '+title(c.name));
+ // The rail leads with THE PATTERN, the one to win; your own blade comes right after him.
+ const mine=options.player,rail=ELITE_BLADES.map(b=>b.id);for(const id of [featured,mine])if(!rail.includes(id))rail.splice(1,0,id);
+ $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id],locked=!owned.has(id);return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''} ${locked?'locked':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':locked?'. Locked. '+howToWin(id):''}">${framed(id)}${locked?icon('lock','lock-mark'):''}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All 33 blades. You have ${owned.size}"><b>All</b><span>${owned.size}/33</span></button>`;
  frameStage();
 }
 // beybattle.html#blade-31 puts that blade on the home stage. It is only a look: the saved blade
 // stays until the player picks this one or plays with it, and then the link has done its job.
 function linkedBlade(){const id=/^#blade-(\d|[12]\d|3[0-2])$/.exec(location.hash)?.[1];return id===undefined?null:+id;}
-function followBladeLink(){const id=linkedBlade();if(id===null||screen==='battle')return;home();selected=featured=id;show('home');}
-function pick(id){selected=featured=options.player=id;options.picked=true;save();if(linkedBlade()!==null)history.replaceState(null,'',location.pathname+location.search);}
+function followBladeLink(){const id=linkedBlade();if(id===null||screen==='battle')return;home();look(id);show('home');}
+// Put a blade on the home stage without choosing it. A locked one never becomes the blade in play.
+function look(id){featured=id;if(owned.has(id))selected=id;}
+function pick(id){selected=featured=options.player=id;save();if(linkedBlade()!==null)history.replaceState(null,'',location.pathname+location.search);}
+// Play with this blade, or go and win it: one button does whichever is possible.
+function goButton(button,id,words,small=''){const locked=!owned.has(id);button.innerHTML=`<b>${locked?'Win it!':words}</b>${locked||small?`<small>${locked?howToWin(id):small}</small>`:''}`;}
+function startLabel(){goButton($('start-match'),selected,mode==='practice'?'Start practice':mode==='championship'?'Meet rivals':'Battle!');}
+function useOwned(){if(!owned.has(selected))selected=options.player;}
 function setup(nextMode){
- mode=nextMode;session=null;match=null;closeDialogs();setPaused(false);arena=mode==='league'?LEAGUE[leagueTier].arena:options.arena;
+ mode=nextMode;session=null;match=null;useOwned();closeDialogs();setPaused(false);arena=mode==='league'?LEAGUE[leagueTier].arena:options.arena;
  $('setup-mode').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER':{duel:'QUICK DUEL',practice:'PRACTICE',championship:'CHAMPIONSHIP'}[nextMode];
  $('change-rival').hidden=['championship','league'].includes(mode);$('match-settings').hidden=mode==='league';$('league-context').hidden=mode!=='league';
  if(mode==='league'){const tier=LEAGUE[leagueTier];$('league-context-title').textContent=tier.theme;$('league-context-copy').textContent=tier.tip;$('league-goals').innerHTML=challengeGoals(leagueTier).map(g=>`<span>${icon('star')}${g.label}</span>`).join('');}
- $('start-match').innerHTML=`<b>${mode==='practice'?'Start practice':mode==='championship'?'Meet rivals':'Battle!'}</b>`;chooseRival();show('setup');
+ chooseRival();show('setup');
 }
 function updateInspector(){
  const c=ROSTER[selected],role=ROLES[c.role],best=isStrongest(c.id),stage=$('blade-stage');
  stage.className='blade-stage '+tierClass(c.tier);stage.style.setProperty('--blade',c.accent);
- $('blade-tier').innerHTML=tierPlate(c.tier);$('blade-name').textContent=$('blade-name').dataset.text=c.name;$('blade-name').dataset.long=c.name.length>14;
+ $('blade-tier').innerHTML=tierPlate(c.tier);$('blade-name').textContent=$('blade-name').dataset.text=c.name;$('blade-name').dataset.long=c.name.length>14;$('blade-name').dataset.wide=c.name.length>11;
  $('blade-role').innerHTML=roleMark(c.role)+role.label;$('blade-role').style.color=role.color;$('blade-number').textContent=best?'#1 of all 33':'No. '+(c.id+1);
  $('blade-stats').innerHTML=statBars(c);
  $('stage-spirit').hidden=!spiritArt(c.id)||live();if(!$('stage-spirit').hidden)$('stage-spirit').src=spiritArt(c.id);
- $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);
+ $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);startLabel();
 }
-function selectBlade(id){pick(id);display.select(id);updateInspector();updateRival();frameStage();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
-const filters=[['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance'],['starters','New? Start here']];
+function selectBlade(id){if(owned.has(id))pick(id);else selected=id;display.select(id);updateInspector();updateRival();frameStage();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
+const filters=[['mine','My blades'],['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance']];
 // A tier with one blade shows its card beside a word about it.
 function bladeCard(c){
- const best=isStrongest(c.id),solo=best||c.tier==='UNKNOWN';
- return `<button class="blade-card ${tierClass(c.tier)} ${solo?'solo':''} ${best?'throne':''}" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${title(c.name)}, ${ROLES[c.role].label}, ${tierName(c.tier)}${best?'. The strongest blade in the game':''}">${beyCard(c.id)}${solo?`<span class="solo-words">${best?'The strongest blade in the game':moveLine(c)}${best?`<small>${moveLine(c)}</small>`:''}</span>`:''}</button>`;
+ const best=isStrongest(c.id),solo=best||c.tier==='UNKNOWN',locked=!owned.has(c.id);
+ return `<button class="blade-card ${tierClass(c.tier)} ${solo?'solo':''} ${best?'throne':''} ${locked?'locked':''}" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${title(c.name)}, ${ROLES[c.role].label}, ${tierName(c.tier)}${best?'. The strongest blade in the game':''}${locked?'. Locked. '+howToWin(c.id):''}">${locked?`<span class="card-spot">${beyCard(c.id)}${icon('lock','lock-mark')}</span>`:beyCard(c.id)}${solo?`<span class="solo-words">${best?'The strongest blade in the game':moveLine(c)}${best?`<small>${moveLine(c)}</small>`:''}</span>`:''}</button>`;
+}
+// One line over a group says how to win what is still locked in it.
+function lockLine(list){
+ const locked=[...LEAGUE.flatMap(t=>t.prize),STAR_PRIZE].filter(id=>!owned.has(id)&&list.some(c=>c.id===id)),ways=[...new Set(locked.map(howToWin))];if(!ways.length)return '';
+ const how=ways.length>1?`Beat ${ways.map(w=>w.replace(/^Beat | tier$/g,'')).join(', ').replace(/, (?=[^,]*$)/,' and ')}`:ways[0];
+ return `<p class="lock-line">${icon('lock')}<span>${how} to win ${locked.length>1?'these':'it'}</span></p>`;
+}
+// My blades end with the next ones to win.
+function nextPrize(){
+ const next=[LEAGUE[unlockedTier(options.league)].prize,[STAR_PRIZE]].map(ids=>ids.filter(id=>!owned.has(id))).find(ids=>ids.length);if(!next)return '';
+ const list=next.map(id=>ROSTER[id]);
+ return `<section class="tier-group next-prize ${tierClass(list[0].tier)}"><h3>Next to win</h3>${lockLine(list)}<div class="cards">${list.map(bladeCard).join('')}</div></section>`;
 }
 // Strongest tier first, one labelled group per tier.
 function renderCollection(){
  $('blade-filters').innerHTML=filters.map(([key,label])=>`<button data-filter="${key}" aria-pressed="${filter===key}">${ROLES[key]?roleMark(key):''}${label}</button>`).join('');
- const query=$('blade-search').value.trim().toLowerCase(),starters=!query&&filter==='starters';
- const cards=BY_PRESTIGE.filter(c=>query?[c.name,c.role,tierName(c.tier)].some(t=>t.toLowerCase().includes(query)):filter==='all'||c.role===filter||starters&&STARTERS.includes(c.id));
+ const query=$('blade-search').value.trim().toLowerCase(),mine=!query&&filter==='mine';
+ const cards=BY_PRESTIGE.filter(c=>query?[c.name,c.role,tierName(c.tier)].some(t=>t.toLowerCase().includes(query)):mine?owned.has(c.id):filter==='all'||c.role===filter);
  const groups=TIER_ORDER.map(tier=>[tier,cards.filter(c=>c.tier===tier)]).filter(([,list])=>list.length);
- $('blade-grid').innerHTML=starters?`<section class="tier-group"><h3>Great first blades</h3><p>One of each style. Easy to play.</p><div class="cards">${STARTERS.map(id=>bladeCard(ROSTER[id])).join('')}</div></section>`
-  :groups.map(([tier,list])=>`<section class="tier-group ${tierClass(tier)}" id="tier-${tier.toLowerCase()}" data-group="${tier}"><h3>${tierMark(tier)}${tierName(tier)}<small>${list.length} ${list.length===1?'blade':'blades'}</small></h3><div class="cards">${list.map(bladeCard).join('')}</div></section>`).join('');
- $('tier-jump').innerHTML=TIER_ORDER.map(tier=>`<button class="${tierClass(tier)}" data-jump="${tier}" aria-label="Jump to ${tierName(tier)}" ${!starters&&groups.some(g=>g[0]===tier)?'':'disabled'}>${tierMark(tier)}${tier.toLowerCase()}</button>`).join('');
+ $('blade-grid').innerHTML=groups.map(([tier,list])=>`<section class="tier-group ${tierClass(tier)}" id="tier-${tier.toLowerCase()}" data-group="${tier}"><h3>${tierMark(tier)}${tierName(tier)}<small>${mine?'':`${list.filter(c=>owned.has(c.id)).length}/${list.length}`}</small></h3>${lockLine(list)}<div class="cards">${list.map(bladeCard).join('')}</div></section>`).join('')+(mine?nextPrize():'');
+ $('tier-jump').innerHTML=TIER_ORDER.map(tier=>`<button class="${tierClass(tier)}" data-jump="${tier}" aria-label="Jump to ${tierName(tier)}" ${mine||groups.some(g=>g[0]===tier)?'':'disabled'}>${tierMark(tier)}${tier.toLowerCase()}</button>`).join('');
  $('empty-search').hidden=cards.length>0;
  spy();
 }
@@ -191,6 +213,7 @@ function lit(entries){
  for(const b of bar.children){const on=b.dataset.jump===top;if(on&&!b.hasAttribute('aria-current'))bar.scrollTo({left:b.offsetLeft-bar.clientWidth/2+b.offsetWidth/2,behavior:options.motion?'smooth':'auto'});b.toggleAttribute('aria-current',on);if(on)b.setAttribute('aria-current','true');}
 }
 function jumpTo(tier){
+ if(filter==='mine'&&!$('tier-'+tier.toLowerCase())){filter='all';renderCollection();}   // a tier I have none of yet
  const group=$('tier-'+tier.toLowerCase());if(!group)return;
  group.scrollIntoView({block:'start',behavior:options.motion?'smooth':'auto'});group.querySelector('.blade-card').focus({preventScroll:true});
 }
@@ -201,7 +224,7 @@ function updateSettings(){
  const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;$('settings-summary').innerHTML=`<b>${ar.name}</b> ${title(options.difficulty)}`;if(mode!=='league')options.arena=arena;save();
 }
 function startSession(){
- sound.start();if(mode!=='practice')pick(selected);session={mode,player:selected,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},tier:leagueTier,arena,difficulty:mode==='league'?LEAGUE[leagueTier].difficulty:options.difficulty};
+ sound.start();useOwned();if(mode!=='practice')pick(selected);session={mode,player:selected,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},tier:leagueTier,arena,difficulty:mode==='league'?LEAGUE[leagueTier].difficulty:options.difficulty};
  if(mode==='championship'){
   const pool=ROSTER.filter(c=>c.id!==selected);session.rivals=[];
   for(let i=0;i<3;i++){const at=Math.floor(Math.random()*pool.length);session.rivals.push(pool.splice(at,1)[0].id);}
@@ -288,7 +311,7 @@ function resumeBattle(){
 }
 function warmup(from=null){
  if(mode!=='practice')after??=bookmark();
- closeDialogs();mode='practice';drillFrom=from;arena=from?'stadium':options.arena;chooseRival();startSession();
+ closeDialogs();useOwned();mode='practice';drillFrom=from;arena=from?'stadium':options.arena;chooseRival();startSession();
 }
 function leavePractice(){trained();drill.stop();closeDialogs();setPaused(false);const back=after;after=null;if(back)back.go();else home();}
 // A new player's first battle opens with a choice: try the moves, watch them, or skip.
@@ -332,7 +355,7 @@ function setLine(id,art,words){if($(id).dataset.words===words)return;$(id).datas
 // Both blades and the score between them, for the pause and result slabs.
 function faceOff(label=''){return `<span class="duo-frame">${framed(match.blades[0].id)}</span><div class="duo-words">${label?`<small>${label}</small>`:''}<div class="duo-score" role="img" aria-label="You ${session.score[0]}, rival ${session.score[1]}"><b>${session.score[0]}</b><i></i><b>${session.score[1]}</b></div></div><span class="duo-frame">${framed(match.blades[1].id)}</span>`;}
 function finishRound(){
- $('result-reward').hidden=true;
+ $('result-reward').hidden=true;let prize=[];
  $('result-loadout').hidden=mode==='journey';
  const resultBack=$('result-screen').querySelector('.back-home');$('result-back').textContent=mode==='journey'?'Island':'Home';resultBack.onclick=mode==='journey'?openJourney:home;
  if(mode==='practice'){
@@ -357,7 +380,7 @@ function finishRound(){
    const tier=LEAGUE[session.tier],award=awardTier(options.league,session.tier,session.stats,done&&session.won);
    $('result-reward').hidden=false;$('result-reward').innerHTML=`<p class="reward-title">${done&&session.won?starRow(award.stars):''}${tier.name} tier ${done&&session.won?'cleared':'stars'}</p><div>${award.goals.map(g=>`<span class="${g.done?'earned':''}">${icon('star')}${g.label} <small>${g.value} / ${g.target}</small></span>`).join('')}</div>`;
    if(done&&session.won){
-    options.league=award.league;save();$('result-title').textContent=session.tier===8?'God tier conquered!':tier.name+' conquered!';
+    const had=owned;options.league=award.league;owned=ownedBlades(options.league);prize=[...owned].filter(id=>!had.has(id));save();$('result-title').textContent=session.tier===8?'God tier conquered!':tier.name+' conquered!';
     $('result-description').textContent=session.tier===8?'All nine rivals beaten! Now collect every star.':`${LEAGUE[session.tier+1].name} tier is open!`;
     nextStep(session.tier===8?'See my league':'Next tier','next');
     $('result-next').onclick=()=>{if(session.tier===8){match=null;show('league');}else{leagueTier=session.tier+1;setup('league');}};
@@ -377,6 +400,13 @@ function finishRound(){
  const s=session.duelComplete?session.stats:match.blades[0].stats;$('result-stats').innerHTML=[['Dash hits',s.rushHits,'dash','#6cc6ff'],['Perfect guards',s.perfects,'perfect','#5ff0be'],['Specials',s.specials,'special','#ffd24a']].map(([label,n,art,color])=>`<div class="${n?'':'none'}" style="--c:${color}">${icon(art)}<b>${n||0}</b><span>${label}</span></div>`).join('');
  $('result-title').dataset.long=$('result-title').textContent.length>13;
  $('result-screen').classList.toggle('celebrate',mode==='practice'||match.winner===0);const good=mode==='practice'||match.winner===0;sound.play(good?'win':'lose');sound.scene(good?'victory':'defeat');if($('result-reward').querySelector('.earned'))sound.play('star');show('result');
+ if(prize.length)showPrize(prize);
+}
+// The blades a league win brings. Tapping one makes it yours to play next.
+function showPrize(ids){
+ $('unlock-title').textContent=ids.length>1?ids.length+' new blades!':'New blade!';$('unlock-cards').dataset.count=ids.length;
+ $('unlock-cards').innerHTML=ids.map((id,i)=>`<button type="button" class="blade-card ${tierClass(ROSTER[id].tier)}" data-id="${id}" aria-pressed="false" aria-label="Use ${title(ROSTER[id].name)}, ${tierName(ROSTER[id].tier)}" style="--i:${i}">${beyCard(id)}</button>`).join('');
+ $('unlock-note').textContent=ids.length>1?'Tap one to use it next.':'Tap the card to use it next.';openDialog('unlock-dialog');
 }
 function showBracket(){
  $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':i<session.stage?'beaten':''}"><small>${['Opening duel','Semi-final','Final'][i]}</small>${beyCard(id)}${tierPlate(ROSTER[id].tier)}<span>${i<session.stage?icon('check')+'Won':i===session.stage?'Up next':'Waiting'}</span></div>`).join('');show('bracket');
@@ -386,13 +416,13 @@ function openDialog(id,move){if(screen==='battle')setPaused(true);keys.clear();c
 function setPaused(on){paused=on;sound.pause(on);}
 function pause(){if(screen==='battle'&&!document.querySelector('dialog[open]'))openPause();}
 function openPause(){$('pause-match').innerHTML=mode==='practice'?'':faceOff($('match-label').textContent);$('pause-match').hidden=mode==='practice';openDialog('pause-dialog');}
-function home(){closeDialogs();setPaused(false);match=null;session=null;selected=options.player;featured=options.picked?selected:THE_PATTERN;show('home');}
+function home(){closeDialogs();setPaused(false);match=null;session=null;selected=featured=options.player;show('home');}
 $('play-duel').onclick=()=>setup('duel');$('play-practice').onclick=()=>{after=null;drillFrom=null;setup('practice');};$('play-championship').onclick=()=>setup('championship');
 $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=e.target.closest('[data-tier]');if(b&&!b.disabled){leagueTier=+b.dataset.tier;setup('league');}};
 $('play-journey').onclick=openJourney;
 $('dock').onclick=e=>{const place=e.target.closest('[data-place]')?.dataset.place;if(place==='home')home();if(place==='league')show('league');if(place==='journey')openJourney();};
 $('tier-jump').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jumpTo(b.dataset.jump);};
-$('play-now').onclick=()=>{pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
+$('play-now').onclick=()=>{if(!owned.has(featured))return show('league');pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
 $('home-link').onclick=()=>screen==='battle'?pause():home();document.querySelectorAll('.back-home').forEach(b=>b.onclick=home);
 $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if(button){filter=button.dataset.filter;renderCollection();}};
 $('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)selectBlade(+button.dataset.id);};
@@ -400,10 +430,13 @@ $('difficulty-options').onclick=e=>{const b=e.target.closest('[data-difficulty]'
 $('arena-options').onclick=e=>{const b=e.target.closest('[data-arena]');if(b){arena=b.dataset.arena;updateSettings();}};
 $('change-rival').onclick=chooseRival;
 // The arrows on the big card leaf through whatever the collection is showing.
-const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:selectBlade,sound});
+const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:id=>owned.has(id)?selectBlade(id):show('league'),sound,action:id=>owned.has(id)?'Use this blade':howToWin(id)});
 $('see-card').onclick=()=>cards.open(selected,{list:[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>+b.dataset.id)});
 $('rival-card').onclick=()=>cards.open(rival,{rival:true});
-$('start-match').onclick=startSession;$('bracket-next').onclick=newRound;
+$('start-match').onclick=()=>owned.has(selected)?startSession():show('league');
+$('unlock-done').onclick=()=>$('unlock-dialog').close();
+$('unlock-cards').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;pick(+b.dataset.id);for(const x of $('unlock-cards').children)x.setAttribute('aria-pressed',x===b);$('unlock-note').textContent=title(ROSTER[selected].name)+' is your blade now!';};
+$('bracket-next').onclick=newRound;
 $('launch-button').onclick=()=>launch();$('auto-launch').onclick=()=>launch(true);
 // Act on the press: while one thumb holds the arena to steer, a second finger never sends a click.
 // Clicks that follow a press are ignored; keyboards and assistive tech still use them.
@@ -550,17 +583,19 @@ function frame(ts){
  requestAnimationFrame(frame);
 }
 $('featured-switches').onclick=e=>{
- if(e.target.closest('#all-blades'))return setup('duel');
+ if(e.target.closest('#all-blades')){filter='all';return setup('duel');}
  const b=e.target.closest('[data-id]');if(!b)return;const at=$('featured-switches').scrollLeft;
- pick(+b.dataset.id);display.select(selected);updateFeatured();updateRecord();$('featured-switches').scrollLeft=at;$('featured-switches').querySelector(`[data-id="${selected}"]`).focus({preventScroll:true});
+ if(owned.has(+b.dataset.id))pick(+b.dataset.id);else look(+b.dataset.id);display.select(featured);updateFeatured();updateRecord();$('featured-switches').scrollLeft=at;$('featured-switches').querySelector(`[data-id="${featured}"]`).focus({preventScroll:true});
 };
 window.addEventListener('hashchange',followBladeLink);
-if(linkedBlade()!==null)selected=featured=linkedBlade();
+if(linkedBlade()!==null)look(linkedBlade());
 // Quiet news stays out of sight; anything the player should act on is shown.
 const news=()=>$('trainer-status').classList.toggle('quiet',/^(Guest · saved|Progress saved|Saved on this device)/.test($('trainer-status').textContent));
 new MutationObserver(news).observe($('trainer-status'),{childList:true,characterData:true,subtree:true});news();
 document.body.classList.toggle('no-accounts',!accounts.enabled);
 applyOptions();show('home');display.render(0);requestAnimationFrame(frame);
+// Said once, so it waits for the lobby to be drawn: a slow device can spend seconds on the first frame.
+if(outgrown)requestAnimationFrame(()=>requestAnimationFrame(()=>toast(`New! Win blades in the League. You have ${owned.size} so far.`,6)));
 new ResizeObserver(()=>{if(screen==='home')frameLobby();}).observe($('hero-space'));
 $('loading-note').classList.add('gone');setTimeout(()=>$('loading-note').hidden=true,options.motion?380:0);
 // beybattle.html#story opens the Wind Road, #learn the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.

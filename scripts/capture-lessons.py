@@ -131,7 +131,7 @@ class Take:
  def spot(self,sel=None,dim=True):self.js('([s,d])=>rec.spot(s,d)',[sel,dim])
 
 # --- Beybattle -----------------------------------------------------------------
-SAVE="localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true}));"%ME
+SAVE="localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true,league:{medals:[1,1,1,1,1,1,1,1,1]}}));"%ME
 def battle(browser,base,quality=2,arena='stadium',player=ME,rival=FOE,go=True,cue='apart',**kw):
  """A real duel, held at the point where the lesson starts."""
  t=Take(browser,base,save=SAVE,quality=quality,**kw)

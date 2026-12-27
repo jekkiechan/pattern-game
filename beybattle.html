@@ -17,9 +17,10 @@
 <link rel="stylesheet" href="css/journey.css?v=4">
 <link rel="stylesheet" href="css/beybattle-arena.css?v=5">
 <link rel="stylesheet" href="css/game-ui.css?v=2">
-<link rel="stylesheet" href="css/beybattle-roster.css?v=4">
+<link rel="stylesheet" href="css/beybattle-roster.css?v=5">
 <link rel="stylesheet" href="css/cards.css?v=1">
 <link rel="stylesheet" href="css/lobby.css?v=2">
+<link rel="stylesheet" href="css/unlocks.css?v=1">
 <link rel="stylesheet" href="css/match.css?v=3">
 <link rel="stylesheet" href="css/lessons.css?v=3">
 <link rel="stylesheet" href="css/beybattle-specials.css?v=1">
@@ -108,6 +109,10 @@
  <div class="card-space"><div class="card-turn"><div class="card-side card-front"></div><div class="card-side card-back"></div></div></div>
  <div class="card-actions"><button type="button" class="g-square" id="card-prev" aria-label="Card before"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#back"/></svg></button><button type="button" class="text-button" id="card-flip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg>Turn over</button><button type="button" class="g-square" id="card-next" aria-label="Next card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#next"/></svg></button><button type="button" class="g-btn" id="card-pick" autofocus><b>Use this blade</b></button></div>
 </dialog>
+<dialog id="unlock-dialog" class="unlock-dialog" aria-labelledby="unlock-title">
+ <h2 id="unlock-title">New blades!</h2><div id="unlock-cards" class="unlock-cards"></div><p id="unlock-note" role="status"></p>
+ <button type="button" class="g-btn" id="unlock-done" autofocus><b>Great!</b></button>
+</dialog>
 <dialog id="help-dialog" aria-labelledby="lesson-title">
  <form method="dialog"><button class="dialog-close" aria-label="Close how to play"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form>
  <div class="lesson-stage"><div id="lesson-clip"></div></div>
@@ -134,5 +139,5 @@
 </nav>
 <div id="toast" role="status" hidden></div>
 <noscript>This game needs JavaScript enabled. <a href="index.html">Return to Pattern Arcade</a>.</noscript>
-<script src="assets/accounts.js?v=9"></script><script type="module" src="assets/beybattle.js?v=19"></script>
+<script src="assets/accounts.js?v=10"></script><script type="module" src="assets/beybattle.js?v=21"></script>
 </body></html>

@@ -52,6 +52,7 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 - Beybattle coverage includes roster/tier selection, rematches, Championship,
   Practice, league progression, controls and model-cache bounds, plus lesson clips,
   every coached move, tier order and THE PATTERN's place in front.
+  New players own four blades: seed `ALL_WON` (`browser_common.py`) to test with any other.
 - Special-effects coverage includes every move type in WebGL and Canvas, pause,
   expiry/cleanup, simultaneous specials, mobile layouts, reduced motion,
   performance mode and finishing hits.
