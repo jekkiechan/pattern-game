@@ -1,5 +1,5 @@
 // Draws the climb over the whole screen. It reads the simulation and never changes it.
-const canvas=$('game');let ctx=canvas.getContext('2d');
+const canvas=$('game');let ctx=canvas.getContext('2d',{alpha:false});
 // The climb is always 400 wide. On a wide screen the sky carries on either side, and the buttons live there.
 const view={w:1,h:1,scale:1,H:600,W2:400,left:0,pad:0,anchor:300,wide:false,dpr:1,sharp:2};
 let camera=0,shake=0,clock=0,lastTick=0,accumulator=0,skyFade=0,skyWas=0,flash=0,slow=0;
@@ -54,8 +54,9 @@ function tickBits(){
 }
 // --- sky -------------------------------------------------------------------------------------------------
 const wrap=(v,n)=>(v%n+n)%n;
+const skySize=()=>[Math.min(1300,Math.round(view.W2*1.4)),Math.min(1500,Math.round(view.H*1.8))];
 function drawSky(world){
- const {W2,H}=view,p=skyPicture(world,Math.min(1300,Math.round(W2*1.4)),Math.min(1500,Math.round(H*1.8))),climbed=Math.min(1,Math.max(0,(GROUND-camera-H*.6)/(mode==='stage'?1500:3200)));
+ const {W2,H}=view,p=skyPicture(world,...skySize()),climbed=Math.min(1,Math.max(0,(GROUND-camera-H*.6)/(mode==='stage'?1500:3200)));
  ctx.drawImage(p,0,-(1-climbed)*H*.22,W2,H*1.22);
  if(WORLDS[world].aurora)for(let i=0;i<3;i++){const y=H*(.16+i*.13),g=ctx.createLinearGradient(0,y-H*.16,0,y+H*.05);g.addColorStop(0,'#5fffd000');g.addColorStop(.7,['#5fffd04a','#a07bff4a','#5fc8ff40'][i]);g.addColorStop(1,'#5fffd000');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,y);for(let x=0;x<=W2;x+=W2/14)ctx.lineTo(x,y+Math.sin(x*.012+clock*.35+i*2)*24);for(let x=W2;x>=0;x-=W2/14)ctx.lineTo(x,y-H*.17+Math.sin(x*.009+clock*.28+i)*30);ctx.fill();}
  const isle=farIsland(world);if(isle)for(let i=0;i<4;i++){const s=[150,96,190,120][i],x=[.06,.82,.72,.2][i]*W2,y=wrap([.1,.36,.66,.9][i]*(H+300)-camera*(.05+i*.012),H+300)-190;ctx.globalAlpha=.75;ctx.drawImage(isle,x-s/2,y+(calm()?0:Math.sin(clock*.5+i*2)*4),s,s*isle.height/isle.width);}ctx.globalAlpha=1;
@@ -63,7 +64,7 @@ function drawSky(world){
 }
 function drawBg(){
  const world=run?.world??0;if(world!==drawBg.world){if(drawBg.world!==undefined&&mode==='storm'&&state==='playing'){skyWas=drawBg.world;skyFade=1;}drawBg.world=world;}
- drawSky(world);if(skyFade>0){ctx.globalAlpha=skyFade;const a=skyPicture(skyWas,Math.min(1300,Math.round(view.W2*1.4)),Math.min(1500,Math.round(view.H*1.8)));ctx.drawImage(a,0,0,view.W2,view.H*1.22);ctx.globalAlpha=1;}
+ drawSky(world);if(skyFade>0){ctx.globalAlpha=skyFade;const a=skyPicture(skyWas,...skySize());ctx.drawImage(a,0,0,view.W2,view.H*1.22);ctx.globalAlpha=1;}
  if(view.left>20)for(const [x,way] of [[view.left-26,1],[view.left+W,-1]]){const g=ctx.createLinearGradient(x,0,x+26,0);g.addColorStop(way>0?0:1,'#ffffff00');g.addColorStop(way>0?1:0,'#ffffff38');ctx.fillStyle=g;ctx.fillRect(x,0,26,view.H);ctx.fillStyle='#ffffff66';for(let i=0;i<4;i++)ctx.fillRect(x+4+i*6,wrap(i*230-camera*1.0-(calm()?0:clock*150),view.H+120)-90,2,60);}
  if(run?.wind){ctx.strokeStyle='#ffffff8c';ctx.lineWidth=3;ctx.lineCap='round';for(let i=0;i<12;i++){const x=wrap((calm()?0:clock*(run.wind>0?420:-420))+i*91,view.W2+90)-60,y=wrap(i*97,view.H);ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+24,y-7,x+54,y);ctx.stroke();}}
 }
@@ -139,7 +140,7 @@ function drawWorld(alpha=1){
 // --- time -----------------------------------------------------------------------------------------------
 // 60 steps a second whatever the screen does. Drawing falls between two steps, so motion stays smooth at any rate.
 function tick(){player.prevFocus=focus;const live=state==='playing';if(live)readInput();else autopilot();update();for(const e of events.splice(0)){if(live||state==='demo')show(e);if(live||state!=='demo')happen(e);}tickBits();}
-let frames=0,spent=0;
+let frames=0,late=0,probe=0,fastest=1,slot=1/60;
 function loop(ts){
  const elapsed=lastTick?Math.min((ts-lastTick)/1000,.1):0;lastTick=ts;requestAnimationFrame(loop);
  if(document.hidden||paused||!player){accumulator=0;return;}
@@ -148,9 +149,15 @@ function loop(ts){
  clock+=elapsed;Sound.tune(run.world,state==='playing',run.storm?Math.max(0,1-(run.storm-player.y)/600):0);
  if(state==='clear'||state==='over'){accumulator+=elapsed;while(accumulator>=1/60){tickBits();accumulator-=1/60;}}
  else{if(slow>0)slow-=elapsed;else accumulator+=elapsed;let steps=0;while(accumulator>=1/60&&steps<5){tick();accumulator-=1/60;steps++;if(!moving())break;}if(steps===5)accumulator=0;}
- const alpha=moving()?Math.min(1,accumulator*60):1;look(alpha);drawBg();drawWorld(alpha);
- // A slow device gets fewer pixels, never a slower game.
- if(elapsed&&++frames){spent+=elapsed;if(frames>=90){if(spent/frames>.024&&view.sharp>1){view.sharp=Math.max(1,view.sharp-.35);resize();}frames=spent=0;}}
+ if(probe)timeScreen(elapsed);
+ if(!probe){const alpha=moving()?Math.min(1,accumulator*60):1;look(alpha);drawBg();drawWorld(alpha);if(mode==='storm'&&state==='playing'&&run.world+1<WORLDS.length)paintAhead(run.world+1,...skySize());}
+ // A slow device gets fewer pixels, never a slower game. One late frame in ten already looks like stutter.
+ if(elapsed&&!probe){if(elapsed<1/45)slot=1/60;if(elapsed>slot*1.26)late++;if(++frames>=60){if(late>6&&view.sharp>1){probe=4;fastest=1;}frames=late=0;}}
+}
+// Four frames go undrawn to time the screen itself: saving battery, a tablet shows 30 a second whatever is drawn, and blurring them gains nothing.
+function timeScreen(elapsed){
+ if(elapsed)fastest=Math.min(fastest,elapsed);if(--probe)return;
+ slot=Math.min(1/30,Math.max(1/60,fastest));if(slot<1/45){view.sharp=Math.max(1,view.sharp-.35);resize();}
 }
 let drawn='';const pictureCount=()=>[...pictures.values()].filter(loaded).length;
 Sound.set(progress.sound);settingsUI();renderHome();demo();showTab('climb');requestAnimationFrame(loop);

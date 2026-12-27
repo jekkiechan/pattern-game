@@ -15,7 +15,9 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `../shared/accounts.js` | Arcade-wide trainer UI, isolated saves, cloud queue and conflict resolution |
 | `progression.js` | League unlocks, which blades are owned and how to win them, skill goals and saved best stars |
 | `surface.js` | Shape of the bowl; lifts the flat simulation into 3D |
-| `renderer.js` | Lobby, showroom, battle and island display: places blades, tiers, frame governor |
+| `renderer.js` | Lobby, showroom, battle and island display: places blades and holds the quality tiers |
+| `governor.js` | Turns frame times into a quality step, and remembers it on the device |
+| `shading.js` | Two patches to three.js lighting: skip dark lights and unshadowed pixels |
 | `podium.js` | The champion's podium under the blade in the menus |
 | `camera.js`, `post.js` | Shots, shake, hit-stop and slow motion; HDR, bloom and tone mapping |
 | `models.js`, `blade-*.js` | 33 sculpted blades, launcher, spin blur, showroom light |
@@ -129,8 +131,17 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   `scripts/capture-lessons.py`, whose pictures and clips show the same models and HUD.
 - Reduced motion is one still, wide shot: no easing camera, crowd glow, light pulse
   or lean. The effects suite compares exact pixels between two moments.
-- `display.battle()` compiles every shader up front. New battle meshes must exist by
-  then, or the first use stutters mid-fight.
+- `display.battle()` and `openField()` draw every mesh once, hidden ones too (`rehearse`):
+  shaders and shapes are only finished when first drawn, and that takes several frames.
+  New meshes must exist by then; `browser_check.py` fails if a fight builds anything.
+- The dish fills most of the screen, so its shader sets the frame rate. Paint that never
+  changes goes in the wear map, drawn once (`wearMap` in `stadium-bowl.js`), not in the
+  per-pixel paint. The sky is drawn after everything solid for the same reason.
+- Tablets run out of memory bandwidth first. The battle's frame buffer is 4 bytes a pixel
+  and has no alpha; only the showroom needs one. Full-screen passes and buffers cost dearly.
+- The governor steps down when one frame in ten is late, and leaves four frames undrawn first
+  to see how fast the screen itself runs: in battery saver an iPad shows 30 a second whatever
+  is drawn. Try changes against the pretend devices in `tests/governor.mjs`.
 - Without a graphics chip (`capability()`), stay in tier 0 with a pixel budget; CI
   and old laptops use this path. `?quality=0|1|2` pins a tier for testing.
 - Reuse blade models for previews and battle, with bounded live caches, pooled

@@ -167,9 +167,9 @@ export class SpecialEffects {
   c.fillRect(p.x - r, p.y - r, r * 2, r * 2);
  }
 
- render(dt) {
-  const c = this.ctx, {width, height} = this.display;
-  const ratio = Math.min(devicePixelRatio, this.options.low ? 1 : 1.7);
+ // A clean sheet for the Canvas game's effects. WebGL draws its own, so there this canvas is never touched.
+ wipe() {
+  const c = this.ctx, {width, height} = this.display, ratio = Math.min(devicePixelRatio, this.options.low ? 1 : 1.7);
   if (this.width !== width || this.height !== height || this.ratio !== ratio) {
    this.width = width; this.height = height; this.ratio = ratio;
    this.canvas.width = Math.max(1, Math.round(width * ratio));
@@ -178,7 +178,11 @@ export class SpecialEffects {
   }
   c.clearRect(0, 0, width, height);
   c.lineCap = c.lineJoin = 'round';
-  const motion = this.options.motion;
+ }
+
+ render(dt) {
+  const c = this.ctx, motion = this.options.motion;
+  if (this.flat) this.wipe();
   if (!motion) this.impacts.length = 0;
   this.active.forEach((s, i) => {
    if (!s) return;
