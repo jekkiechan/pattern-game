@@ -36,6 +36,7 @@ def league_win(page):
   page.evaluate("()=>{const b=document.getElementById('skip-intro');if(b?.offsetParent)b.click();}")
   page.click('#auto-launch');page.evaluate('const m=__bey.match;m.blades[1].spin=0;m.step()');page.wait_for_function('__bey.screen==="result"')
   if round==0:page.click('#result-next')
+ if page.locator('#unlock-dialog').is_visible():page.click('#unlock-done')   # a first win brings a blade
  page.click('.result-links .back-home');page.wait_for_function('__bey.screen==="home"')
 def synced(page):page.wait_for_function('document.querySelector("#trainer-status").textContent.includes("Progress saved to your trainer")')
 def delay_bootstrap(route):time.sleep(.7);route.continue_()

@@ -17,7 +17,7 @@ SOURCES=Path(__file__).resolve().parent/'art'
 HERO=31
 # The page's own loop must not redraw over a picture while it is being taken.
 HOLD='''const raf=requestAnimationFrame;window.artHold=false;window.requestAnimationFrame=f=>raf(t=>window.artHold?0:f(t));
-localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true}))'''%HERO
+localStorage.setItem('beybattleLeague',JSON.stringify({sound:false,motion:true,low:false,intro:false,player:%d,trained:true,league:{medals:[1,1,1,1,1,1,1,1,1]}}))'''%HERO
 KIT='''()=>{
  const d=window.__bey.display,r=d.renderer;window.artHold=true;
  const kit=window.art={d,

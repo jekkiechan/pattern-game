@@ -37,8 +37,9 @@ function back(id){
 }
 // The card, big enough to hold: tap to turn it over, drag to tilt it in the light.
 export class CardViewer{
- constructor(dialog,{motion,pick,sound}){
-  this.dialog=dialog;this.motion=motion;this.pick=pick;this.sound=sound;this.list=[];
+ // `action` names what the big button does with a blade: use it, or how to win it.
+ constructor(dialog,{motion,pick,sound,action}){
+  this.dialog=dialog;this.action=action;this.motion=motion;this.pick=pick;this.sound=sound;this.list=[];
   const q=s=>dialog.querySelector(s);this.el={card:q('.card-turn'),front:q('.card-front'),back:q('.card-back'),flip:q('#card-flip'),prev:q('#card-prev'),next:q('#card-next'),pick:q('#card-pick'),name:q('#card-name'),count:q('#card-count')};
   this.el.flip.onclick=()=>this.turn();this.el.prev.onclick=()=>this.step(-1);this.el.next.onclick=()=>this.step(1);
   this.el.pick.onclick=()=>{const id=this.id,rival=this.rival;dialog.close();if(!rival)this.pick(id);};
@@ -63,7 +64,7 @@ export class CardViewer{
  // `list` is what the arrows leaf through. A rival's card is only to read.
  open(id,{list=[id],rival=false}={}){
   this.list=list.includes(id)?list:[id,...list];this.rival=rival;
-  this.dialog.classList.toggle('single',this.list.length<2);this.el.pick.querySelector('b').textContent=rival?'Got it!':'Use this blade';
+  this.dialog.classList.toggle('single',this.list.length<2);
   this.show(id);this.dialog.showModal();
  }
  show(id){
@@ -72,6 +73,7 @@ export class CardViewer{
   this.el.front.innerHTML=beyCard(id);this.el.back.innerHTML=back(id);
   const [attack,defense,stamina]=bladeStats(c);
   this.el.name.textContent=`${title(c.name)}. ${BLADE_TIERS[c.tier].label} tier, ${ROLES[c.role].label}. Attack ${attack}, Defense ${defense}, Stamina ${stamina}. Special move: ${c.specialName}. ${moveLine(c)}`;
+  this.el.pick.querySelector('b').textContent=this.rival?'Got it!':this.action(id);
   this.el.count.innerHTML=this.rival?'<b>Your rival</b>':'';
   this.turn(false);
  }
