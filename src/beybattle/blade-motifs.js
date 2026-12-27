@@ -3,7 +3,7 @@ import * as T from 'three';
 import {bolts, blade, circle, facing, feather, gem, lerp, panel, polygon, ridge, round, seeded, slab, style, tinted} from './blade-sculpt.js';
 import {CRESTS, crestShapes} from './blade-crests.js';
 
-const METALS = {steel:['#d3dae2', .28], gold:['#ffc85a', .27], copper:['#e08a52', .3], gun:['#6b7686', .28], blue:['#8fb2e8', .24], pearl:['#f1ece2', .3], violet:['#9a86d8', .26]};
+const METALS = {steel:['#d3dae2', .28], gold:['#ffc85a', .27], copper:['#e08a52', .3], gun:['#6b7686', .28], blue:['#8fb2e8', .24], pearl:['#f1ece2', .3], violet:['#9a86d8', .26], night:['#565272', .34]};
 // id: [second plastic colour, contact metal, trim metal, crest plate colour, crest metal, lit colour]. Missing values follow the blade.
 const TRIM = [
  ['#15161c', 'steel', 'steel'], ['#16264e', 'steel', 'gold', '#1a2c60'], ['#e9eef6', 'steel', 'steel'], ['#8c0b16', 'gold', 'gold'], ['#eef1f6', 'steel', 'gold'],
@@ -12,17 +12,18 @@ const TRIM = [
  ['#0c5a5a', 'gold', 'gold'], ['#2f6fe0', 'steel', 'gold', '#1d4fb8'], ['#f7b030', 'gold', 'gold'], ['#2f86b5', 'steel', 'steel', '#12608c'], ['#5a2a98', 'gold', 'gold', '#4b1f86'],
  ['#3a1c66', 'gun', 'violet'], ['#1d356e', 'steel', 'steel', '#16357e'], ['#f4f7fc', 'steel', 'steel', '', '', '#ff2436'], ['#2b2320', 'copper', 'gold', '#7a1c08', '', '#ff8a2a'], ['#0e4a4a', 'gold', 'gold', '#0b4d3c'],
  ['#f0e4ff', 'gold', 'gold'], ['#2c1d55', 'violet', 'steel'], ['#11201f', 'gun', 'steel'], ['#5a1a08', 'copper', 'copper'], ['#0d5a86', 'blue', 'steel'],
- ['#2c0a12', 'steel', 'gold'], ['#f6efe0', 'gold', 'gold', '#43278c', '', '#a06bff'], ['#2a0f4c', 'violet', 'steel']
+ ['#2c0a12', 'steel', 'gold'], ['#f6efe0', 'gold', 'gold', '#43278c', '', '#a06bff'], ['#07060c', 'night', 'night', '#010103', 'pearl', '#ece7ff']
 ];
 const GLOWING = new Set([5, 20, 23, 26, 27, 28, 29, 31, 32]); // blades whose seams are lit
-const PEARL = new Set(['pegasus', 'unicorn', 'orion', 'eye', 'pattern', 'unknown']); // plastics with a colour-shifting coat
+const PEARL = new Set(['pegasus', 'unicorn', 'orion', 'eye', 'pattern']); // plastics with a colour-shifting coat
 export function palette(cfg) {
  const [second, contact, trim, plate, crest, light] = TRIM[cfg.id] || TRIM[0], metal = k => style('hard', METALS[k][0], .86, METALS[k][1]), lit = GLOWING.has(cfg.id);
- const pearl = PEARL.has(cfg.motif) ? .3 : 0, main = style('shell', cfg.color, .38, .24, pearl), hsl = main.c.getHSL({});
+ const pearl = PEARL.has(cfg.motif) ? .3 : 0, matte = cfg.motif === 'unknown', coat = matte ? 'hard' : 'shell', main = style(coat, cfg.color, matte ? 0 : .38, matte ? .8 : .24, pearl), // nothing shines on nothing
+   hsl = main.c.getHSL({});
  // Near-black plastics need a little body colour or they vanish against the stadium floor.
- if (hsl.l < .035) main.c.lerp(new T.Color(cfg.accent), .09);
+ if (hsl.l < .035 && !matte) main.c.lerp(new T.Color(cfg.accent), .09);
  return {
-  main, rim:hsl.l > .6 ? tinted(main, cfg.accent, .6) : main, second:style('shell', second, .25, .28, pearl), accent:style('shell', cfg.accent, .3, .22), plate:tinted(style('shell', plate || cfg.color, .2, .3), '#05070c', plate ? .3 : .6),
+  main, rim:hsl.l > .6 ? tinted(main, cfg.accent, .6) : main, second:style(coat, second, matte ? 0 : .25, matte ? .8 : .28, pearl), accent:style('shell', cfg.accent, .3, .22), plate:tinted(style('shell', plate || cfg.color, .2, .3), '#05070c', plate ? .3 : .6),
   metal:metal(contact), trim:metal(trim), crest:metal(crest || trim), dark:style('hard', '#39414e', .7, .42), black:style('hard', '#14171d', 0, .55), bone:style('hard', '#f3e6c8', 0, .34), tooth:style('hard', '#f2f8fb', .1, .25),
   glow:style('hard', light || cfg.accent, 0, .4, lit ? 1.9 : .7), lit
  };
@@ -259,13 +260,13 @@ export const MOTIF = {
   L.repeat(n, () => { tile(.82, 0, .27, TOP+.1, P.main, P.trim); gem(L, facing(L, .83, 0, .09, 6), TOP+.06, .1, P.glow, .02); tile(.57, .5, .15, TOP+.14, P.second, P.metal); });
   L.repeat(n, () => gem(L, L.trace([[1.06, 0, 1], [.88, -.24, 1], [.73, 0, 1], [.88, .24, 1]]), TOP-.08, .17, P.accent, .06), .5);
  },
- unknown(L, P, n) { // mismatched prisms that never quite line up
-  const roll = seeded(32), hot = {...P.glow, c:new T.Color('#ff3fd0')}, cold = {...P.glow, c:new T.Color('#35e6ff')};
-  for (let i = 0; i < n*6; i++) {
-   const u = i/6+roll()*.1, r = .62+roll()*.24, size = .17+roll()*.12, y = TOP+.02+roll()*.13, [x, z] = L.at(r, u), st = [P.main, P.second, P.accent, P.main, P.metal][i%5], lit = i%2 ? hot : cold, tx = roll()*.4-.2, tz = roll()*.4-.2;
-   L.loft([polygon(size, 3, x, z, roll()*6)], [[0, TOP-.1], [0, y, st], [.012, y+.016, lit], [.024, y+.016, lit], [.03, y+.004, P.black], [.05, y+.06, st]], {cap:st, warp:(a, b) => (a-x)*tx+(b-z)*tz});
-  }
-  L.repeat(n, () => L.sweep([[.5, .1, TOP+.06, .1, .16], [.86, .04, TOP, .13, .2], [1.09, -.26, TOP-.05, .005, .04]], ridge(P.metal, P.main, P.glow), {steps:9}));
+ unknown(L, P, n) { // black arms falling into a ring of light
+  const c = Math.round(96*L.q)+8, thread = {...P.glow, e:.55}, ring = (r, w, y, st) => L.loft([circle(r, c), circle(r-w, c)], [[0, y-.03], [0, y, st], [w*.3, y+.02, st]], {cap:st});
+  L.repeat(n, () => {
+   panel(L, [L.trace([[.44, -.5, 1], [.7, -.44], [.94, -.24], [1.09, .1, 1], [.99, .12], [.86, .06], [.74, .12], [.62, .3], [.44, .5, 1]])], [TOP-.015, TOP+.12], P.second, P.main, {lip:.02, warp:fall(.22)});
+   for (const [u, r, w] of [[.02, 1.02, .013], [.3, .86, .01]]) L.sweep([[.62, u+.3, TOP+.13, w, .045], [.72, u+.16, TOP+.12, w, .045], [r-.08, u+.04, TOP+.08, w*.8, .045], [r, u, TOP+.045, .002, .02]], ridge(thread), {steps:12});
+  });
+  ring(.6, .045, TOP+.17, {...P.glow, e:1.3}); ring(.68, .012, TOP+.145, thread);
  }
 };
 

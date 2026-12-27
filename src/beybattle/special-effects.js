@@ -5,7 +5,7 @@ import {icon} from '../shared/icons.js';
 
 const TAU = Math.PI * 2;
 const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
-const CRESTS = {rush:'dash', wave:'hit', guard:'guard', mend:'plus', drain:'bolt', counter:'counter'};
+const CRESTS = {rush:'dash', wave:'hit', guard:'guard', mend:'plus', drain:'bolt', counter:'counter', hole:'special'};
 const tint = hex => '#' + hex.slice(1).match(/../g).map(channel => {
  const n = parseInt(channel, 16);
  return Math.round(n + (255-n)*.3).toString(16).padStart(2, '0');
@@ -91,7 +91,6 @@ export class SpecialEffects {
   // Every letter is its own tile, so the title can assemble; readers get the whole name.
   title.setAttribute('role', 'img'); title.setAttribute('aria-label', title.textContent);
   title.replaceChildren(...title.textContent.split(' ').flatMap((word, w) => { const box = document.createElement('span'); for (const [n, ch] of [...word].entries()) { const l = document.createElement('b'); l.textContent = ch; l.style.setProperty('--n', n+w*4); box.append(l); } return w ? [' ', box] : [box]; }));
-  if (cfg.special === 'chaos' && this.options.motion) { s.secret = this.line(s.kind, i); el.querySelector('.special-kind').textContent = 'Spinning the wheel…'; }
   this.place(s, el, i); this.cutIn(true);
  }
  // The small card hangs under the scoreboard, so the spin it talks about stays readable.
@@ -125,7 +124,6 @@ export class SpecialEffects {
   const t = s.age, left = s.life-t, side = i ? 1 : -1, open = motion ? 1-(1-clamp(t/.24))**4 : 1, shut = motion ? clamp(left/.16) : 1;
   if (this.display.width && s.at !== this.shape(el)) this.place(s, el, i);
   el.style.opacity = shut; el.style.transform = motion ? `translateX(${(side*-26*(1-shut)).toFixed(1)}px) scaleY(${(.06+.94*open).toFixed(3)})` : 'none';
-  if (s.secret && t > 1.32*s.life/s.spec.hold) { el.querySelector('.special-kind').textContent = 'Fate says: '+s.secret; s.secret = null; }
   const art = el.querySelector('.special-portrait'), a = motion ? clamp((t-.06)/.34) : 1, pop = 1+2.2*(a-1)**3+1.2*(a-1)**2;
   art.style.transform = motion ? `translateX(${(side*(1-pop)*90).toFixed(1)}px) rotate(${(side*(1-a)*70+side*-t*(s.rank > 2 ? 14 : 8)).toFixed(1)}deg) scale(${(.6+.4*pop).toFixed(3)})` : 'none'; art.style.opacity = a;
   const step = s.rank > 2 ? .045 : .02; el.querySelectorAll('strong b').forEach((l, n) => { const k = motion ? clamp((t-.12-n*step)/.2) : 1, e = 1-(1-k)**3; l.style.opacity = k; l.style.transform = k < 1 ? `translateY(${((1-e)*(s.rank > 2 ? -60 : 40)).toFixed(0)}%) scale(${(1+(1-e)*(s.rank > 2 ? 1.4 : .3)).toFixed(2)})` : 'none'; if (s.rank > 2) l.style.backgroundPosition = `${((t*46+n*9)%200).toFixed(0)}% 0`; });

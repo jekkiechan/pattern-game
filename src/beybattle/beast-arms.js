@@ -365,7 +365,7 @@ export function pattern(K) {
  return {height:5.7, base:.1, shift:.45, tone:{rim:[1, .66, .52], light:[.82, .70, 1]}, mouth:['head', [0, 2.5, 1]], jaw:.35, lift:0, pose:(r, s) => { const w = s.time*.6; r.turn('ringA', 0, 0, w*.6); r.turn('ringB', 0, s.roar*.5, -w); r.turn('ringC', 0, 0, w*1.4); r.turn('ringD', 0, 0, -w*.5); r.size('ringA', 1+.08*s.roar-.12*s.windup); r.size('ringB', 1-.1*s.roar); }};
 }
 // Carved face shared by the Pattern (serene) and the Unknown (splintered grin).
-function guardianMask(K, {face, inner, rim, grin=false}) {
+function guardianMask(K, {face, inner, rim}) {
  const P = K.pal, m = MAT.crystal;
  K.slab(mask, {depth:.2, bevel:.86, dome:.32, color:face, rim, rimGlow:.3, bone:'head', mat:m});
  K.pair(s => {
@@ -375,19 +375,38 @@ function guardianMask(K, {face, inner, rim, grin=false}) {
   for (let i = 0; i < 3; i++) K.sweep([[s*(.62+i*.12), .95-i*.3, 0], [s*(.95+i*.2), 1.4-i*.32, -.1], [s*(1.05+i*.3), 2.0-i*.55, -.2]], {w:[.17, .15, 0], h:.09, n:4, seg:4, up:[0, 0, 1], color:inner, tip:rim, tipGlow:.9, bone:'head', mat:m});
  });
  K.sweep([[0, .35, .52], [0, -.05, .66], [0, -.22, .56]], {w:[.05, .1, .12], h:.1, n:4, seg:4, up:[0, 0, 1], color:face, bone:'head', mat:m});
- K.at([0, .72, .42], [0, 0, PI/6], 1, () => K.slab(ngon(grin ? 3 : 6, .2), {depth:.1, bevel:.6, color:P.eye, rim, glow:3, rimGlow:1, bone:'head', mat:0}));
- if (grin) for (let i = 0; i < 7; i++) { const x = (i-3)*.13; K.sweep([[x, -.42+Math.abs(x)*.35, .5-Math.abs(x)*.2], [x+.04, -.62+Math.abs(x)*.45, .5-Math.abs(x)*.2]], {w:[.075, 0], h:.04, n:4, seg:1, up:[0, 0, 1], color:P.light, glow:2.6, bone:i%2 ? 'head' : 'jaw'}); }
- else K.sweep([[-.2, -.52, .46], [0, -.56, .5], [.2, -.52, .46]], {w:[0, .05, 0], h:.05, n:4, seg:4, up:[0, 0, 1], color:P.eye, glow:2.4, bone:'jaw'});
+ K.at([0, .72, .42], [0, 0, PI/6], 1, () => K.slab(ngon(6, .2), {depth:.1, bevel:.6, color:P.eye, rim, glow:3, rimGlow:1, bone:'head', mat:0}));
+ K.sweep([[-.2, -.52, .46], [0, -.56, .5], [.2, -.52, .46]], {w:[0, .05, 0], h:.05, n:4, seg:4, up:[0, 0, 1], color:P.eye, glow:2.4, bone:'jaw'});
 }
+// Nothing, wearing a cloak. Where a face should be there is a black hole, and it is never in one
+// place only: paler and smaller, the same figure stands behind itself on both sides.
 export function unknown(K) {
- const P = K.pal, C = [0, 3.05, .1];
- for (const n of ['ringA', 'ringB', 'ringC', 'wingL', 'wingR']) K.bone(n, 'root', C);
- K.bone('head', 'root', C); K.bone('jaw', 'head', [0, 2.5, .5]);
- K.at([0, 3.05, .35], [0, 0, 0], 1.12, () => guardianMask(K, {face:mix3(P.body, P.dark, .4), inner:P.dark, rim:P.light, grin:true}));
- const shard = (p, d, l, w, bone, i) => K.sweep([v3.add(p, d, -l*.35), p, v3.add(p, d, l*.65)], {w:[0, w, 0], h:[0, w*.55, 0], n:4, seg:4, up:[rnd(i)-.5, rnd(i+3)-.5, 1], color:P.body, tip:P.hot, glow:.05, tipGlow:.3, bone, mat:MAT.crystal});
- // Splinters hang where wings should be, plus two loose orbits.
- K.pair((s, n) => { for (let i = 0; i < 8; i++) { const a = lerp(1.15, -.75, i/7), r = 1.55+.2*(i%2); shard([s*cos(a)*r, 3.1+sin(a)*r, -.3], v3.norm([s*cos(a), sin(a), -.1]), 1.65-.5*Math.abs(i/7-.35), .2, 'wing'+n, i); } });
- for (let i = 0; i < 18; i++) { const a = i/18*TAU, b = i%2 ? 'ringA' : 'ringB', r = b === 'ringA' ? 1.75 : 1.2; shard([cos(a)*r, 1.55+(b === 'ringA' ? .25 : -.55)+.3*rnd(i), sin(a)*r], v3.norm([rnd(i)-.5, 1.4, rnd(i+7)-.5]), .55+.5*rnd(i+1), .12, b, i); }
- for (let i = 0; i < 3; i++) { const a = i/3*TAU+PI/2, b = a+TAU/3, r = 2.35, p = [cos(a)*r, 3+sin(a)*r, -.75], q = [cos(b)*r, 3+sin(b)*r, -.75]; K.sweep([p, q], {w:.1, h:.1, n:4, seg:1, up:[0, 0, 1], color:P.hot, tip:P.light, glow:.5, bone:'ringC', mat:MAT.crystal}); }
- return {height:5.6, base:.35, shift:1, mouth:['head', [0, 2.5, 1]], jaw:.4, lift:0, flap:.22, beat:4, pose:(r, s) => { r.turn('ringA', 0, s.time*1.3, 0); r.turn('ringB', 0, -s.time*1.7, 0); r.turn('ringC', 0, 0, s.time*.8); r.turn('head', 0, Math.sin(s.time*1.9)*.2*(1-s.roar), Math.sin(s.time*1.3)*.1); r.size('ringC', 1+.2*s.roar-.25*s.windup); }};
+ // Painted black at this strength, a surface keeps only a thread of rim light and never shows a form inside.
+ const NIL = [.003, .002, .008], VEIL = .72, HEM = [.055, .045, .13], RING = [1, .97, 1], GLOW = K.pal.light;
+ const hole = (p, k, bone, detail=1) => K.at(p, [0, 0, 0], k, () => {
+  K.orb([0, 0, 0], .56, {color:NIL, glow:1, bone, n:16});
+  // Light bent over the top, then the thin bright plate that crosses in front.
+  K.sheet((u, v) => { const a = u*TAU, r = .565+v*(.17+.06*sin(a)); return [cos(a)*r, sin(a)*r, .06-v*.05]; }, 44, 2, {color:RING, tip:GLOW, glow:2.8, tipGlow:.3, bone});
+  if (detail) K.at([0, 0, 0], [-1.36, .17, 0], 1, () => K.sheet((u, v) => { const a = u*TAU, r = .74+v*.72; return [cos(a)*r, sin(a)*r, 0]; }, 52, 3, {color:RING, tip:mix3(GLOW, HEM, .4), glow:2.8, tipGlow:.5, bone}));
+ });
+ const robe = (p, k, bone, wide, low=.1) => K.at(p, [0, 0, 0], k, () => K.sheet((u, v) => {
+  const a = u*TAU, r = curve([.13, .62, .74, .86, 1, wide], v)*(1+.075*sin(u*TAU*9)*v), tear = .9*(.5+.5*sin(u*61)*cos(u*23))*smooth(.62, 1, v);
+  return [sin(a)*r*1.12, lerp(3.62, low, v**1.25)+tear, cos(a)*r*.8];
+ }, 54, 12, {color:NIL, tip:HEM, glow:VEIL, tipGlow:.72, bone, flex:.12, mat:MAT.fur, edge:(u, v) => smooth(.86, 1, v)}));
+ K.bone('chest', 'root', [0, 1.4, 0]); K.bone('head', 'chest', [0, 4.1, .1]); K.bone('armL', 'chest', [.6, 3.0, 0]); K.bone('armR', 'chest', [-.6, 3.0, 0]);
+ for (const n of ['echoL', 'echoR', 'farL', 'farR']) K.bone(n, 'root', [0, 0, 0]);
+ K.pair((s, n) => { for (const [bone, x, y, z, k] of [['echo'+n, 1.62, .8, -1.1, .74], ['far'+n, 2.75, 1.35, -1.9, .5]]) { robe([s*x, y, z], k, bone, 1.2); hole([s*x, y+4.1*k, z+.08], k*.94, bone, 0); } });
+ robe([0, 0, 0], 1, 'chest', 1.45);
+ // Arms held open: long sleeves, longer fingers.
+ K.pair((s, n) => {
+  const wr = [s*2.0, 2.35, 1.0];
+  K.sweep([[s*.5, 3.08, 0], [s*1.3, 2.35, .4], wr], {w:[.26, .3, .3], h:[.24, .34, .42], n:10, seg:10, color:NIL, tip:HEM, glow:VEIL, bone:'arm'+n});
+  K.orb(wr, [.29, .4, .29], {color:NIL, glow:1, bone:'arm'+n});
+  for (let i = 0; i < 5; i++) { const a = (i-2)*.36; claw(K, v3.add(wr, [(i-2)*.1, .16, .08]), v3.norm([sin(a)+s*.3, 1.1-.1*Math.abs(i-2), .3]), 1.02-.14*Math.abs(i-2), .062, 'arm'+n, mix3(HEM, GLOW, .45)); }
+ });
+ hole([0, 4.14, .12], 1.14, 'head');
+ return {height:5.4, base:.3, rim:1.5, vein:0, tone:{dark:[.01, .008, .03], rim:[.46, .42, .86], light:[.86, .83, 1]}, mouth:['head', [0, 4.14, .5]], lift:.05, pose:(r, s) => {
+  for (const [n, k, far] of [['L', 1, 0], ['R', -1, 0], ['L', 1, 1], ['R', -1, 1]]) { const b = (far ? 'far' : 'echo')+n, out = s.roar*(far ? .55 : .3)-s.windup*(far ? .9 : .5); r.move(b, k*out+sin(s.time*.9+far*2+k)*.07, sin(s.time*1.3+far+k)*.09, 0); }
+  r.size('head', 1-.18*s.windup+.16*s.roar); r.turn('armL', 0, 0, .2*s.roar); r.turn('armR', 0, 0, -.2*s.roar);
+ }};
 }

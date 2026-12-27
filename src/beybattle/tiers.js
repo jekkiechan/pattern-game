@@ -13,7 +13,7 @@ const SHAPES={
  LEGENDARY:'<path d="M6.5 3h11L23 9.5 12 22 1 9.5z"/><path d="M8.5 5.5 6 9.5h12l-2.5-4z" fill="#fff" fill-opacity=".55"/>',
  MYTHICAL:'<path d="M12 3 17 10 12 22 7 10z"/>'+wings('M16.8 7.5 24 3l-2.5 8-4.5 3.5z')+'<path d="M12 5.5 14.5 10h-5z" fill="#fff" fill-opacity=".6"/>',
  TRANSCENDENT:'<path d="M12 6 16 12 12 23 8 12z"/>'+wings('M15.8 9 24 4l-1.5 6-5 3.5z')+wings('M17 15l6-2.5-2.5 5-5 2z')+'<path d="M12 .5c3.6 0 6 .9 6 2.1S15.6 4.7 12 4.7 6 3.8 6 2.6 8.4.5 12 .5zm0 1.300c-2.3 0-3.9.4-3.9.8s1.6.8 3.9.8 3.9-.4 3.9-.8-1.6-.8-3.9-.8z" fill-rule="evenodd"/>',
- UNKNOWN:'<path d="M10.5 1.5v5L7 8.8v5l3.5 2.200v6L2 17V6.5z"/><path d="M13.5 3v5l3.5 2.200v5L13.5 17.5v5L22 18V8z"/><path d="M10.8 10.5h2.600v3h-2.600z"/>',
+ UNKNOWN:'<path d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zm0 2.6a5.9 5.9 0 1 0 0 11.8 5.9 5.9 0 0 0 0-11.8z" fill-rule="evenodd"/><path d="M0 15.5C6 18.5 17 15 24 7.5 19 16.5 7 21.5 0 15.5z"/>',
  GOD:'<path d="M3.5 17.5 1 6l6 4.5L12 2l5 8.5L23 6l-2.5 11.5zM3.8 19.300h16.4v3H3.8z"/>'
 };
 export const tierClass=tier=>'t-'+tier.toLowerCase();
@@ -39,7 +39,7 @@ export function statBars(cfg){
 // A special in two or three chips, each in its stat's mark and colour: a sword takes spin, a shield blocks, a loop heals.
 export function moveChips(cfg){
  const time=moveTime(cfg.special),facts=moveFacts(cfg);
- return (facts.length?facts.map(f=>`<span class="move-chip" style="--rc:${ROLES[f.stat].color}">${roleMark(f.stat)}${f.word}${f.n===undefined?'':` <b>${factNumber(f)}</b>`}${time&&f.kind==='block'?` for ${time}s`:''}</span>`).join(''):['attack','defense','stamina'].map(r=>`<span class="move-chip" style="--rc:${ROLES[r].color}">${roleMark(r)}${{attack:'Hit',defense:'Block',stamina:'Heal'}[r]}?</span>`).join(''));
+ return facts.map(f=>`<span class="move-chip" style="--rc:${ROLES[f.stat].color}">${roleMark(f.stat)}${f.word}${f.n===undefined?'':` <b>${factNumber(f)}</b>`}${time&&f.kind==='block'?` for ${time}s`:''}</span>`).join('');
 }
 export const isStrongest=id=>id===THE_PATTERN;
 // A blade picture in its tier's frame. Used by cards, the home rail, the league map and brackets.

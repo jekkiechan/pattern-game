@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import {Match,STEP,LOCK_TIME,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
-import {ROSTER,ARENAS,WILD,moveFacts,moveTime} from '../src/beybattle/roster.js';
+import {Match,STEP,LOCK_TIME,GATES,GATE_SPIN,HOLE_R,HOLE_EXIT} from '../src/beybattle/engine.js';
+import {ROSTER,ARENAS,moveFacts,moveTime} from '../src/beybattle/roster.js';
 import './progression.mjs';
 import './tactics.mjs';
 const run=(m,seconds)=>{for(let i=0;i<seconds/STEP;i++)m.step();};
@@ -73,9 +73,17 @@ console.log('Engine checks passed: cooldowns, 33 specials, 6 arenas, determinist
  const n=new Match(4,1);n.launch();n.blades[0].energy=100;n.special(0);n.events=[];
  const spin=n.blades[1].spin;n.damage(0,10,1);
  const reflect=n.events.find(e=>e.type==='special-impact');assert.equal(reflect.kind,'counter');assert.equal(reflect.i,0);assert.equal(reflect.target,1);assert(Math.abs(reflect.amount-(spin-n.blades[1].spin))<1e-9);
- const chaos=new Match(32,1);chaos.launch();chaos.blades[0].energy=100;chaos.special(0);
- assert.equal(chaos.events.find(e=>e.type==='special').kind,chaos.blades[0].specialType);
- assert.notEqual(chaos.blades[0].specialType,'chaos','effects use the resolved wild-card move');
+}
+// The black hole: it pulls from anywhere, bites once when it shuts, swallows a guard and lets a late dash go.
+for(const {id:arena} of ARENAS){
+ const open=(act=()=>{})=>{const m=new Match(32,6,{arena,versus:true});m.launch();const [a,b]=m.blades;a.energy=100;Object.assign(a,{x:-3.9,z:0,vx:0,vz:0});Object.assign(b,{x:3.9,z:0,vx:0,vz:0});m.events=[];m.special(0);
+  while(a.specialTime>0){act(m,b,a.specialTime);m.step();}return [m,m.events.filter(e=>e.type==='special-impact'),m.events.filter(e=>e.type==='hole-miss')];};
+ let [m,hit,miss]=open();assert.deepEqual([hit.length,miss.length],[1,0],'dragged in from the rim: '+arena);assert(Math.hypot(hit[0].x,hit[0].z)<HOLE_R);assert.equal(hit[0].kind,'hole');const full=hit[0].amount;
+ run(m,1);assert.equal(m.events.filter(e=>e.type==='special-impact').length,1,'one bite');
+ let shut=false;[m,hit]=open((m,b,left)=>{if(left<.5&&!shut)shut=m.guard(1);});assert(shut&&Math.abs(hit[0].amount-full)<1e-6&&!hit[0].blocked,'a guard does not help: '+arena);
+ let gone=false;[m,hit,miss]=open((m,b,left)=>{if(left<HOLE_EXIT-.2&&!gone)gone=m.dash(1);});assert(gone);assert.deepEqual([hit.length,miss.length],[0,1],'a late dash gets out: '+arena);
+ gone=false;[m,hit]=open((m,b,left)=>{if(left<1.75&&!gone)gone=m.dash(1);});assert.equal(hit.length,1,'an early dash is dragged back: '+arena);
+ m=new Match(32,6,{arena});assert.equal(m.holeOn(0),0);assert.equal(m.holeOn(1),0);
 }
 // What the player is told a special did: healing (capped), damage a shield stopped, a rush that missed.
 {
@@ -90,7 +98,7 @@ console.log('Engine checks passed: cooldowns, 33 specials, 6 arenas, determinist
  [m,b]=cast(ROSTER.find(c=>c.special==='rush').id,80);m.blades[1].x=99;m.events=[];
  m.collide=()=>{};m.wall=()=>{};run(m,2);assert.equal(m.events.filter(e=>e.type==='rush-miss').length,1);
 }
-console.log('Special effect cues passed: actual rush hits, blocked wave/drain, reflected counters and resolved chaos.');
+console.log('Special effect cues passed: actual rush hits, blocked wave/drain, reflected counters and the black hole in six arenas.');
 
 // Spin clash: a head-on charge locks both blades; pressing faster wins it.
 {
@@ -152,14 +160,14 @@ console.log('Clash, gate and finish checks passed: tap race, difficulty order, g
  assert.deepEqual(play(true),play(false));
 }
 console.log('Guided practice checks passed: every drill with 33 blades in 6 arenas; real matches ignore drills.');
-// The numbers printed on a card are what the special really does, for every blade and all four wild cards.
+// The numbers printed on a card are what the special really does, for every blade.
 {
- for(const c of ROSTER)for(const kind of c.special==='chaos'?WILD:[c.special]){
-  let m,was,seed=1;const cast=()=>{m=new Match(c.id,c.id===2?0:2,{seed,practice:true});m.launch();m.blades[0].energy=100;m.blades[0].spin=50;m.events=[];was={...m.blades[1]};m.special(0);return m.blades[0].specialType;};
-  while(cast()!==kind)assert(seed++<200,'every wild card turns up');
-  const [me,foe]=m.blades,at=c.name+' / '+kind,facts=Object.fromEntries(moveFacts(c,kind).map(f=>[f.kind,f])),near=(a,b)=>assert(Math.abs(a-b)<1e-6,at+': '+a+' is not '+b);
+ for(const c of ROSTER){
+  const kind=c.special,m=new Match(c.id,c.id===2?0:2,{practice:true});m.launch();m.blades[0].energy=100;m.blades[0].spin=50;m.events=[];const was={...m.blades[1]};m.special(0);assert.equal(m.blades[0].specialType,kind);
+  const [me,foe]=m.blades,at=c.name+' / '+kind,facts=Object.fromEntries(moveFacts(c).map(f=>[f.kind,f])),near=(a,b)=>assert(Math.abs(a-b)<1e-6,at+': '+a+' is not '+b);
   assert.equal(!!facts.push,Math.hypot(foe.vx-was.vx,foe.vz-was.vz)>5,at+' pushes or not');
   if(kind==='rush'){for(let i=0;i<1.5/STEP&&!me.specialHit;i++)m.step();assert(me.specialHit,at+' lands');}
+  assert.equal(!!facts.pull,m.holeOn(1)>0,at+' pulls or not');if(facts.pull)while(!me.specialHit){assert(me.specialTime>0,at+' lands');m.collide=()=>{};m.step();}
   const hit=m.events.find(e=>e.type==='special-impact'&&e.target===1);assert.equal(!!facts.hit,!!hit,at);if(hit)near(hit.amount/foe.role.resistance,-facts.hit.n);
   if(facts.heal&&!hit)near(me.spin-50,facts.heal.n);
   if(facts.block){

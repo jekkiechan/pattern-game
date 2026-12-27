@@ -3,7 +3,7 @@ import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,moveChips,spirit
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
 import {LEAGUE,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
-import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
+import {Match,STEP,COOLDOWN,GATE_SPIN,HOLE_EXIT,nearGate} from './engine.js';
 import {Display} from './renderer.js';
 import {Sound} from './audio.js';
 import {CanvasDisplay} from './fallback.js';
@@ -95,7 +95,7 @@ function show(next){
  if(next!=='friend'&&(mode!=='friend'||!['battle','result'].includes(next)))friends.leave();
  const table=next==='battle'&&shared();document.body.classList.toggle('table',table);document.body.classList.toggle('with-friend',next==='battle'&&mode==='friend');$('seats').hidden=!table;
  specialEffects.clear();
- entrance.cancel();popups.clear();late.length=veiled.length=0;if(next!=='battle')drill.stop();if(next==='home')after=null;
+ entrance.cancel();popups.clear();late.length=0;if(next!=='battle')drill.stop();if(next==='home')after=null;
  screen=next;document.querySelectorAll('main>.screen').forEach(el=>el.hidden=el.id!==next+'-screen');
  document.body.classList.toggle('in-battle',next==='battle');document.body.classList.toggle('in-practice',next==='battle'&&mode==='practice');document.body.dataset.screen=next;keys.clear();cancelPointer();
  if(!['battle','result'].includes(next))sound.scene(next==='journey'?'story':'menu');
@@ -368,8 +368,8 @@ function offerLessons(){
  openDialog('first-dialog');firstClip.show(lesson('goal'));firstClip.auto();return true;
 }
 function startFirst(){trained();const go=firstBattle;closeDialogs();go?.();}
-// The scoreboard word while a special has yet to pay off; shields count down. The wild card stays secret.
-function specialStatus(b,i){if(specialEffects.active[i]?.secret)return 'WILD CARD';const now=SPECIAL_NOW[b.specialType];if(!now.status||b.specialType==='rush'&&b.specialHit)return '';return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.status;}
+// The scoreboard word while a special has yet to pay off; shields and the black hole count down.
+function specialStatus(b,i){const now=SPECIAL_NOW[b.specialType];if(!now.status||b.specialType==='rush'&&b.specialHit)return '';return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.status;}
 // Writing the same words again still makes the page lay itself out again, twelve times a second.
 function say(el,words){words=String(words);if(el.textContent!==words)el.textContent=words;}
 function updateHUD(){
@@ -384,14 +384,14 @@ function updateHUD(){
   $(name+'-button').disabled=!ready||cd>0;say($(name+'-status'),cd>0?cd.toFixed(1)+' s':label);$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
  }
  $('special-button').disabled=!ready||a.energy<100;$('special-button').classList.toggle('ready',a.energy>=100);say($('special-status'),a.energy>=100?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%');$('special-button').style.setProperty('--k',(a.energy/100).toFixed(3));
- const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4;
+ const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4,hole=match.holeOn(0),flee=hole>0&&hole<HOLE_EXIT&&match.inHole(0);
  if(match.lock){$('clash-fill').style.transform=`scaleX(${.5+match.lockLead()*.5})`;}
  if(shared())friends.table.update(launchClock,!paused);
- const warned=incoming&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),urgent?'RUSH! · GUARD NOW':b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',urgent);
- $('guard-button').classList.toggle('incoming',urgent&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);
+ const warned=(incoming||hole>0)&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),hole>0?flee?'DASH OUT NOW!':'BLACK HOLE! · GET READY':urgent?'RUSH! · GUARD NOW':b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',hole>0?flee:urgent);
+ $('guard-button').classList.toggle('incoming',urgent&&!hole&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('incoming',flee&&a.dashCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);
  say($('dash-button').querySelector('b'),a.counterReady>0?'COUNTER':'DASH');
  const danger=x=>x.spin<GATE_SPIN&&match.time<32&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
- say($('battle-hint'),match.lock?'Spin clash! Tap as fast as you can.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.');
+ say($('battle-hint'),match.lock?'Spin clash! Tap as fast as you can.':hole>0?'Black hole! Dash out just before it shuts.':danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Dash to attack. Time your guard. Counter to strike back.');
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
   setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);
@@ -569,12 +569,10 @@ let frameCount=0;
 $('scene').addEventListener('webglcontextlost',e=>{e.preventDefault();pause();toast('Graphics interrupted. Your battle is paused.');});
 $('scene').addEventListener('webglcontextrestored',()=>{display.restore();if(screen==='journey')journey.open();toast('Graphics restored. Resume when you’re ready.');});
 // One place turns simulation events into picture, sound and words.
-const late=[],veiled=[];
+const late=[];
 function landLate(dt){
  for(const q of late)q.wait-=dt;
  for(let k=0;k<late.length;)if(late[k].wait<=0)present(late.splice(k,1)[0].e,true);else k++;
- // A wild card's healing waits for its name card to say which move it drew.
- for(let k=0;k<veiled.length;)if(!specialEffects.active[veiled[k].i]?.secret)present(veiled.splice(k,1)[0],true);else k++;
 }
 // A winding-up signature shows its hit late; what that hit gives or a shield saves waits with it.
 function strikeDelay(e){
@@ -594,13 +592,14 @@ function present(e,due=false){
  const power={clash:Math.min(1,(e.power||0)/22),wall:Math.min(1,(e.power||0)/12),'special-impact':e.blocked?.3:1,'lock-tap':match.lock?Math.min(1,match.lock.push[e.i]/14):0}[e.type]??.7;
  const move=e.type==='special'||e.type==='special-impact'?signatureOf(b.cfg,e.kind):null,wait=due?0:strikeDelay(e);
  if(wait){late.push({e,wait});return;}
- if(!due&&e.type==='heal'&&specialEffects.active[e.i]?.secret){veiled.push(e);return;}if(e.type==='finish')landLate(9);
+ if(e.type==='finish')landLate(9);
  if(!['launch','win','lose'].includes(e.type)&&!(move&&e.type==='special'))sound.play(e.type,{power,pan});
  switch(e.type){
  case 'clash':e.taken?.forEach((n,i)=>{if(n>=1.5)popups.hit(match.blades[i],n,i===0&&!shared()?'mine':'');});break;
  case 'heal':if(e.amount<1){popups.word(b,'SPIN FULL!','heal');break;}popups.word(b,`+${Math.round(e.amount)} SPIN`,'heal');flashSpin(e.i,e.amount);break;
  case 'absorb':popups.saved(b,e.i,e.amount);break;
  case 'rush-miss':popups.word(b,'MISSED!','blue');break;
+ case 'hole-miss':popups.word(match.blades[1-e.i],'ESCAPED!','blue');if(e.i===1&&!shared())announce('YOU GOT OUT!',.8);break;
  case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0&&!shared()?'mine ':'')+(e.blocked?'weak':'big'));break;
  case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine||display.even?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
  case 'block':if(mine&&b.counterReady<=0)announce('NICE GUARD!',.7);popups.word(b,'BLOCK','blue',-40);break;
@@ -614,7 +613,7 @@ function present(e,due=false){
  }
 }
 // How deep each spirit sounds.
-const ROAR={dragon:.6,dino:.55,kraken:.5,bison:.7,shell:.65,titan:.6,meteor:.6,nemesis:.7,shark:.8,serpent:1.25,wolf:1.35,cerberus:1.1,pegasus:1.6,unicorn:1.7,phoenix:1.9,arrow:1.5,scythe:.85,orion:1.2,eye:1.3,pattern:1.4};
+const ROAR={dragon:.6,dino:.55,kraken:.5,bison:.7,shell:.65,titan:.6,meteor:.6,nemesis:.7,shark:.8,serpent:1.25,wolf:1.35,cerberus:1.1,pegasus:1.6,unicorn:1.7,phoenix:1.9,arrow:1.5,scythe:.85,unknown:.42,orion:1.2,eye:1.3,pattern:1.4};
 const FINISH_WORDS={burst:'BURST FINISH!',over:'OVER FINISH!',spin:'SPIN FINISH!',time:'TIME UP!'};
 let tuned=0;   // 1: tell the player once, after the round, never over a warning
 function frame(ts){

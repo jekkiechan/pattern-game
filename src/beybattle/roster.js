@@ -420,13 +420,13 @@ export const ROSTER = [
     "id": 32,
     "name": "THE UNKNOWN",
     "role": "balance",
-    "color": "#8844cc",
-    "accent": "#cc66ff",
+    "color": "#0b0a14",
+    "accent": "#d9d2ff",
     "motif": "unknown",
     "wings": 3,
-    "description": "Violet prism blades orbit an ever-changing crest.",
-    "special": "chaos",
-    "specialName": "Fate's Hand",
+    "description": "A ring of light around nothing. It is everywhere at once.",
+    "special": "hole",
+    "specialName": "Black Hole",
     "spin": 1
   }
 ];
@@ -445,7 +445,7 @@ export const STAT_NAMES=['Attack','Defense','Stamina'];
 const bar=(value,weak,strong,low)=>Math.max(1,Math.min(10,Math.round(low+(10-low)*(value-weak)/(strong-weak))));
 export function bladeStats(cfg){const p=combatProfile(cfg);return [bar(p.power,.93,1.1,4),bar(p.resistance,1.03,.87,4),bar(p.decay,1.36,.99,3)];}
 export const SPECIALS = {
- rush:{duration:1.5},wave:{duration:.7},guard:{duration:3},mend:{duration:1.2},drain:{duration:1},counter:{duration:3},chaos:{duration:1.5}
+ rush:{duration:1.5},wave:{duration:.7},guard:{duration:3},mend:{duration:1.2},drain:{duration:1},counter:{duration:3},hole:{duration:2}
 };
 // What the move is doing right now, said at the moment it is used: [yours, the rival's], the
 // Special button's ready word, and the scoreboard word for moves still to pay off: a rush until it
@@ -457,7 +457,7 @@ export const SPECIAL_NOW = {
  mend:{line:['Healing spin','Healing spin'],ready:'Heal!'},
  drain:{line:['Stealing spin!','Stealing your spin!'],ready:'Steal!'},
  counter:{line:['Shield that hits back','Shield that hits back'],ready:'Bounce!',status:'BOUNCE',timed:true},
- chaos:{ready:'Surprise!'}
+ hole:{line:['Dragging them in!','A guard won\u2019t help. Dash out!'],ready:'Swallow!',status:'PULL',timed:true}
 };
 export const ARENAS = [
  {id:'stadium',name:'Bey Stadium',tag:'PURE COMPETITION',color:'#70baff',description:'The classic stadium. No hazards. Just you, your rival and your timing.'},
@@ -476,7 +476,7 @@ export const BLADE_TIERS = {
  ADVANCED:{label:'Advanced',color:'#55b9ff'},ELITE:{label:'Elite',color:'#98a2ff'},
  CHAMPION:{label:'Champion',color:'#ff8a66'},LEGENDARY:{label:'Legendary',color:'#ffb52e'},
  MYTHICAL:{label:'Mythical',color:'#ff5fc8'},TRANSCENDENT:{label:'Transcendent',color:'#3fe6ff'},
- GOD:{label:'God',color:'#ffe9a8'},UNKNOWN:{label:'Unknown',color:'#b48cff'}
+ GOD:{label:'God',color:'#ffe9a8'},UNKNOWN:{label:'Unknown',color:'#d9d2ff'}
 };
 export const tierRank=tier=>TIER_ORDER.length-TIER_ORDER.indexOf(tier);   // 10 God … 1 Novice
 TIER_ORDER.forEach(tier=>BLADE_TIERS[tier].rank=tierRank(tier));
@@ -495,38 +495,36 @@ const MOVE_LINES=[
  'A mighty roar hits hard and shoves them back.','Catch the wind and win back a lot of spin.','A ghostly glow refills a lot of your spin.','Turn into a mirror. Attackers get hurt too.',
  'Stomp! The ground shakes and throws them back.','A venom bite moves their spin to you.','Stand like a mountain. Attackers get hurt too.','Hide in your shell. Heal, then block hits.',
  'Ride the storm straight into one huge hit.','Rise from the ashes with a lot more spin.','Ice armor heals you, then blocks hits.','Chained jaws snap shut, then fling them back.',
- 'A black hole hits hard and throws them back.','A hunter made of stars refills your spin.','Fly down a runway of stars for one huge hit.','Fall like a meteor for one huge hit.',
+ 'Switch off gravity, then drop the sky on them.','A hunter made of stars refills your spin.','Fly down a runway of stars for one huge hit.','Fall like a meteor for one huge hit.',
  'Coil around them and squeeze out their spin.','See hits coming. Block them and hit back.','Grow glass thorns. Attackers get hurt too.','One scythe sweep takes their spin for you.',
  'Erupt! Lava hits hard and blasts them back.','Drag them down deep and take their spin.','Fire serpents drag their spin back to you.','Read every hit. Halve it and hit back.',
- 'Spin the wheel. Get one of four moves!'
+ 'A black hole drags them in, then snaps shut.'
 ];
 export function moveLine(cfg){return MOVE_LINES[cfg.id];}
 
 // Per-archetype ability budgets are calibrated by mirrored round-robin simulations.
 export const ABILITY_POWER = {
- attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85,chaos:1}
+ attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85,hole:1}
 };
 export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
 // A special as numbers to draw. Each belongs to one of the three stats, so it wears that stat's mark
 // and colour everywhere: hits are Attack, blocks are Defense, spin you get back is Stamina.
 // `n` is spin out of 100, or a percentage where `unit` says so. tests/engine.mjs plays every special
 // in a real match and compares.
-export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
-export function moveFacts(cfg,kind=cfg.special){
+export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2,MOVE_HOLE=20;
+export function moveFacts(cfg){
  const p=abilityPower(cfg),hit=n=>({kind:'hit',stat:'attack',word:'Hit',label:'Their spin',n:-n*p}),heal=n=>({kind:'heal',stat:'stamina',word:'Heal',label:'Your spin',n:n*p});
  const block=k=>({kind:'block',stat:'defense',word:'Block',label:'Damage blocked',n:k*p*100,unit:'%'});
- switch(kind){
+ switch(cfg.special){
   case 'rush':return [hit(14)];
   case 'wave':return [hit(14),{kind:'push',stat:'attack',word:'Push',label:'Knocks them away'}];
   case 'guard':return [block(MOVE_GUARD),heal(7)];
   case 'mend':return [heal(15)];
   case 'drain':return [{...hit(8),word:'Steal'},heal(8)];
   case 'counter':return [block(MOVE_COUNTER),{kind:'bounce',stat:'attack',word:'Bounce',label:'Bounced back',n:(1-MOVE_COUNTER*p)*MOVE_REFLECT*p*100,unit:'%'},heal(4)];
-  default:return [];   // the wild card is four moves: see WILD
+  case 'hole':return [hit(MOVE_HOLE),{kind:'pull',stat:'attack',word:'Pull',label:'Guard can\u2019t stop it'}];
  }
 }
-// What the wild card can turn into, in the engine's order.
-export const WILD=['rush','wave','guard','mend'];
 export const factNumber=f=>f.n===undefined?'':(f.unit?'':f.n<0?'\u2212':'+')+Math.round(Math.abs(f.n))+(f.unit??'');
 // How long a shield stays up. The other moves are over at once.
 export const moveTime=kind=>['guard','counter'].includes(kind)?SPECIALS[kind].duration:0;
@@ -538,5 +536,5 @@ export function moveTip(cfg){
   mend:`Use it below ${Math.floor(100-15*abilityPower(cfg))} spin. You can\u2019t go over 100.`,
   drain:'Use it when their guard is down. Guard stops most of it.',
   counter:'Use it just before they hit you.',
-  chaos:'Use it when your spin is low. It may heal you.'}[cfg.special];
+  hole:'Use it right after they dash. A dash is the only way out!'}[cfg.special];
 }

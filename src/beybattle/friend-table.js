@@ -1,6 +1,6 @@
 // One screen, two players, no internet. Held upright, they sit at its two ends and the top seat
 // is turned round; sideways, they sit next to each other. Each seat has its own bar and buttons.
-import {Match, COOLDOWN} from './engine.js';
+import {Match, COOLDOWN, HOLE_EXIT} from './engine.js';
 import {ARENAS, SPECIAL_NOW} from './roster.js';
 import {icon} from '../shared/icons.js';
 export const SEATS = ['Blue', 'Orange'];
@@ -92,7 +92,7 @@ export class FriendTable {
  update(clock, ready) {
   const m = this.raw; this.clock = clock; this.root.dataset.phase = m.state === 'ready' ? 'ready' : m.state === 'over' ? 'over' : m.lock ? 'clash' : 'play';
   this.seats.forEach((s, i) => {
-   const b = m.blades[i], foe = m.blades[1-i], ago = performance.now() > s.until, rushed = foe.rush > 0 && Math.hypot(b.x-foe.x, b.z-foe.z) < 3.8;
+   const b = m.blades[i], foe = m.blades[1-i], ago = performance.now() > s.until, rushed = foe.rush > 0 && Math.hypot(b.x-foe.x, b.z-foe.z) < 3.8, hole = m.holeOn(i), flee = hole > 0 && hole < HOLE_EXIT && m.inHole(i);
    s.bar.style.transform = s.ghost.style.transform = `scaleX(${b.spin/100})`; s.el.classList.toggle('danger', b.spin < 25 && m.state === 'playing');
    if (s.score !== this.score[i]) { s.score = this.score[i]; s.dots.innerHTML = [0, 1].map(n => `<i class="${n < s.score ? 'won' : ''}"></i>`).join(''); }
    if (m.state === 'ready') { if (this.pulls[i] === null) { s.marker.style.left = wave(clock)*98+'%'; s.el.classList.remove('pulled'); } if (ago) write(s.line, 'Stop it in the blue!'); return; }
@@ -100,8 +100,8 @@ export class FriendTable {
    for (const [act, off, k, words] of [['dash', b.dashCD > 0, 1-b.dashCD/COOLDOWN.dash, b.dashCD > 0 ? b.dashCD.toFixed(1)+' s' : b.counterReady > 0 ? 'Counter!' : 'Attack'], ['guard', b.guardCD > 0, 1-b.guardCD/COOLDOWN.guard, b.guardCD > 0 ? b.guardCD.toFixed(1)+' s' : 'Block'], ['special', !special, b.energy/100, special ? SPECIAL_NOW[b.cfg.special].ready : Math.floor(b.energy)+'%']]) {
     const el = s.buttons[act]; el.disabled = !on || off; el.style.setProperty('--k', k.toFixed(3)); write(el.querySelector('small'), words);
    }
-   s.buttons.special.classList.toggle('ready', special); s.buttons.dash.classList.toggle('counter-ready', b.counterReady > 0 && on); s.buttons.guard.classList.toggle('incoming', rushed && b.guardCD <= 0 && on);
-   if (ago) write(s.line, m.lock ? '' : rushed && b.guard <= 0 ? 'Guard!' : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
+   s.buttons.special.classList.toggle('ready', special); s.buttons.dash.classList.toggle('counter-ready', b.counterReady > 0 && on); s.buttons.dash.classList.toggle('incoming', flee && b.dashCD <= 0 && on); s.buttons.guard.classList.toggle('incoming', rushed && !hole && b.guardCD <= 0 && on);
+   if (ago) write(s.line, m.lock ? '' : flee ? 'Dash out now!' : hole ? 'Black hole! Get ready' : rushed && b.guard <= 0 ? 'Guard!' : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
   });
  }
 }

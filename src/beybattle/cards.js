@@ -1,7 +1,7 @@
 // Collector cards: one blade, its art, its three numbers and its move in its tier's metal. Everything on a card
 // is read from the roster and the combat numbers. There is no overall score on purpose: blades of one role are
 // equals and a tier is not strength, so the tier's emblem stands where other games print a rating.
-import {ROSTER,ROLES,STAT_NAMES,BLADE_TIERS,WILD,bladeStats,factNumber,moveFacts,moveLine,moveTime,moveTip,tierRank} from './roster.js';
+import {ROSTER,ROLES,STAT_NAMES,BLADE_TIERS,bladeStats,factNumber,moveFacts,moveLine,moveTime,moveTip,tierRank} from './roster.js';
 import {tierClass,tierMark,roleMark,spiritArt,bladeArt,isStrongest} from './tiers.js';
 import {icon} from '../shared/icons.js';
 const STAT_ROLES=['attack','defense','stamina'];
@@ -27,22 +27,21 @@ export function beyCard(id,classes=''){
   <span class="bc-stats">${numbers(c)}</span>${rich?'<span class="bc-gem"></span>':''}${stars(c.tier)}</span>`;
 }
 // The move's numbers on the front.
-const headline=c=>c.special==='chaos'?'<span>1 of 4 moves</span>':moveFacts(c).filter(f=>f.n!==undefined).map(f=>`<span style="--rc:${ROLES[f.stat].color}">${roleMark(f.stat)}<small>${f.word}</small>${factNumber(f)}</span>`).join('');
+const headline=c=>moveFacts(c).filter(f=>f.n!==undefined).map(f=>`<span style="--rc:${ROLES[f.stat].color}">${roleMark(f.stat)}<small>${f.word}</small>${factNumber(f)}</span>`).join('');
 // One effect as a picture. Spin is drawn as the bar from a battle, 100 long, with the piece the move takes or gives;
 // a shield fills up to the share of a hit it stops.
 function meter(f,time){
  const n=Math.abs(f.n),spin=!f.unit,said=f.kind==='hit'?`Takes ${Math.round(n)} spin from your rival`:f.kind==='heal'?`Gives you ${Math.round(n)} spin`:f.kind==='block'?`Blocks ${Math.round(n)} percent of a hit`:`Sends ${Math.round(n)} percent of a hit back`;
  return `<div class="move-meter ${f.kind}" role="img" aria-label="${said}" style="--rc:${ROLES[f.stat].color};--k:${n.toFixed(1)}%"><span class="mm-mark">${roleMark(f.stat)}</span><span class="mm-label">${f.label}${time&&f.kind==='block'?` <em>for ${time}s</em>`:''}</span><i class="${spin?'spin':''}"><s></s></i><b>${factNumber(f)}</b></div>`;
 }
-const wildRow=c=>kind=>{const facts=moveFacts(c,kind);return `<div class="wild-row"><b>${{rush:'Rush',wave:'Blast',guard:'Shield',mend:'Heal'}[kind]}</b>${facts.map(f=>`<span style="--rc:${ROLES[f.stat].color}">${roleMark(f.stat)}${f.n===undefined?f.word:factNumber(f)}</span>`).join('')}</div>`;};
 // The front says how strong; the back says what the move does and when to use it.
 function back(id){
- const c=ROSTER[id],role=ROLES[c.role],rich=!!spiritArt(id),facts=moveFacts(c),time=moveTime(c.special),push=facts.some(f=>f.kind==='push');
+ const c=ROSTER[id],role=ROLES[c.role],rich=!!spiritArt(id),facts=moveFacts(c),time=moveTime(c.special),tags=facts.filter(f=>f.n===undefined);
  return `<div class="bey-card bc-back ${richness(c.tier)}">${rich?'<span class="bc-burst"></span>':''}${metal(c.tier,'')}<div class="bc-info">
   <p class="bc-kind"><span>${c.name}</span><span>${isStrongest(id)?'#1 of all 33':'No. '+(id+1)}</span></p>
   <h3 data-long="${c.specialName.length>15}">${icon('special')}<span>${c.specialName}</span></h3><p id="special-desc">${moveLine(c)}</p>
-  <div class="move-meters">${facts.length?facts.filter(f=>f.n!==undefined).map(f=>meter(f,time)).join(''):WILD.map(wildRow(c)).join('')}</div>
-  ${push?`<p class="move-tags"><span>${icon('dash')}Knocks them away</span></p>`:''}
+  <div class="move-meters">${facts.filter(f=>f.n!==undefined).map(f=>meter(f,time)).join('')}</div>
+  ${tags.length?`<p class="move-tags">${tags.map(f=>`<span>${icon(f.kind==='pull'?'special':'dash')}${f.label}</span>`).join('')}</p>`:''}
   <div class="bc-tips"><p><b>${icon('bulb')}Best time</b>${moveTip(c)}</p><p id="role-tip"><b><span style="color:${role.color}">${roleMark(c.role)}</span>${role.label} blade</b>${role.tip}</p></div>
  </div>${rich?'<span class="bc-gem"></span>':''}</div>`;
 }

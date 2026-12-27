@@ -55,12 +55,12 @@ The eight blades of Mythical tier and above have a special move nobody else has:
 | Blade | Tier | Signature move |
 | --- | --- | --- |
 | THE PATTERN | God | **Pattern Recognition.** The whole floor becomes a glowing lattice and a hexagon mandala folds into a shield that throws hits back. |
-| THE UNKNOWN | Unknown | **Fate's Hand.** A giant crystal hand spins a wheel of fate; where it lands is the move you get. |
+| THE UNKNOWN | Unknown | **Black Hole.** The floor goes dark, hooded figures appear all round the rim, and a hole in the middle drags the rival in and snaps shut. A guard does not help; a dash out does. |
 | L-DRAGO DESTROY | Transcendent | **Dragon Emperor.** Three fire serpents wrap the rival and drag its spin back. |
 | BIG BANG PEGASIS F:D | Transcendent | **Final Drive.** Wings of light and a dash through a runway of star gates. |
 | PHANTOM ORION | Transcendent | **Phantom Orbit.** A hunter drawn in stars falls into orbit and heals. |
 | HELL KERBECS | Mythical | **Dark Pull.** Chained jaws snap shut on the rival. |
-| DIABLO NEMESIS | Mythical | **Zero-G Void.** A black hole opens over the rival and collapses. |
+| DIABLO NEMESIS | Mythical | **Zero-G Void.** Gravity switches off, loose rock floats up and packs into a boulder, and it all falls on the rival. |
 | OBSIDIAN FANG | Mythical | **Thorn Armor.** A crown of black glass thorns. |
 
 ## Look and home screen icon
@@ -214,7 +214,7 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 ## Controls and mobile
 
 - Launch: press Launch in the blue zone / Space for 14 starting energy, or skip timing for a standard launch.
-- Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off.
+- Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. The one special a guard cannot stop is The Unknown's Black Hole: a closing ring shows the time left, and a dash just before it shuts gets you out. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off.
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
 - Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
 - Two players on one keyboard: see [Playing a friend](#playing-a-friend).
@@ -243,7 +243,7 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 `npm test` runs engine, frame-governor and story-state regressions, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.9–59.4%; every other blade falls between 44.2% and 55.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
+The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 57.1–59.4%; every other blade falls between 43.4% and 55.4%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
 
 With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 

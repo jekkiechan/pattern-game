@@ -62,7 +62,7 @@ export function createBeast(cfg, {tier=2}={}) {
  const pal = palette(cfg), kit = new Kit(pal, (QUALITY[tier] ?? 1)*(DENSITY[cfg.motif] ?? 1)), def = (MOTIFS[cfg.motif] || MOTIFS.unknown)(kit, cfg);
  if (kit.bones.length > MAX_BONES) throw new Error(`${cfg.motif}: ${kit.bones.length} bones`);
  const group = new T.Group(), body = new T.Group(), geometry = kit.geometry(), fx = fxGeometry(tier > 1 ? 1 : .6);
- const mats = spiritMaterials(def.tone ? {...pal, ...def.tone} : pal, {height:def.height, base:def.base ?? .8, rim:def.rim, shift:def.shift}), u = mats.u;
+ const mats = spiritMaterials(def.tone ? {...pal, ...def.tone} : pal, {height:def.height, base:def.base ?? .8, rim:def.rim, shift:def.shift, vein:def.vein}), u = mats.u;
  const add = (geo, mat, order) => { const m = new T.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; body.add(m); };
  if (tier > 0) { add(geometry, mats.depth, 20); add(geometry, mats.body, 21); } else add(geometry, mats.solo, 21);
  add(fx, mats.fx, 22); group.add(body);
