@@ -32,7 +32,7 @@ assert.deepEqual(ROSTER.filter(c=>c.profile).map(c=>c.id),[THE_PATTERN]);
 for(const c of ROSTER)if(c.id!==THE_PATTERN)assert.deepEqual(combatProfile(c),{...ROLES[c.role]});
 const total=c=>bladeStats(c).reduce((a,b)=>a+b);
 assert.deepEqual(bladeStats(ROSTER[THE_PATTERN]),[8,7,7]);assert(ROSTER.every(c=>c.id===THE_PATTERN||total(c)<total(ROSTER[THE_PATTERN])));
-assert(ROSTER.every(c=>moveLine(c).length<=60),'one short line explains each special');
+assert(ROSTER.every(c=>moveLine(c).length<=48),'one short line explains each special');assert.equal(new Set(ROSTER.map(moveLine)).size,33,'and no two blades share one');
 // Blades are won: four starters, one of each style, then every tier brings its own, and THE PATTERN only for beating him.
 assert.deepEqual(new Set(STARTERS.map(id=>ROSTER[id].role)),new Set(Object.keys(ROLES)));assert(STARTERS.every(id=>tierRank(ROSTER[id].tier)<=3&&!howToWin(id)));
 assert.deepEqual(ownedBlades(fresh),new Set(STARTERS));

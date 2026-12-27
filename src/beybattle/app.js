@@ -1,5 +1,5 @@
 import {ROSTER,ROLES,ARENAS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,moveLine,SPECIAL_NOW} from './roster.js';
-import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
+import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,moveChips,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
 import {LEAGUE,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
@@ -44,7 +44,7 @@ const entrance=new Entrance($('entrance'),{onPhase:introPhase,onDone:introDone})
 // `selected` and `featured` may be a locked blade the player is only looking at; options.player is always owned.
 let screen='home',mode='duel',filter='mine',selected=options.player,featured=selected,arena=options.arena,rival=1,leagueTier=unlockedTier(options.league);
 let session=null,match=null,paused=false,acc=0,last=0,hudClock=0,launchClock=0,noticeTime=0,finishDelay=0,finishHandled=false;
-let pointerId=null,inspectX=0,pointer=null,keys=new Set();
+let pointerId=null,inspectX=0,downX=0,downY=0,inspected=0,pointer=null,keys=new Set();
 const journey=new TrainerJourney($('journey-screen'),{battle:startJourneyBattle,home,storage:accounts,display,sound});
 function openJourney(){closeDialogs();setPaused(false);match=null;session=null;mode='journey';show('journey');}
 function startJourneyBattle(chapter,starter){
@@ -132,14 +132,14 @@ function updateFeatured(){
  const c=ROSTER[featured],best=isStrongest(c.id);
  $('hero').className='hero '+tierClass(c.tier);$('lobby-name').className='lobby-name '+tierClass(c.tier);
  $('featured-tier').innerHTML=tierPlate(c.tier,'big');$('featured-name').textContent=$('featured-name').dataset.text=c.name;$('featured-name').dataset.long=c.name.length>14;
- $('featured-claim').textContent=best?'The strongest blade':moveLine(c);
+ $('featured-claim').innerHTML=best?'The strongest blade':icon('special')+c.specialName;
  $('featured-role').innerHTML=roleMark(c.role)+ROLES[c.role].label;$('featured-role').style.color=ROLES[c.role].color;
- $('featured-stats').innerHTML=statBars(c);
+ $('featured-stats').innerHTML=statBars(c);$('featured-move').innerHTML=moveChips(c);$('side-card').innerHTML=beyCard(c.id,'mini');
  $('hero-spirit').hidden=live()||!spiritArt(c.id);if(!$('hero-spirit').hidden)$('hero-spirit').src=spiritArt(c.id);
  goButton($('play-now'),c.id,'Battle!','with '+title(c.name));
  // The rail leads with THE PATTERN, the one to win; your own blade comes right after him.
  const mine=options.player,rail=ELITE_BLADES.map(b=>b.id);for(const id of [featured,mine])if(!rail.includes(id))rail.splice(1,0,id);
- $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id],locked=!owned.has(id);return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''} ${locked?'locked':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':locked?'. Locked. '+howToWin(id):''}">${framed(id)}${locked?icon('lock','lock-mark'):''}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All 33 blades. You have ${owned.size}"><b>All</b><span>${owned.size}/33</span></button>`;
+ $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id],locked=!owned.has(id);return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''} ${locked?'locked':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':locked?'. Locked. '+howToWin(id):''}">${beyCard(id,'mini')}${locked?icon('lock','lock-mark'):''}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All 33 blades. You have ${owned.size}"><b>All</b><span>${owned.size}/33</span></button>`;
  frameStage();
 }
 // beybattle.html#blade-31 puts that blade on the home stage. It is only a look: the saved blade
@@ -167,7 +167,7 @@ function updateInspector(){
  $('blade-role').innerHTML=roleMark(c.role)+role.label;$('blade-role').style.color=role.color;$('blade-number').textContent=best?'#1 of all 33':'No. '+(c.id+1);
  $('blade-stats').innerHTML=statBars(c);
  $('stage-spirit').hidden=!spiritArt(c.id)||live();if(!$('stage-spirit').hidden)$('stage-spirit').src=spiritArt(c.id);
- $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);startLabel();
+ $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);$('special-chips').innerHTML=moveChips(c);startLabel();
 }
 function selectBlade(id){if(owned.has(id))pick(id);else selected=id;display.select(id);updateInspector();updateRival();frameStage();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
 const filters=[['mine','My blades'],['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance']];
@@ -425,13 +425,16 @@ $('tier-jump').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jumpTo(b
 $('play-now').onclick=()=>{if(!owned.has(featured))return show('league');pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
 $('home-link').onclick=()=>screen==='battle'?pause():home();document.querySelectorAll('.back-home').forEach(b=>b.onclick=home);
 $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if(button){filter=button.dataset.filter;renderCollection();}};
-$('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)selectBlade(+button.dataset.id);};
+$('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)chooseCard(+button.dataset.id);};
 $('difficulty-options').onclick=e=>{const b=e.target.closest('[data-difficulty]');if(b){options.difficulty=b.dataset.difficulty;updateSettings();}};
 $('arena-options').onclick=e=>{const b=e.target.closest('[data-arena]');if(b){arena=b.dataset.arena;updateSettings();}};
 $('change-rival').onclick=chooseRival;
-// The arrows on the big card leaf through whatever the collection is showing.
-const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:id=>owned.has(id)?selectBlade(id):show('league'),sound,action:id=>owned.has(id)?'Use this blade':howToWin(id)});
-$('see-card').onclick=()=>cards.open(selected,{list:[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>+b.dataset.id)});
+// The arrows on the big card leaf through whatever the collection is showing, or all 33 from home.
+const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:id=>!owned.has(id)?show('league'):screen==='home'?keepOnHome(id):selectBlade(id),sound,action:id=>owned.has(id)?'Use this blade':howToWin(id)});
+function seeCard(){cards.open(screen==='home'?featured:selected,{list:screen==='home'?BY_PRESTIGE.map(c=>c.id):[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>+b.dataset.id)});}
+// The first tap picks a blade, the next one picks its card up.
+function chooseCard(id){if(id===selected)seeCard();else selectBlade(id);}
+$('see-card').onclick=$('home-card').onclick=seeCard;
 $('rival-card').onclick=()=>cards.open(rival,{rival:true});
 $('start-match').onclick=()=>owned.has(selected)?startSession():show('league');
 $('unlock-done').onclick=()=>$('unlock-dialog').close();
@@ -463,12 +466,12 @@ $('music-setting').onchange=e=>{options.music=e.target.checked;applyOptions();};
 $('sound-setting').checked=options.sound;$('motion-setting').checked=!options.motion;$('quality-setting').checked=options.low;
 function applyOptions(){sound.enabled=options.sound;sound.music=options.music;display.motion=options.motion;document.body.classList.toggle('reduced-motion',!options.motion);document.body.classList.toggle('performance-mode',options.low);save();}
 $('sound-setting').onchange=e=>{options.sound=e.target.checked;applyOptions();};$('motion-setting').onchange=e=>{options.motion=!e.target.checked;applyOptions();};$('quality-setting').onchange=e=>{options.low=e.target.checked;display.quality(options.low);applyOptions();if(screen==='home')updateFeatured();if(screen==='setup')updateInspector();};
-$('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null||paused)return;pointerId=e.pointerId;inspectX=e.clientX;$('scene').setPointerCapture(e.pointerId);
+$('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null||paused)return;pointerId=e.pointerId;inspectX=downX=e.clientX;downY=e.clientY;inspected=0;$('scene').setPointerCapture(e.pointerId);
  if(screen!=='battle'||!match)return;
  if(match.state==='over'){if(finishDelay<1.6)finishDelay=Math.min(finishDelay,.05);return;}
  if(tapClash())return;
  pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,at:performance.now()};});
-$('scene').addEventListener('pointermove',e=>{if(pointerId!==e.pointerId||paused)return;if(screen==='battle'){if(pointer){pointer.x=e.clientX;pointer.y=e.clientY;}}else if(display.hero&&screen!=='result'){display.hero.rotation.y+=(e.clientX-inspectX)*.012;inspectX=e.clientX;}});
+$('scene').addEventListener('pointermove',e=>{if(pointerId!==e.pointerId||paused)return;inspected=Math.max(inspected,Math.hypot(e.clientX-downX,e.clientY-downY));if(screen==='battle'){if(pointer){pointer.x=e.clientX;pointer.y=e.clientY;}}else if(display.hero&&screen!=='result'){display.hero.rotation.y+=(e.clientX-inspectX)*.012;inspectX=e.clientX;}});
 // A quick flick across the arena is a dash; aiming near the rival homes in. Practice
 // accepts a slower one, so the first try works.
 function flick(e){
@@ -480,6 +483,13 @@ function flick(e){
 }
 function cancelPointer(){const id=pointerId;pointerId=null;pointer=null;if(id!==null&&$('scene').hasPointerCapture(id))$('scene').releasePointerCapture(id);if(match)match.blades[0].steer=null;}
 $('scene').addEventListener('pointerup',flick);
+// In the menus, dragging turns the blade and tapping it picks up its card. It waits for the click:
+// a dialog opened on pointerup would catch that same tap's click on one of its own buttons.
+$('scene').addEventListener('click',e=>{
+ if(inspected>8||!['home','setup'].includes(screen))return;
+ const r=$(screen==='home'?'hero-space':'blade-stage').getBoundingClientRect();if(screen==='home'&&(Math.abs(e.clientX-r.left-r.width/2)>Math.max(90,r.width*.26)||e.clientY<r.top||e.clientY>r.bottom))return;
+ sound.play('select');seeCard();
+});
 for(const event of ['pointerup','pointercancel','lostpointercapture'])$('scene').addEventListener(event,cancelPointer);
 document.addEventListener('keydown',e=>{
  if(e.target instanceof HTMLInputElement||e.target.id==='skip-intro')return;
@@ -584,13 +594,20 @@ function frame(ts){
 }
 $('featured-switches').onclick=e=>{
  if(e.target.closest('#all-blades')){filter='all';return setup('duel');}
- const b=e.target.closest('[data-id]');if(!b)return;const at=$('featured-switches').scrollLeft;
- if(owned.has(+b.dataset.id))pick(+b.dataset.id);else look(+b.dataset.id);display.select(featured);updateFeatured();updateRecord();$('featured-switches').scrollLeft=at;$('featured-switches').querySelector(`[data-id="${featured}"]`).focus({preventScroll:true});
+ const b=e.target.closest('[data-id]');if(!b)return;const id=+b.dataset.id;if(id===featured&&(id===options.player||!owned.has(id)))return seeCard();
+ feature(id);$('featured-switches').querySelector(`[data-id="${featured}"]`).focus({preventScroll:true});
 };
+// Chosen from its card: show its tile, which redrawing the rail may also have robbed of focus.
+function keepOnHome(id){
+ feature(id);const tile=$('featured-switches').querySelector(`[data-id="${selected}"]`);
+ tile?.scrollIntoView({block:'nearest',inline:'nearest'});if(document.activeElement===document.body)tile?.focus({preventScroll:true});
+}
+function feature(id){const at=$('featured-switches').scrollLeft;if(owned.has(id))pick(id);else look(id);display.select(featured);updateFeatured();updateRecord();$('featured-switches').scrollLeft=at;}
 window.addEventListener('hashchange',followBladeLink);
 if(linkedBlade()!==null)look(linkedBlade());
 // Quiet news stays out of sight; anything the player should act on is shown.
-const news=()=>$('trainer-status').classList.toggle('quiet',/^(Guest · saved|Progress saved|Saved on this device)/.test($('trainer-status').textContent));
+const news=()=>{const text=$('trainer-status').textContent;$('trainer-note').hidden=!text||/^(Guest · saved|Progress saved|Saved on this device)/.test(text);};
+$('trainer-note').onclick=()=>accounts.open();
 new MutationObserver(news).observe($('trainer-status'),{childList:true,characterData:true,subtree:true});news();
 document.body.classList.toggle('no-accounts',!accounts.enabled);
 applyOptions();show('home');display.render(0);requestAnimationFrame(frame);

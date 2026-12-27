@@ -19,9 +19,33 @@ def touch_layouts(browser):
   small=page.evaluate("()=>[...document.querySelectorAll('.home-screen button,.home-screen a,.dock button,.dock a,.app-header button,.app-header a')].filter(b=>b.offsetParent).map(b=>[b.id||b.className,b.offsetWidth,b.offsetHeight]).filter(b=>b[1]<48||b[2]<48)");assert not small,(at,small)
   # Every way to play is on the first screen at every size: the lobby never scrolls and hides nothing but its extras.
   inside(page,['#play-now','#play-league','#play-journey','#play-championship','#play-practice','#play-duel','#help-button'],44,at+' home')
+  # News that needs an answer hangs clear of the logo and opens the trainer.
+  page.evaluate("document.getElementById('trainer-status').textContent='Choose which progress to keep'");page.wait_for_selector('#trainer-note:visible');inside(page,['#trainer-note'],48,at+' notice')
+  over=page.evaluate("()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),a=r('#trainer-status'),b=r('.game-brand img');return b.height&&a.top<b.bottom-3&&a.bottom>b.top&&a.left<b.right&&a.right>b.left}");assert not over,(at,'the logo covers the notice')
+  page.tap('#trainer-note');assert page.locator('#trainer-dialog').is_visible(),(at,'the notice opens the trainer');page.tap('#trainer-dialog .dialog-close')
+  page.evaluate("document.getElementById('trainer-status').textContent='Progress saved to your trainer'");page.wait_for_selector('#trainer-note',state='hidden')
+  # Your card is on the home screen too.
+  inside(page,['#home-card'],48,at+' home');page.tap('#home-card');assert page.locator('#card-dialog').is_visible();page.tap('#card-dialog .dialog-close')
+  # So does a tap anywhere on the blade, and that same tap presses nothing on the card. A swipe over it is no tap.
+  box=page.locator('#hero-space').bounding_box();mid=box['x']+box['width']/2;who=page.evaluate('__bey.featured');taps=0
+  for dx in (-60,0,60):
+   for share in (.35,.6,.85):
+    x,y=mid+dx,box['y']+box['height']*share
+    if page.evaluate("([x,y])=>document.elementFromPoint(x,y)?.id",[x,y])!='scene':continue
+    page.touchscreen.tap(x,y);page.wait_for_timeout(60);taps+=1
+    assert page.locator('#card-dialog').is_visible() and page.evaluate("document.querySelector('.card-front .bey-card').innerText.toUpperCase().includes(__bey.roster[__bey.featured].name.toUpperCase())"),(at,'one tap picks the card up and no more',x,y)
+    page.keyboard.press('Escape')
+  assert taps>=3 and page.evaluate('__bey.featured')==who,(at,'the blade can be tapped',taps)
+  touch=context.new_cdp_session(page);y=box['y']+box['height']*.7
+  touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':mid,'y':y}]})
+  for i in range(1,6):touch.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':mid,'y':y-i*12}]})
+  # It stops before it lifts: Chromium ignores a tap that lands while a flick is still coasting.
+  page.wait_for_timeout(250);touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});page.wait_for_timeout(60);assert not page.locator('#card-dialog').is_visible(),(at,'a swipe is not a tap')
   page.tap('#play-league');fits(page,at+' league');assert page.locator('.league-node').first.bounding_box()['height']>=48
   page.screenshot(path=str(OUT/f'touch-league-{at}.png'));page.locator('#league-screen .back-home').tap()
   page.tap('#play-duel');page.tap('[data-filter="all"]');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
+  # No card in the grid lets its numbers cover its name.
+  cover=page.evaluate("()=>[...document.querySelectorAll('#blade-grid .bey-card')].filter(c=>{const w=c.querySelector('.bc-words'),s=c.querySelector('.bc-stats');return s.offsetHeight&&w.offsetTop+w.offsetHeight>s.offsetTop+.5}).map(c=>c.innerText)");assert not cover,(at,'numbers cover a name',cover)
   # The longest tier name must still fit beside the shuffle button.
   room=page.evaluate("()=>{const r=document.getElementById('rival-tier'),was=r.innerHTML;for(const n of r.childNodes)if(n.nodeType===3)n.textContent='TRANSCENDENT';const words=document.createRange();words.selectNodeContents(r);const gap=document.getElementById('change-rival').getBoundingClientRect().left-words.getBoundingClientRect().right;r.innerHTML=was;return gap}");assert room>=0,(at,'rival tier runs under the shuffle button',room)
   # A long thumb scroll keeps the chosen blade and the start button on screen, with one scroller doing it.
@@ -40,6 +64,10 @@ def touch_layouts(browser):
   page.tap('.card-turn');assert page.locator('.card-turn.over').count()==1,(at,'a tap turns the card')
   page.evaluate("document.getAnimations().forEach(a=>a.effect.getComputedTiming().endTime===Infinity||a.finish())")
   for _ in range(33):
+   # The front: name, move, chips and the three plates never touch, and each word stays on its plate.
+   crowd=page.evaluate('''()=>{const f=document.querySelector('.card-front'),words=f.querySelector('.bc-words'),stats=f.querySelector('.bc-stats'),bad=[];
+    if(words.offsetTop+words.offsetHeight>stats.offsetTop+1)bad.push('words over numbers');if(words.scrollWidth>words.clientWidth+1)bad.push('words too wide');
+    for(const s of stats.children){const em=s.querySelector('em'),m=parseFloat(getComputedStyle(s.querySelector('svg')).width),n=s.querySelector('b').offsetWidth;if(em.offsetWidth>s.clientWidth-2||m+n>s.clientWidth-4)bad.push([s.textContent,em.offsetWidth,m+n,s.clientWidth].join(' '));}const chips=f.querySelector('.bc-move');if(chips.offsetHeight&&chips.offsetHeight>chips.firstElementChild.offsetHeight*1.5)bad.push('chips wrap');return bad}''');assert not crowd,(at,page.locator('#card-name').text_content(),crowd)
    spill=page.evaluate("()=>{const i=document.querySelector('.bc-info');return i.scrollHeight-i.clientHeight}");assert spill<=1,(at,'words run off the card',page.locator('.bc-info h3').text_content(),spill)
    page.evaluate("document.getElementById('card-next').click()")
   page.screenshot(path=str(OUT/f'touch-card-{at}.png'));page.tap('#card-dialog .dialog-close')
@@ -98,7 +126,7 @@ def prestige(browser):
  context,page=saved_blade(browser,{'player':31,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[16,16] and page.evaluate(SAID)=='New! Win blades in the League. You have 5 so far.'
  page.reload();page.wait_for_function('window.__bey');assert page.evaluate(SAID)==''
  context.close();context,page=saved_blade(browser,{'player':4,'wins':7,'league':{'medals':[2]}});assert page.evaluate('[__bey.selected,__bey.featured]')==[4,4] and page.evaluate(SAID)==''
- assert page.locator('.rail-tile[data-id="4"] em').inner_text().upper()=='YOUR BLADE';page.click('#play-duel');assert page.locator('#blade-grid [aria-pressed="true"]').get_attribute('data-id')=='4'
+ assert page.locator('.rail-tile[data-id="4"] > em').inner_text().upper()=='YOUR BLADE';page.click('#play-duel');assert page.locator('#blade-grid [aria-pressed="true"]').get_attribute('data-id')=='4'
  assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).wins")==7;context.close()
  # The arcade links straight to a blade. It takes the stage, but the saved blade stays until this one is played.
  context=browser.new_context(viewport={'width':820,'height':1180});page=context.new_page();observe(page)

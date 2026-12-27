@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Match,STEP,LOCK_TIME,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
-import {ROSTER,ARENAS} from '../src/beybattle/roster.js';
+import {ROSTER,ARENAS,WILD,moveFacts,moveTime} from '../src/beybattle/roster.js';
 import './progression.mjs';
 import './tactics.mjs';
 const run=(m,seconds)=>{for(let i=0;i<seconds/STEP;i++)m.step();};
@@ -152,3 +152,20 @@ console.log('Clash, gate and finish checks passed: tap race, difficulty order, g
  assert.deepEqual(play(true),play(false));
 }
 console.log('Guided practice checks passed: every drill with 33 blades in 6 arenas; real matches ignore drills.');
+// The numbers printed on a card are what the special really does, for every blade and all four wild cards.
+{
+ for(const c of ROSTER)for(const kind of c.special==='chaos'?WILD:[c.special]){
+  let m,was,seed=1;const cast=()=>{m=new Match(c.id,c.id===2?0:2,{seed,practice:true});m.launch();m.blades[0].energy=100;m.blades[0].spin=50;m.events=[];was={...m.blades[1]};m.special(0);return m.blades[0].specialType;};
+  while(cast()!==kind)assert(seed++<200,'every wild card turns up');
+  const [me,foe]=m.blades,at=c.name+' / '+kind,facts=Object.fromEntries(moveFacts(c,kind).map(f=>[f.kind,f])),near=(a,b)=>assert(Math.abs(a-b)<1e-6,at+': '+a+' is not '+b);
+  assert.equal(!!facts.push,Math.hypot(foe.vx-was.vx,foe.vz-was.vz)>5,at+' pushes or not');
+  if(kind==='rush'){for(let i=0;i<1.5/STEP&&!me.specialHit;i++)m.step();assert(me.specialHit,at+' lands');}
+  const hit=m.events.find(e=>e.type==='special-impact'&&e.target===1);assert.equal(!!facts.hit,!!hit,at);if(hit)near(hit.amount/foe.role.resistance,-facts.hit.n);
+  if(facts.heal&&!hit)near(me.spin-50,facts.heal.n);
+  if(facts.block){
+   const before=[me.spin,foe.spin];m.damage(0,10,1);near(1-(before[0]-me.spin)/(10*me.role.resistance),facts.block.n/100);near((before[1]-foe.spin)/(10*me.role.resistance),(facts.bounce?.n??0)/100);
+  }
+  assert.equal(moveTime(kind),facts.block?me.specialTime:0,at+' lasts as long as it says');
+ }
+}
+console.log('Card checks passed: every number on 33 cards matches a real match.');

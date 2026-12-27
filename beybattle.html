@@ -17,10 +17,10 @@
 <link rel="stylesheet" href="css/journey.css?v=4">
 <link rel="stylesheet" href="css/beybattle-arena.css?v=5">
 <link rel="stylesheet" href="css/game-ui.css?v=2">
-<link rel="stylesheet" href="css/beybattle-roster.css?v=5">
-<link rel="stylesheet" href="css/cards.css?v=1">
-<link rel="stylesheet" href="css/lobby.css?v=2">
-<link rel="stylesheet" href="css/unlocks.css?v=1">
+<link rel="stylesheet" href="css/beybattle-roster.css?v=6">
+<link rel="stylesheet" href="css/cards.css?v=2">
+<link rel="stylesheet" href="css/lobby.css?v=3">
+<link rel="stylesheet" href="css/unlocks.css?v=2">
 <link rel="stylesheet" href="css/match.css?v=3">
 <link rel="stylesheet" href="css/lessons.css?v=4">
 <link rel="stylesheet" href="css/beybattle-specials.css?v=1">
@@ -45,18 +45,19 @@
   <img id="hero-spirit" class="still-spirit" alt="" hidden>
  </div>
  <div id="hero-space" class="hero-space" aria-hidden="true"></div>
- <span id="trainer-status" class="trainer-note" role="status" aria-live="polite"></span>
+ <button type="button" id="trainer-note" class="trainer-note" hidden><span id="trainer-status" role="status" aria-live="polite"></span></button>
  <div id="lobby-name" class="lobby-name t-god">
   <div id="featured-tier"></div>
   <h2 id="featured-name" class="holo-text" data-text="THE PATTERN">THE PATTERN</h2>
   <p class="lobby-line"><span id="featured-role" class="role-chip"></span><span id="featured-claim" class="hero-claim">The strongest blade</span></p>
+  <div id="featured-move" class="move-chips"></div>
   <div id="featured-stats" class="stat-bars"></div>
  </div>
  <div id="featured-switches" class="rail" role="group" aria-label="Choose your blade"></div>
  <button id="play-now" class="play-now g-btn shine"><b>Battle!</b><small id="play-now-blade">with The Pattern</small></button>
  <button id="play-league" class="g-card mode-league"><span id="league-rival" class="pop" aria-hidden="true"></span><span class="card-title"><strong class="inked">League Run</strong><span id="league-preview-rank">Next: Novice tier</span></span><span class="league-ladder" id="league-ladder" aria-hidden="true"></span><span class="card-foot"><b id="league-preview-stars" class="league-count">0 / 27 ★</b><span class="mode-go" id="league-cta">Start</span></span></button>
  <button id="play-journey" class="g-card mode-road"><span class="pop cast" aria-hidden="true"><img src="assets/trainers/yuki.webp" alt=""><img src="assets/trainers/ren.webp" alt=""><img src="assets/trainers/trainer.webp" alt=""></span><span class="card-title"><strong class="inked">The Wind Road</strong><span id="road-line">Story adventure</span></span></button>
- <div class="sides sides-left"><button id="play-championship" class="side-btn"><img src="assets/ui/trophy.webp" alt=""><span>Championship</span></button></div>
+ <div class="sides sides-left"><button id="play-championship" class="side-btn"><img src="assets/ui/trophy.webp" alt=""><span>Championship</span></button><button id="home-card" class="side-btn"><span id="side-card" class="side-card" aria-hidden="true"></span><span>See card</span></button></div>
  <div class="sides sides-right"><button id="play-practice" class="side-btn"><img src="assets/ui/practice.webp" alt=""><span>Practice</span></button><button id="learn-button" class="side-btn"><img src="assets/ui/learn.webp" alt=""><span>How to play</span></button></div>
 </section>
 <section id="journey-screen" class="screen journey-screen" hidden aria-label="Trainer journey"></section>
@@ -70,7 +71,7 @@
  <div class="picker">
   <div class="picker-side">
    <aside id="blade-stage" class="blade-stage" aria-label="Your blade"><div class="hero-light" aria-hidden="true"><i></i></div><img id="stage-spirit" class="still-spirit" alt="" hidden><div id="setup-view" class="studio-view"></div><div class="stage-copy"><div id="blade-tier"></div><h3 id="blade-name" class="holo-text"></h3><p class="stage-facts"><span id="blade-role" class="role-chip"></span><span id="blade-number"></span></p><div id="blade-stats" class="stat-bars"></div></div><button id="see-card" class="see-card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#card"/></svg>See card</button></aside>
-   <div class="move-card"><span class="move-label">Special move</span><h4 id="special-name"></h4><p id="special-line"></p></div>
+   <div class="move-card"><span class="move-label">Special move</span><h4 id="special-name"></h4><p id="special-line"></p><div id="special-chips" class="move-chips"></div></div>
   </div>
   <div class="collection" id="collection">
    <div id="league-context" class="league-context" hidden><b id="league-context-title"></b><p id="league-context-copy"></p><div id="league-goals"></div></div>
@@ -139,5 +140,5 @@
 </nav>
 <div id="toast" role="status" hidden></div>
 <noscript>This game needs JavaScript enabled. <a href="index.html">Return to Pattern Arcade</a>.</noscript>
-<script src="assets/accounts.js?v=10"></script><script type="module" src="assets/beybattle.js?v=21"></script>
+<script src="assets/accounts.js?v=10"></script><script type="module" src="assets/beybattle.js?v=22"></script>
 </body></html>

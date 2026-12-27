@@ -9,9 +9,23 @@ def body(browser):
  assert not page.locator('#special-desc').is_visible()
  # The big card: a tap turns it over to the exact numbers, the arrows leaf through the collection, and closing it changes nothing.
  was=page.evaluate('__bey.selected');page.click('#see-card');front=page.locator('.card-front .bey-card');assert front.is_visible() and 'THE PATTERN' in front.inner_text()
- page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and 'Recover' in page.locator('#special-desc').inner_text()
+ page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and page.locator('.move-meter b').all_inner_texts()==['52%','14%','+6'] and page.locator('#special-desc').is_visible()
  page.wait_for_timeout(500);page.screenshot(path=str(OUT/'card-back.png'));page.keyboard.press('ArrowRight');assert page.locator('.card-turn.over').count()==0 and 'THE UNKNOWN' in front.inner_text()
+ # It turns with the pointer: held half way, let go past a third, back again, and a short drag falls back.
+ # A mouse passing over already tips it by up to 16 degrees, and the drag starts from there.
+ still="document.querySelector('.card-turn').getAnimations().every(a=>a.playState!=='running')";page.wait_for_timeout(50);page.wait_for_function(still);box=page.locator('.card-space').bounding_box();y=box['y']+box['height']/2;left=box['x']+box['width']*.2
+ def drag(share):
+  page.mouse.move(left,y);page.mouse.down()
+  for i in range(1,6):page.mouse.move(left+box['width']*share*i/5,y)
+  page.wait_for_timeout(200);seen=page.evaluate("()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector('.card-turn')).transform);return Math.atan2(m.m31,m.m11)*180/Math.PI}")
+  page.screenshot(path=str(OUT/f'card-turning-{share}.png'));page.mouse.up();page.wait_for_function(still);return seen
+ seen=drag(.5);assert abs(seen-90)<17,('it follows the pointer',seen)
+ assert page.locator('.card-turn.over').count()==1 and page.locator('.card-front').get_attribute('aria-hidden')=='true','half way round, the back comes up'
+ assert not page.locator('#card-count').inner_text(),'the hint goes once they have done it'
+ drag(.5);assert page.locator('.card-turn.over').count()==0;drag(.15);assert page.locator('.card-turn.over').count()==0,'a nudge falls back'
  page.keyboard.press('Escape');assert page.evaluate('__bey.selected')==was
+ # A second tap on the chosen blade picks its card up; so does home, which leafs through all 33.
+ page.click('#blade-grid [aria-pressed="true"]');assert page.locator('#card-dialog').is_visible();page.keyboard.press('Escape')
  page.click('#see-card');page.click('#card-next');page.click('#card-pick');assert page.evaluate('__bey.selected')==32 and not page.locator('#card-dialog').is_visible()
  # A rival's card is only to read.
  page.click('#rival-card');assert page.locator('#rival-name').inner_text().upper() in front.inner_text().upper() and not page.locator('#card-next').is_visible()

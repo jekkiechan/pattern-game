@@ -413,7 +413,6 @@ export const ROSTER = [
     "description": "The strongest blade in the game. Good at everything, bad at nothing.",
     "special": "counter",
     "specialName": "Pattern Recognition",
-    "moveLine": "Reads every hit. Bounces it back.",
     "profile": {"power": 1.04, "resistance": 0.96, "decay": 1.165, "ability": 1.5},
     "spin": 1
   },
@@ -446,13 +445,7 @@ export const STAT_NAMES=['Attack','Defense','Stamina'];
 const bar=(value,weak,strong,low)=>Math.max(1,Math.min(10,Math.round(low+(10-low)*(value-weak)/(strong-weak))));
 export function bladeStats(cfg){const p=combatProfile(cfg);return [bar(p.power,.93,1.1,4),bar(p.resistance,1.03,.87,4),bar(p.decay,1.36,.99,3)];}
 export const SPECIALS = {
- rush:{label:'Power rush',text:'A homing rush that adds 12 spin damage to your next hit. Guard can block it.',duration:1.5},
- wave:{label:'Shockwave',text:'Send a shockwave that deals 12 spin damage and pushes your rival away.',duration:.7},
- guard:{label:'Fortify',text:'Recover 7 spin and reduce incoming damage by 65% for 3 seconds.',duration:3},
- mend:{label:'Second wind',text:'Recover 15 spin. Best used when your spin is running low.',duration:1.2},
- drain:{label:'Spin steal',text:'Take up to 8 spin from your rival and recover the amount taken. Guard reduces it.',duration:1},
- counter:{label:'Counter stance',text:'Recover 6 spin. For 3 seconds, block 50% damage and reflect some back.',duration:3},
- chaos:{label:'Wild card',text:'Unleash a rush, shield, recovery or shockwave. Each has the same power budget.',duration:1.5}
+ rush:{duration:1.5},wave:{duration:.7},guard:{duration:3},mend:{duration:1.2},drain:{duration:1},counter:{duration:3},chaos:{duration:1.5}
 };
 // What the move is doing right now, said at the moment it is used: [yours, the rival's], the
 // Special button's ready word, and the scoreboard word for moves still to pay off: a rush until it
@@ -494,24 +487,56 @@ export const THE_PATTERN=31;
 export const BY_PRESTIGE=[...ROSTER].sort((a,b)=>tierRank(b.tier)-tierRank(a.tier)||a.id-b.id);
 export const ELITE_BLADES=BY_PRESTIGE.filter(c=>tierRank(c.tier)>=7);
 
-// What a signature move does, short enough to read at a glance. Numbers live in abilityDescription.
-const MOVE_LINES={rush:'Charge in for one huge hit.',wave:'Blast a shockwave that hits hard.',guard:'Heal a little. Tank every hit.',mend:'Heal a big chunk of spin.',drain:'Steal spin from your rival.',counter:'Block hits. Bounce damage back.',chaos:'A surprise move every time!'};
-export function moveLine(cfg){return cfg.moveLine??MOVE_LINES[cfg.special];}
+// What each special does, in its own words: the picture first, then the effect. No numbers here:
+// those are moveFacts, worked out from the values the engine uses.
+const MOVE_LINES=[
+ 'Dive in claws first for one huge hit.','Charge in, swords first, for one huge hit.','A vortex pulls their spin into you.','A sudden gale hits hard and blows them back.',
+ 'Parry like a samurai. Attackers get cut too.','Wrap yourself in chains. Heal, then block hits.','Raise the royal shield. Heal, then block hits.','Chase them like a shark for one huge bite.',
+ 'A mighty roar hits hard and shoves them back.','Catch the wind and win back a lot of spin.','A ghostly glow refills a lot of your spin.','Turn into a mirror. Attackers get hurt too.',
+ 'Stomp! The ground shakes and throws them back.','A venom bite moves their spin to you.','Stand like a mountain. Attackers get hurt too.','Hide in your shell. Heal, then block hits.',
+ 'Ride the storm straight into one huge hit.','Rise from the ashes with a lot more spin.','Ice armor heals you, then blocks hits.','Chained jaws snap shut, then fling them back.',
+ 'A black hole hits hard and throws them back.','A hunter made of stars refills your spin.','Fly down a runway of stars for one huge hit.','Fall like a meteor for one huge hit.',
+ 'Coil around them and squeeze out their spin.','See hits coming. Block them and hit back.','Grow glass thorns. Attackers get hurt too.','One scythe sweep takes their spin for you.',
+ 'Erupt! Lava hits hard and blasts them back.','Drag them down deep and take their spin.','Fire serpents drag their spin back to you.','Read every hit. Halve it and hit back.',
+ 'Spin the wheel. Get one of four moves!'
+];
+export function moveLine(cfg){return MOVE_LINES[cfg.id];}
 
 // Per-archetype ability budgets are calibrated by mirrored round-robin simulations.
 export const ABILITY_POWER = {
  attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85,chaos:1}
 };
 export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
-export function abilityDescription(cfg){
- const p=abilityPower(cfg),n=v=>Math.round(v*p*10)/10;
- switch(cfg.special){
-  case 'rush':return `A homing rush that adds ${n(14)} spin damage to your next hit. Guard can block it.`;
-  case 'wave':return `Deal ${n(14)} spin damage with a shockwave and push your rival away. Guard can block it.`;
-  case 'guard':return `Recover ${n(7)} spin. Reduce incoming damage by ${Math.round(65*p)}% for 3 seconds.`;
-  case 'mend':return `Recover ${n(15)} spin. Save it for when your spin is running low.`;
-  case 'counter':return `Recover ${n(4)} spin. Block ${Math.round(35*p)}% damage and reflect part back for 3 seconds.`;
-  case 'drain':return `Steal up to ${n(8)} spin and recover the amount taken. Guard reduces the steal.`;
-  default:return SPECIALS[cfg.special].text;
+// A special as numbers to draw. Each belongs to one of the three stats, so it wears that stat's mark
+// and colour everywhere: hits are Attack, blocks are Defense, spin you get back is Stamina.
+// `n` is spin out of 100, or a percentage where `unit` says so. tests/engine.mjs plays every special
+// in a real match and compares.
+export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
+export function moveFacts(cfg,kind=cfg.special){
+ const p=abilityPower(cfg),hit=n=>({kind:'hit',stat:'attack',word:'Hit',label:'Their spin',n:-n*p}),heal=n=>({kind:'heal',stat:'stamina',word:'Heal',label:'Your spin',n:n*p});
+ const block=k=>({kind:'block',stat:'defense',word:'Block',label:'Damage blocked',n:k*p*100,unit:'%'});
+ switch(kind){
+  case 'rush':return [hit(14)];
+  case 'wave':return [hit(14),{kind:'push',stat:'attack',word:'Push',label:'Knocks them away'}];
+  case 'guard':return [block(MOVE_GUARD),heal(7)];
+  case 'mend':return [heal(15)];
+  case 'drain':return [{...hit(8),word:'Steal'},heal(8)];
+  case 'counter':return [block(MOVE_COUNTER),{kind:'bounce',stat:'attack',word:'Bounce',label:'Bounced back',n:(1-MOVE_COUNTER*p)*MOVE_REFLECT*p*100,unit:'%'},heal(4)];
+  default:return [];   // the wild card is four moves: see WILD
  }
+}
+// What the wild card can turn into, in the engine's order.
+export const WILD=['rush','wave','guard','mend'];
+export const factNumber=f=>f.n===undefined?'':(f.unit?'':f.n<0?'\u2212':'+')+Math.round(Math.abs(f.n))+(f.unit??'');
+// How long a shield stays up. The other moves are over at once.
+export const moveTime=kind=>['guard','counter'].includes(kind)?SPECIALS[kind].duration:0;
+// The best moment for it. Each one is a rule in engine.js.
+export function moveTip(cfg){
+ return {rush:'Wait until their guard is down. Guard stops most of it.',
+  wave:'Use it when their guard is down. Near a red gate, a weak rival can fly out!',
+  guard:'Use it when you see the orange warning.',
+  mend:`Use it below ${Math.floor(100-15*abilityPower(cfg))} spin. You can\u2019t go over 100.`,
+  drain:'Use it when their guard is down. Guard stops most of it.',
+  counter:'Use it just before they hit you.',
+  chaos:'Use it when your spin is low. It may heal you.'}[cfg.special];
 }

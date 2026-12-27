@@ -52,7 +52,8 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - Preserve all 33 playable blades and historical collection tiers. The nine-tier
   League Run progresses through rivals, stadiums and tactics, with optional skill
   stars. Practice, first-to-two Duel and three-duel Championship remain available.
-- Keep special descriptions in sync with normalized strengths and actual input.
+- What a card says a special does is `moveFacts` (numbers), `moveTip` (best moment) and one `MOVE_LINES`
+  sentence per blade, without numbers. `tests/engine.mjs` plays every special and compares: never type a number in.
   Specials should have distinct utility and readable counterplay. What a move says it is doing is
   `SPECIAL_NOW` in `roster.js`; its numbers come from engine events (`heal`, `absorb`,
   `rush-miss`) and wait for a signature's strike or wild-card reveal.
@@ -64,7 +65,11 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   a tier always shows its shape and its name, never colour alone.
 - A collector card (`beyCard()`) has no overall score: blades of one role share their numbers
   and a tier is not strength, so the tier's emblem stands there. Its text and sizes are in `cqw`:
-  check a new spot at its real width, because a card under 150 px drops words, and one under about 95 px its numbers too.
+  check a new spot at its real width, because a card under 240 px drops its move chips, one under 150 px words, and one under about 95 px
+  its numbers too. `mini` is picture only, for the home rail.
+- The big card follows the finger one to one and always rests on a side (`settle()`). Layers inside
+  `.card-turn` must not cross in 3D: Chromium splits them and clips the spirit.
+- Open a dialog from `click`, never `pointerup`: that same tap's click would press a button inside it.
 - Card spectacle climbs with the tier and must stay obvious at 110 px: plain metal up to Champion,
   gold rings and a spirit outside the frame from Legendary, foil, glow and stars from Mythical, and
   the golden sunburst for THE PATTERN alone. Spirits need a darker face than their own colour.

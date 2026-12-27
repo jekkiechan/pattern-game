@@ -14,7 +14,7 @@
 /* --- the picture ----- */
 .bey-card .tier-face::before { top:36%; }
 .bey-card > img { position:absolute; left:50%; display:block; transform:translateX(-50%); object-fit:contain; pointer-events:none; -webkit-user-drag:none; }
-.bey-card > .blade { top:17%; width:80%; height:41%; }
+.bey-card > .blade { top:11%; width:80%; height:41%; }
 /* Words stand on the card's own dark floor. */
 .bey-card .tier-face::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 47%,#070c20d9 62%,#070c20f2); }
 
@@ -23,7 +23,7 @@
 /* Legendary: thick polished gold, a dark inlay, an inner line, a gem, and the spirit out over the top edge. */
 .bey-card.rich > .tier-frame { padding:max(3px,2.6cqw); } .rich .bc-inlay { padding:max(1px,.9cqw); background:#0a0d22; } .rich .bc-line { padding:max(1px,.7cqw); background:var(--tc); }
 .bey-card.rich > .spirit { left:55%; top:-5%; width:98%; height:56%; -webkit-mask:linear-gradient(#000 78%,transparent 98%); mask:linear-gradient(#000 78%,transparent 98%); }
-.bey-card.rich > .blade { top:29.5%; width:62%; height:26%; }
+.bey-card.rich > .blade { top:25.5%; width:62%; height:26%; }
 .bc-burst { position:absolute; z-index:-1; inset:-9% -13%; background:radial-gradient(closest-side,var(--tc),transparent); opacity:.34; }
 .bc-gem { position:absolute; z-index:3; left:50%; bottom:-1.5%; width:max(11px,9.5cqw); aspect-ratio:1; transform:translateX(-50%) rotate(45deg); border-radius:18%; background:linear-gradient(135deg,#fff 8%,var(--tc) 42%,#0a1433 130%); box-shadow:0 0 0 max(1.5px,1.1cqw) #0a0d22,0 0 0 max(2.5px,1.9cqw) var(--tc); }
 .t-legendary { --lit:#ffe59a; --deep:#7a4300; } .t-mythical { --lit:#ffd0f3; --deep:#5c0a78; } .t-transcendent { --lit:#e4fdff; --deep:#0a3f9c; } .t-unknown { --lit:#e9dcff; --deep:#2c0b6e; } .t-god { --lit:#fff; --deep:#3a1f8a; }
@@ -35,7 +35,7 @@
 .bey-card.rich .tier-face::after { background:linear-gradient(180deg,transparent 45%,#070a1cc7 58%,#070a1cf0 74%,var(--deep)); }
 .bey-card.rich .bc-words b { filter:drop-shadow(0 .06em 0 #0a1433); }
 .rich .bc-rank .tier-mark { width:max(24px,20cqw); height:max(24px,20cqw); } .rich .bc-rank { color:#fff; } .rich .bc-rank .tier-mark { color:var(--lit); filter:drop-shadow(0 0 1px #0a0d22) drop-shadow(0 .8cqw 0 #0a0d22); } .rich .bc-rank .role-mark { padding:1.6cqw; box-sizing:content-box; width:max(12px,8cqw); height:max(12px,8cqw); border-radius:30%; background:#0a0d22cc; }
-.rich .bc-stats { left:8cqw; right:8cqw; bottom:16.5cqw; padding-top:2cqw; border-top-color:var(--lit); } .rich .bc-words { bottom:42cqw; } .t-god .bc-stats { left:9.5cqw; right:9.5cqw; bottom:17cqw; }
+.rich .bc-stats { left:8cqw; right:8cqw; bottom:15cqw; } .rich .bc-words { bottom:41cqw; } .t-god .bc-stats { left:9.5cqw; right:9.5cqw; bottom:16cqw; }
 /* Mythical and up: rainbow foil in the face, letters of light, a real glow, stars. */
 .shiny .bc-foil { position:absolute; z-index:0; inset:0 -60%; background:repeating-linear-gradient(112deg,transparent 0 7%,#ff8fe04d 9%,#ffe98a59 11%,#8ff5d04d 13%,#7fc4ff59 15%,transparent 18% 25%); mix-blend-mode:screen; }
 .t-transcendent .bc-foil { background:repeating-linear-gradient(64deg,transparent 0 5%,#ffffff40 5% 5.6%,#8ffcff2e 5.6% 10%,transparent 10% 14%),repeating-linear-gradient(118deg,transparent 0 7%,#ffffff38 7% 7.5%,#4aa8ff3d 7.5% 13%,transparent 13% 17%); }
@@ -52,32 +52,46 @@
 /* THE PATTERN alone stands in front of a golden sunburst, with the widest frame of moving holographic metal. */
 .bey-card.t-god > .tier-frame { padding:max(4px,3.8cqw); }
 .t-god > .bc-burst { inset:-17% -24%; opacity:1; background:repeating-conic-gradient(from -4deg at 50% 50%,#ffe27a 0 8deg,transparent 8deg 20deg),radial-gradient(closest-side,#ffd24a,#ff9be080 60%,transparent); -webkit-mask:radial-gradient(closest-side,#000 62%,transparent); mask:radial-gradient(closest-side,#000 62%,transparent); }
-.bey-card.t-god > .spirit { top:-9%; width:108%; height:64%; } .bey-card.t-god > .blade { top:30%; width:66%; height:27%; }
+.bey-card.t-god > .spirit { top:-9%; width:108%; height:64%; } .bey-card.t-god > .blade { top:25%; width:66%; height:27%; }
 .t-god > .bc-gem { width:max(14px,13cqw); background:linear-gradient(135deg,#fff 8%,#ffe27a 30%,#ff9be0 55%,#7fe9ff 90%); }
 
 /* --- the words ----- */
 .bc-rank { position:absolute; z-index:2; left:7cqw; top:9cqw; display:grid; justify-items:center; gap:3cqw; color:var(--tc); }
 .bc-rank .tier-mark { display:block; width:max(20px,17cqw); height:max(20px,17cqw); filter:drop-shadow(0 1px 1px #000); } .bc-rank .role-mark { display:block; width:max(14px,10cqw); height:max(14px,10cqw); filter:drop-shadow(0 1px 1px #000); }
-.bc-words { position:absolute; z-index:2; left:4cqw; right:4cqw; bottom:39cqw; display:grid; justify-items:center; gap:1.5cqw; }
+.bc-words { position:absolute; z-index:2; left:3cqw; right:3cqw; bottom:37.5cqw; display:grid; justify-items:center; gap:1.4cqw; }
 .bc-words b { font:italic 800 max(14.5px,11.5cqw)/.9 var(--font-display); text-transform:uppercase; text-wrap:balance; -webkit-text-stroke:.14em var(--outline); paint-order:stroke fill; }
 .bc-words b[data-long=true] { font-size:max(13px,9.6cqw); }
 .bc-words small { font:600 max(12px,5.6cqw)/1 var(--font-display); text-transform:uppercase; letter-spacing:.05em; color:var(--tc); text-shadow:0 1px 3px #000,0 0 6px #000; }
 .bc-words i { display:flex; align-items:center; gap:.3em; font:600 max(12.5px,6cqw)/1 var(--font-display); color:#ffe08a; }
-.bc-stats { position:absolute; z-index:2; left:5cqw; right:5cqw; bottom:13cqw; display:grid; grid-template-columns:repeat(3,1fr); padding-top:2.5cqw; border-top:max(1px,.6cqw) solid var(--tc); }
-.bc-stats span { display:grid; justify-items:center; gap:.6cqw; } .bc-stats span + span { border-left:max(1px,.4cqw) solid #ffffff2e; }
-.bc-stats b { font:italic 800 max(17px,14cqw)/.95 var(--font-display); }
-.bc-stats i { display:flex; align-items:center; gap:.25em; font:600 max(11.5px,5.2cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-stats em { font-style:normal; } .bc-stats .role-mark { color:var(--rc); }
-.bc-stats .best b, .bc-stats .best i { color:var(--rc); } /* gold: above what the role gives */ .bc-stats .extra b { color:#ffdc6a; }
+.bc-move { display:flex; flex-wrap:wrap; justify-content:center; gap:1.2cqw; }
+.bc-move > span, .wild-row > span { display:inline-flex; align-items:center; gap:.3em; font:italic 800 max(14px,5.4cqw)/1 var(--font-display); color:#fff; }
+.bc-move small { font:600 max(11px,.72em)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-move > span { gap:.26em; padding:1.2cqw 1.7cqw 1.1cqw; border-radius:1.6cqw; background:#050a1ec9; box-shadow:inset 0 0 0 max(1px,.45cqw) #ffffff26; } .bc-move .role-mark, .wild-row .role-mark { width:.86em; height:.86em; color:var(--rc); }
+/* Three leaning plates: mark and number, a ten-step bar, the name. The blade's best is lit in its colour. */
+.bc-stats { position:absolute; z-index:2; left:5cqw; right:5cqw; bottom:11.5cqw; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.6cqw; }
+.bc-stats > span { position:relative; isolation:isolate; display:grid; grid-template-columns:.8fr 1fr; align-items:center; gap:1.3cqw; padding:1.8cqw 3cqw; }
+.bc-stats > span::before { content:''; position:absolute; z-index:-1; inset:0 .8cqw; transform:skewX(var(--slant)); border-radius:1.6cqw; background:#050a1ec4; box-shadow:inset 0 0 0 max(1px,.45cqw) #ffffff2b; }
+.bc-stats .role-mark { grid-area:1/1; justify-self:end; width:7cqw; height:7cqw; color:var(--rc); filter:drop-shadow(0 1px 0 #0008); }
+.bc-stats b { grid-area:1/2; justify-self:start; font:italic 800 max(17px,13cqw)/.86 var(--font-display); }
+.bc-stats u { grid-area:2/1/3/3; position:relative; height:max(4px,2.2cqw); overflow:hidden; transform:skewX(-14deg); background:linear-gradient(90deg,var(--rc) calc(var(--base)*10%),#ffdc6a calc(var(--base)*10%) calc(var(--n)*10%),#ffffff2e calc(var(--n)*10%)); }
+.bc-stats u::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(10% - max(1px,.5cqw)),#050a1e calc(10% - max(1px,.5cqw)) 10%); }
+.bc-stats em { grid-area:3/1/4/3; justify-self:center; position:relative; left:-1.4cqw; /* the plate leans */ font:600 max(11.5px,5cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; }
+.bc-stats .best::before { background:#1c3266; box-shadow:inset 0 0 0 max(1px,.7cqw) var(--rc); } .bc-stats .best em { color:#fff; }
+/* gold: above what the role gives */ .bc-stats .extra b { color:#ffdc6a; }
 /* A small card keeps its picture, name and numbers. The group it sits in says the tier in words. */
+@container (max-width:300px) { .bc-move:has(> :nth-child(3)) .role-mark { display:none; } }
+@container (max-width:239px) { .bc-move { display:none; } .bc-words { bottom:40cqw; } .rich .bc-words { bottom:43cqw; } .t-god .bc-words { bottom:44.5cqw; } }
+@container (max-width:200px) { .bc-stats { gap:.6cqw; } .bc-stats > span { padding-inline:1cqw; } .bc-stats .role-mark { width:max(10px,6.4cqw); height:max(10px,6.4cqw); } .bc-stats em { font-size:max(11px,6cqw); letter-spacing:-.02em; } }
 @container (max-width:149px) {
- .bc-words, .rich .bc-words { bottom:47cqw; } .bc-words small, .bc-words i, .bc-stats em { display:none; }
- .bc-stats .role-mark { width:12px; height:12px; }
+ /* The plates are a fixed height here, whatever the card's width. */
+ .bc-words { bottom:calc(11.5cqw + 38px); } .rich .bc-words { bottom:calc(15cqw + 38px); } .t-god .bc-words { bottom:calc(16cqw + 38px); } .bc-words small, .bc-words i, .bc-stats em, .bc-stats u { display:none; }
+ .bc-stats > span { grid-template-columns:auto; justify-items:center; gap:3px; } .bc-stats .role-mark { grid-area:2/1; justify-self:center; width:12px; height:12px; } .bc-stats b { grid-area:1/1; justify-self:center; }
  .bey-card:not(.rich) > .blade { top:12%; height:40%; }
 }
 /* Smaller still (three rivals on a little phone): the picture and the name. */
-@container (max-width:85px) { .bc-stats { display:none; } .bc-words, .rich .bc-words { bottom:19cqw; } }
-@container (max-width:200px) { .bc-stats .role-mark { display:none; } .bc-stats i { font-size:max(11.5px,6.4cqw); } }
-@container (max-width:149px) { .bc-stats .role-mark { display:block; } }
+@container (max-width:85px) { .bc-stats { display:none; } .bc-words, .rich .bc-words, .t-god .bc-words { bottom:19cqw; } }
+/* Picture only, for a hand of cards under a name that is already on screen. */
+.bey-card.mini :is(.bc-words,.bc-stats,.bc-star,.bc-foil) { display:none; } .bey-card.mini > .blade { top:31%; width:92%; height:54%; } .bey-card.mini.rich > .blade { top:44%; width:84%; height:42%; } .bey-card.mini.rich > .spirit { top:-6%; width:112%; height:72%; }
+.bey-card.mini .tier-face::after { background:linear-gradient(180deg,transparent 60%,#070a1cd9); } .bey-card.mini .bc-rank { left:7cqw; top:13cqw; } .bey-card.mini .bc-rank > span { display:none; } .bey-card.mini .bc-rank .tier-mark { width:26cqw; height:26cqw; }
 
 /* --- cards in blade select ----- */
 .cards { --min:104px; display:grid; gap:14px 12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min)),1fr)); }
@@ -106,27 +120,38 @@
 #card-dialog::backdrop { background:#050d26f2; }
 #card-dialog[open] { --ch:min(100dvh - 250px,128vw,680px); display:grid; grid-template-columns:auto; grid-template-rows:auto auto auto; place-content:center; justify-items:center; gap:14px; padding:12px 16px calc(12px + var(--safe-b)); }
 #card-dialog .dialog-close { top:max(12px,env(safe-area-inset-top,0px)); right:max(12px,env(safe-area-inset-right,0px)); }
-.card-count { min-height:26px; display:grid; place-items:center; } .card-count > b { font:italic 800 24px/1 var(--font-display); text-transform:uppercase; color:#ffb491; }
+.card-count { min-height:26px; display:grid; place-items:center; } .card-count { position:relative; z-index:3; pointer-events:none; } .card-count > span { padding:7px 14px; border-radius:10px; background:#050a1ed9; display:inline-flex; align-items:center; gap:.4em; font:600 17px/1 var(--font-display); text-transform:uppercase; color:#cfe2ff; } .card-count .ico { color:var(--gold); }
+.card-count > b { font:italic 800 24px/1 var(--font-display); text-transform:uppercase; color:#ffb491; }
 .card-space { position:relative; height:var(--ch); aspect-ratio:5/7; perspective:1100px; }
-.card-turn { --lx:0; --ly:0; --turn:0deg; position:absolute; inset:0; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transform:rotateX(calc(var(--ly)*-13deg)) rotateY(calc(var(--turn) + var(--lx)*16deg)); cursor:pointer; touch-action:none; }
-.card-turn.over { --turn:180deg; }
-.card-side { position:absolute; inset:0; -webkit-backface-visibility:hidden; backface-visibility:hidden; } .card-back { transform:rotateY(180deg); }
+.card-turn { --lx:0; --ly:0; --turn:0deg; position:absolute; inset:0; transform-style:preserve-3d; -webkit-transform-style:preserve-3d; transform:rotateX(calc(var(--ly)*-16deg)) rotateY(var(--turn)); cursor:grab; touch-action:none; } .card-turn:active { cursor:grabbing; }
+/* The card has an edge: it is what you see as it turns past the side. It must come after the two faces and stop
+   short of them: Chromium cuts a face in two where another layer crosses it, and the spirit loses its head. */
+.card-turn::after { content:''; position:absolute; left:50%; top:7%; bottom:11%; width:8px; margin-left:-4px; transform:rotateY(90deg); background:linear-gradient(90deg,#0a0d22,var(--tc) 30%,#fff 50%,var(--tc) 70%,#0a0d22); }
+.card-side { position:absolute; inset:0; -webkit-backface-visibility:hidden; backface-visibility:hidden; transform:translateZ(5px); } .card-back { transform:rotateY(180deg) translateZ(5px); }
 .card-side[aria-hidden=true] { pointer-events:none; }
-body:not(.reduced-motion) .card-turn:not(.held) { transition:transform .42s cubic-bezier(.2,.8,.3,1); } body:not(.reduced-motion) .card-turn.held { transition:transform .06s linear; }
+body:not(.reduced-motion) .card-turn:not(.held) { transition:transform var(--spin-time,.42s) cubic-bezier(.16,.84,.3,1); }
 /* As the card leans, light slides over it and the picture floats above the foil. */
 #card-dialog .bey-card > .tier-frame::after { z-index:3; top:0; bottom:0; left:-60%; width:220%; opacity:.6; animation:none; transform:translateX(calc(var(--lx,0)*34%)); background:linear-gradient(112deg,transparent 40%,#ffffff40 47%,#ffffff12 51%,transparent 56%); }
 #card-dialog .shiny .bc-foil { transform:translateX(calc(var(--lx,0)*16%)); }
 #card-dialog .rich > .spirit { transform:translate(calc(-50% + var(--lx,0)*4cqw),calc(var(--ly,0)*3cqw)); } #card-dialog .rich > .blade { transform:translate(calc(-50% + var(--lx,0)*6.5cqw),calc(var(--ly,0)*4.5cqw)); }
 .bc-back { text-align:left; } .bey-card.bc-back .tier-face { background:linear-gradient(180deg,#1a3064,#0a1431); } .bey-card.bc-back.rich .tier-face { background:linear-gradient(180deg,var(--deep),#0a1431 70%); } .bey-card.bc-back .tier-face::after { background:none; } .bey-card.bc-back .tier-face::before { display:none; }
-.bc-info { position:absolute; z-index:2; inset:9.5cqw 8cqw 12cqw; display:flex; flex-direction:column; gap:2cqw; }
-.bc-info h3 { font:italic 800 10cqw/.92 var(--font-display); text-transform:uppercase; color:var(--tc); }
-.bc-info h3[data-long=true] { font-size:7.8cqw; }
-.bc-kind { display:flex; justify-content:space-between; font:600 max(13px,5.2cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-kind span { display:inline-flex; align-items:center; gap:.35em; }
-.bc-info .stat-bars { gap:1.8cqw; margin:1cqw 0; } .bc-info .stat-bar { grid-template-columns:20cqw 1fr 7cqw; gap:2cqw; } .bc-info .stat-bar span { font-size:max(12px,4.6cqw); } .bc-info .stat-bar em { font-size:max(14px,5.6cqw); } .bc-info .stat-bar i { height:3.4cqw; }
-.bc-info h4 { display:flex; align-items:center; gap:.35em; margin-top:1.5cqw; font:italic 800 max(16px,6.4cqw)/1 var(--font-display); text-transform:uppercase; } .bc-info h4 .ico { color:var(--gold); }
-.bc-info p:not(.bc-kind) { font:400 max(13px,4.9cqw)/1.34 var(--font-ui); color:#e3edfb; } .bc-info .bc-flavour { margin-top:auto !important; padding:0 6cqw; text-align:center; font-style:italic !important; color:#a9c1e6 !important; }
-@container (max-width:280px) { .bc-flavour { display:none; } }
-.rich .bc-info { inset:12cqw 11cqw 15cqw; gap:1.6cqw; } .rich .bc-info p:not(.bc-kind) { font-size:max(13px,4.5cqw); line-height:1.3; } .rich .bc-info .bc-flavour { padding:0 8cqw; font-size:4cqw !important; }
+.bc-info { position:absolute; z-index:2; inset:7.5cqw 8cqw 13cqw; display:flex; flex-direction:column; gap:2.4cqw; }
+.bc-kind { display:flex; justify-content:space-between; gap:3cqw; font:600 max(12px,4.7cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .bc-kind span:last-child { flex:none; color:var(--tc); }
+.bc-info h3 { display:flex; align-items:center; gap:.22em; font:italic 800 9.6cqw/.92 var(--font-display); text-transform:uppercase; color:#ffe08a; } .bc-info h3[data-long=true] { font-size:7.4cqw; } .bc-info h3 .ico { font-size:.86em; }
+.bc-info p:not(.bc-kind) { margin:0; text-wrap:pretty; font:400 max(13px,4.7cqw)/1.28 var(--font-ui); color:#e9f1fc; }
+/* What the move does, drawn. Spin is the bar from a battle: the bright piece at its end is what moves. */
+.move-meters { display:grid; gap:1.8cqw; } .move-meter { display:grid; grid-template-columns:9.5cqw minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; column-gap:2.4cqw; row-gap:1cqw; padding:1.7cqw 2.6cqw; border-radius:2cqw; background:#050a1ea8; box-shadow:inset 0 0 0 max(1px,.4cqw) #ffffff21; }
+.mm-mark { grid-area:1/1/3/2; display:grid; place-items:center; color:var(--rc); } .mm-mark .role-mark { width:7.4cqw; height:7.4cqw; }
+.mm-label { font:600 max(12px,4.4cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; } .mm-label em { font-style:normal; color:#ffe08a; }
+.move-meter > b { grid-area:1/3/3/4; min-width:15cqw; text-align:right; font:italic 800 max(18px,8.6cqw)/.9 var(--font-display); color:var(--rc); }
+.move-meter i { grid-area:2/2; position:relative; height:max(7px,3cqw); overflow:hidden; transform:skewX(-14deg); background:#ffffff26; }
+.move-meter i s { position:absolute; inset:0 auto 0 0; width:var(--k); background:var(--rc); }
+.move-meter i.spin { background:linear-gradient(180deg,#b7e9ff,#4cc4ff 50%,#2487c9); } .move-meter i.spin s { inset:0 0 0 auto; background:var(--rc); box-shadow:0 0 0 max(1.5px,.6cqw) #050a1e; }
+.move-tags { display:flex; flex-wrap:wrap; gap:3cqw; } .move-tags span { display:inline-flex; align-items:center; gap:.4em; font:600 max(12.5px,4.6cqw)/1 var(--font-display); color:#ffe08a; }
+.wild-row { display:grid; grid-template-columns:24cqw 1fr 1fr; align-items:center; gap:2cqw; padding:1.6cqw 2.8cqw; border-radius:2cqw; background:#050a1ea8; box-shadow:inset 0 0 0 max(1px,.4cqw) #ffffff21; } .wild-row > b { font:600 max(13px,5cqw)/1 var(--font-display); text-transform:uppercase; color:#d5e3f7; }
+.bc-tips { display:grid; gap:2.2cqw; margin-top:auto; } .bc-info .bc-tips b { display:flex; align-items:center; gap:.35em; margin-bottom:.7cqw; font:italic 800 max(14px,5.4cqw)/1 var(--font-display); text-transform:uppercase; color:#fff; } .bc-tips .ico { color:var(--gold); } .bc-tips .role-mark { width:.95em; height:.95em; vertical-align:-.1em; }
+.rich .bc-info { inset:12.5cqw 10.5cqw 19cqw; gap:2cqw; } .rich .bc-info p:not(.bc-kind) { font-size:max(13px,4.4cqw); }
+@container (max-width:300px) { .rich #role-tip, #role-tip { display:none; } }
 .card-actions { position:relative; z-index:2; margin-top:14px; display:grid; grid-template-columns:auto auto auto; justify-content:center; align-items:center; gap:6px 14px; }
 .card-actions .g-square { width:56px; height:56px; } .single .card-actions .g-square { display:none; }
 .card-actions .text-button::before { background:#1d3566; } .card-actions .text-button { grid-column:2; white-space:nowrap; min-height:56px; font-size:18px; } .card-actions .text-button .ico { font-size:22px; }
@@ -154,12 +179,24 @@ body:not(.reduced-motion) .card-turn:not(.held) { transition:transform .42s cubi
 }
 @media (max-width:360px) { #card-dialog[open] { --ch:min(100dvh - 224px,128vw); gap:10px; } .card-actions { column-gap:6px; } .card-actions .text-button { padding:0 14px; } .card-actions .g-btn { min-width:0; } }
 
+/* --- a special in chips: blade select and the lobby ----- */
+.move-chips { display:flex; flex-wrap:wrap; gap:6px; } .move-chip { position:relative; isolation:isolate; display:inline-flex; align-items:center; gap:5px; min-height:28px; padding:0 9px; font:600 14px/1 var(--font-display); text-transform:uppercase; white-space:nowrap; color:#fff; } .move-chip b { font:italic 800 1.12em/1 var(--font-display); }
+.move-chip::before { content:''; position:absolute; z-index:-1; inset:0; transform:skewX(var(--slant)); border-radius:7px; background:#050a1ed1; box-shadow:inset 0 0 0 1.5px #ffffff4d; } .move-chip .role-mark { color:var(--rc); }
+/* Safari before 16.2 has no color-mix(). */
+@supports (color:color-mix(in srgb,red,blue)) {
+ .bc-stats .best::before { background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 58%,#0a1433),color-mix(in srgb,var(--rc) 24%,#0a1433)); }
+ .move-chip::before { box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rc,#fff) 55%,transparent); }
+}
+
 /* --- the championship line-up ----- */
 .bracket-rival > .bey-card { width:min(100%,220px); height:auto; }
 /* A small card leaves out the tier's name, so it stands below. */
 @media (min-width:700px) and (min-height:541px) { .bracket-rival > .tier-plate { display:none; } }
 @media (max-width:699px) { #bracket-screen #bracket-list { gap:8px; } #bracket-list .bracket-rival { grid-template-columns:minmax(0,1fr); padding-inline:5px; } }
 @media (max-width:699px), (max-height:540px) { #bracket-list .tier-plate { font-size:clamp(9.5px,3vw,13px); } #bracket-list .tier-plate i { display:none; } }
+/* Tiers without a plate are bare coloured words, which the gold column would swallow. */
+#bracket-list .current > .tier-plate:is(.t-novice,.t-apprentice,.t-advanced) { color:#331800; }
+@media (max-width:360px) { #bracket-list .tier-plate { padding-inline:7px; } }
 @media (orientation:landscape) and (max-height:540px) {
  #bracket-list .bracket-rival { grid-template-columns:auto minmax(0,1fr); align-content:center; align-items:center; gap:8px 10px; } .bracket-rival > .bey-card { grid-area:1/1/4/2; width:max(92px,(100vh - 244px)*.714); width:max(92px,(100svh - 244px)*.714); }
  .bracket-screen .bracket-rival > .tier-plate { display:inline-flex; } .bracket-rival > :not(.bey-card) { grid-column:2; }

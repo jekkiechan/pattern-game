@@ -16,7 +16,7 @@
 @media (max-width:429px) { #start-match small { font-size:12px; } }
 
 /* --- on the lobby rail and the league map ----- */
-.rail-tile.locked .tier-face img { filter:saturate(.5) brightness(.42); }
+.rail-tile.locked .bey-card { filter:saturate(.5) brightness(.5); } .rail-tile.locked[aria-pressed=true] .bey-card { filter:saturate(.85) brightness(.78) drop-shadow(0 0 3px #fff) drop-shadow(0 0 9px #7fd0ff); }
 .rail-tile > .lock-mark { left:50%; top:50%; width:46%; height:46%; transform:translate(-50%,-50%); }
 .node-words .node-prize { display:flex; align-items:center; gap:5px; color:#ffe08a; } .node-prize .ico { flex:none; width:16px; height:16px; }
 @media (max-width:360px) { .node-prize .ico { display:none; } }
