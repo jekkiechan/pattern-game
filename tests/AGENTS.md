@@ -16,6 +16,7 @@ follow the current workflow for additional suites as the project evolves.
 | Special animations/effects | Beybattle source checks, plus `python tests/special_effects_check.py` |
 | Combat tactics | Above, plus `node tests/tactics.mjs` |
 | Balance/roster/arena rules | Above, plus holdout and affected-arena balance gates |
+| Playing a friend (`friend-*.js`, `server/rooms.js`) | `node tests/friend.mjs`, `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/friend_check.py`; also Beybattle source checks |
 | Trainer Journey | `node tests/journey.mjs`, `python tests/journey_check.py`; rebuild if source changed |
 | Wind Road islands (`field-*.js`) | `node tests/field.mjs`, `python tests/field_check.py`, plus Trainer Journey checks |
 | Skybound | `node tests/climb.mjs`, `python tests/climber_check.py` |
@@ -24,7 +25,7 @@ follow the current workflow for additional suites as the project evolves.
 | Accounts/persistence | `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/accounts_check.py`; also Beybattle, journey and Skybound suites |
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
-`npm test` runs engine, journey, islands, Skybound climb, auto-merge policy and the default
+`npm test` runs engine, two-player netcode, journey, islands, Skybound climb, auto-merge policy and the default
 balance gate. `journey_check`, `field_check`, `climber_check`, `touch_check` and
 `lessons_check` run their parts side by side;
 name a part to run it alone.
@@ -61,6 +62,9 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
   Forced battle outcomes test story progression; they do not validate combat.
 - `tests/field.mjs` plays all six islands to the end with thumb inputs. The browser check
   covers two real touches, keys, focus loss, saved steps and performance mode.
+- `tests/friend.mjs` plays whole battles between two simulated devices over bad networks and demands the same
+  battle on both. `friend_check.py` does it with two real browsers over WebRTC, then two seats on one screen;
+  `online` or `table` runs one half. Two different phones on two networks still need a person.
 - Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
   physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving
   rescues, medals/tiers, gems, old saves, touch burst and blocked storage.

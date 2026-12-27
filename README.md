@@ -2,7 +2,7 @@
 
 [Play Beybattle](https://pattern-games.vercel.app/beybattle.html) · [Pattern Arcade](https://pattern-games.vercel.app/) · [Skybound](https://pattern-games.vercel.app/beyblade-climber.html)
 
-Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. The lobby is one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. You start with four blades and win the other 29 in the League Run; THE PATTERN, the strongest blade in the game, is the prize for beating him in God tier. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available.
+Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. The lobby is one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. You start with four blades and win the other 29 in the League Run; THE PATTERN, the strongest blade in the game, is the prize for beating him in God tier. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available. **2 players** battles a friend, online or on one screen.
 
 ## Skybound
 
@@ -159,7 +159,9 @@ cross-origin rejection, single-use recovery, session revocation and rate limits.
 on port 8000; then run `python tests/accounts_check.py` for real browser flows,
 cross-device restoration in both games, offline conflicts, selective guest imports,
 two-field signup and mobile arcade/dialog layouts. These test tools
-never connect to production. CI requires both suites alongside existing checks.
+never connect to production. The same server runs `python tests/friend_check.py`: two browsers
+meet by code, battle, pause, lose the line, leave and rematch, then two seats share one screen at 13 sizes.
+CI requires these suites alongside existing checks.
 
 ## Run and build
 
@@ -187,6 +189,17 @@ Serve this directory with `python -m http.server 8000`. The committed bundles ru
    seconds; guarding prevents it. *Time* – most spin after 50 seconds. Every finish
    is worth one round.
 
+## Playing a friend
+
+**2 players** on the home screen. First to two rounds, then play again as often as you like. Nobody needs an account; each player picks from the blades they have won.
+
+- **Two devices, online.** One player taps **Start a battle** and reads out the four letters or sends the link. The other taps **2 players**, types them and taps **Join** (`beybattle.html#join-ABCD` does it in one tap). The host picks the arena. Pausing holds both players; if the line breaks, both wait while it is laid again, and the round goes on. Works from anywhere, next to each other or in two countries.
+- **One device, no internet.** Tap **Play here**. Held upright, lay it flat between you: each player has their own buttons at their own end. Held sideways, the seats are side by side. On a keyboard, Blue has WASD, Q, E and Space; Orange has the arrows, comma (Dash), full stop (Guard) and slash (launch, Special).
+
+The two devices talk directly to each other (WebRTC); the server only introduces them. Only button presses travel, and both devices play the same battle from them, so neither has an advantage. As in any direct call, each device learns the other's internet address, so share the code only with people you know. A press takes effect after about 0.07 seconds on the same Wi-Fi, 0.1 between two homes and 0.2 on a busy mobile network (simulated networks, `tests/friend.mjs`).
+
+Some mobile, school and hotel networks refuse direct lines. Setting `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (a [Cloudflare TURN](https://developers.cloudflare.com/realtime/turn/) key) in Vercel adds a relay for them; without it those players see a message instead of a battle. Preview deployments cannot play online, because the API only answers the address in `BETTER_AUTH_URL`. The room table creates itself.
+
 ## Learning to play
 
 - **Watch.** **How to play** on the home screen (or **?** anywhere) shows nine short clips recorded from the real game: how to win, launch, dash, guard, counter, special, spin clash, knock-out and steering. Each has one short line of text.
@@ -204,6 +217,7 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 - Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off.
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
 - Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
+- Two players on one keyboard: see [Playing a friend](#playing-a-friend).
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.
 - On iPads, and on phones held sideways, Guard sits under the left thumb and Dash and Special under the right. In phone portrait they share one row at the bottom. Settings include sound, music, entrance scenes, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
 - Skybound: arrows / A and D, the two arrow buttons (slide between them without lifting), or hold either side of the sky. Space / Burst adds an air jump at full charge: a Perfect adds 35, a star 45, a bop 30, a wind ring 15. Hold Down / S / Drop to pass through platforms. Pause with P / Escape or the button. Sound and motion switches are in Settings and on the pause card.
@@ -227,7 +241,7 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 ## Validation
 
-`npm test` runs engine and story-state regressions, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
+`npm test` runs engine and story-state regressions, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
 The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.9–59.4%; every other blade falls between 44.2% and 55.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 80-seed God-tier matchup. These are automated comparisons, not a substitute for playtesting with children.
 

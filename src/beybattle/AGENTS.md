@@ -27,6 +27,11 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `entrance.js`, `popups.js` | Entrance title cards; floating hit numbers |
 | `tutorial.js`, `practice.js` | Lesson dialog; the coach for hands-on practice |
 | `../../js/lessons.js` | Lesson words and clip player, shared with the picture guide |
+| `friend-ui.js` | Two-player screens: choose, code, join, lobby; what `app.js` asks about a shared battle |
+| `friend-match.js`, `friend-lockstep.js` | Online duel: who deals a round, input exchange, pause, broken line, repair |
+| `friend-link.js`, `friend-view.js` | The line between two devices (WebRTC); the guest's mirrored view |
+| `friend-table.js` | Two seats on one screen: touches, keys, launch and clash for each player |
+| `steady-math.js` | Sines and roots that give the same bits on every browser |
 | `audio.js`, `audio-*.js` | Synthesized effects, crowd and adaptive music |
 | `fallback.js` | Playable Canvas 2D rendering |
 | `special-effects.js` | Special-move banners; projected effects for the Canvas view |
@@ -42,7 +47,7 @@ pages; `css/lobby.css` is the home screen and the bar on every menu; `css/league
 and notices. `css/match.css` owns the scoreboard, action buttons, launch, clash, results and
 bracket at every size; `css/beybattle-arena.css` the 3D view, words over it and the entrance;
 `css/beybattle-roster.css` tier frames, blade select and league; `css/cards.css` the collector cards; `css/unlocks.css` locked blades and the prize dialog;
-`css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
+`css/friend.css` two-player screens and seats; `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
 special banners. `css/journey.css` is the story; only its
 narrator and journal use Noto Serif. The build entry is `app.js`; generated output is
 `assets/beybattle.js`. Run `npm run build` and commit the output after source edits.
@@ -93,6 +98,22 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   reloads the game. Server auth and database setup are documented in README.md.
 - Await the shared `patternAccountsReady` instance; do not create a second account
   client inside the Beybattle bundle. The same trainer also owns Skybound progress.
+
+## Playing a friend
+
+- Online is lockstep: only button presses and steering travel, 30 turns a second, and each device runs the whole
+  battle. So `engine.js` must give the same bits everywhere: use `steady-math.js`, never `Math.sin`, `cos`,
+  `atan2`, `hypot` or `pow`, and never read anything but the match in it. `tests/friend.mjs` fails otherwise.
+- Both devices must run the same rules. `fingerprint()` in `friend-lockstep.js` notices a changed rule, blade or
+  arena by itself and asks both players to update. It cannot see a changed message: mix a number into it for that.
+- The host is blade 0. The guest sees the arena mirrored in x (`friend-view.js`), which the gates allow; a new rule
+  or arena must keep that mirror. `app.js` reads `match` (the view) for pictures and sends moves through `friends`.
+- `match.versus` turns the AI off. Neither player gets a warning, a longer cut-in or a slower rival: seats stay equal.
+- Players bring blades they have won. No chat, names only, no list of strangers: a code is the only way in.
+- One screen: upright, the players sit at the two ends, the far seat is turned round and the camera looks straight
+  down; sideways, two upright columns. A finger belongs to the half it lands in. Only `blade 0`'s device gets the win
+  online; a shared screen counts for nobody.
+- Friend battles need the trainer service. The copy without it offers one screen and links to the live game.
 
 ## Trainer Journey — The Wind Road
 

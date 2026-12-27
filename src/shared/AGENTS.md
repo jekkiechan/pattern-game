@@ -16,6 +16,10 @@ Guest imports select individual saves and never automatically replace a trainer.
 New trainers start with the first of `STARTERS`. Beybattle, not this layer, swaps a saved blade
 that is not won yet.
 
+`server/rooms.js` introduces two devices for a Beybattle duel: a four-letter code, no account, one offer and one
+answer, gone after a while. The battle never passes through the server. `server/ice.js` hands out STUN, plus a
+relay when `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set; the token never reaches the browser.
+
 `save-data.js` validates League, story and Skybound slots on client and server, and
 drops any field it does not know. Skybound saves without `best` are from before Storm Run.
 Changing the allowed slots also needs the SQL constraint migration, applied
