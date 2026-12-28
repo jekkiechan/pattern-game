@@ -4,12 +4,12 @@ import {locks, claw, fang} from './beast-animals.js';
 import {dragonHead, batWing} from './beast-monsters.js';
 
 const {sin, cos, PI} = Math;
-const ngon = (n, r, turn=0, ry=r) => Array.from({length:n}, (_, i) => [cos(i/n*TAU+turn)*r, sin(i/n*TAU+turn)*ry]);
-const STAR = [[0, 1.2], [.17, .17], [.7, 0], [.17, -.17], [0, -1.2], [-.17, -.17], [-.7, 0], [-.17, .17]];
+export const ngon = (n, r, turn=0, ry=r) => Array.from({length:n}, (_, i) => [cos(i/n*TAU+turn)*r, sin(i/n*TAU+turn)*ry]);
+export const STAR = [[0, 1.2], [.17, .17], [.7, 0], [.17, -.17], [0, -1.2], [-.17, -.17], [-.7, 0], [-.17, .17]];
 
 // ---- Shared pieces ---------------------------------------------------------
 // Muscled or armoured torso with two posed arms; joints are given per side.
-function warrior(K, {skin=K.pal.body, mat=0, wide=1, arms, fist=.3, cell=.13, waist=.6, bump=null, neck=true}) {
+export function warrior(K, {skin=K.pal.body, mat=0, wide=1, arms, fist=.3, cell=.13, waist=.6, bump=null, neck=true}) {
  K.bone('chest', 'root', [0, 1.4, 0]); K.bone('head', 'chest', [0, 3.35, .05]);
  K.clay(cell, c => {
   c.ball([0, 2.55, -.05], [.95*wide, .8, .62], {bone:'chest', color:skin}); c.ball([.42*wide, 2.72, .32], [.48*wide, .4, .3], {bone:'chest', pair:true, color:skin, k:.14});
@@ -40,13 +40,13 @@ function hilt(K, p, d, k, bone, {grip=K.pal.dark, metal=K.pal.gold}={}) {
  for (const s of [1, -1]) K.sweep([at(0, 0), at(s*.42*k, .02), at(s*.8*k, .3*k)], {w:[.16*k, .15*k, 0], h:[.13*k, .09*k, 0], n:6, seg:6, up:[0, 0, 1], color:metal, bone, mat:MAT.metal});
 }
 // Hanging cloth from the shoulders with a torn hem.
-function cloak(K, {top=3.2, low=.4, r0=.7, r1=1.7, open=.75, color, tip, bone='chest', z=-.1, tear=.55, glow=.6}) {
+export function cloak(K, {top=3.2, low=.4, r0=.7, r1=1.7, open=.75, color, tip, bone='chest', z=-.1, tear=.55, glow=.6}) {
  K.sheet((u, v) => {
   const a = lerp(open, TAU-open, u), fold = 1+.09*sin(u*38)*v, r = lerp(r0, r1, v**.8)*fold, rip = tear*(.5+.5*sin(u*61)*cos(u*23))*smooth(.6, 1, v);
   return [sin(a)*r*1.15, lerp(top, low, v)+rip, z+cos(a)*r*.85];
  }, 44, 9, {color, tip, tipGlow:glow, bone, flex:.12, mat:MAT.fur, edge:(u, v) => smooth(.88, 1, v)});
 }
-const star = (K, p, k, bone, o={}) => K.at(p, o.rot || [0, 0, 0], k, () => K.slab(STAR, {depth:.12, bevel:.4, color:[1, 1, 1], rim:K.pal.hot, glow:2.6, rimGlow:1.2, bone, mat:0}));
+export const star = (K, p, k, bone, o={}) => K.at(p, o.rot || [0, 0, 0], k, () => K.slab(STAR, {depth:.12, bevel:.4, color:[1, 1, 1], rim:K.pal.hot, glow:2.6, rimGlow:1.2, bone, mat:0}));
 
 // ---- Swords ----------------------------------------------------------------
 function dragonSword(K) {
@@ -199,7 +199,7 @@ export function arrow(K) {
  return {height:5.7, base:.35, mouth:['head', [0, 3.3, .9]], jaw:.2, lift:0, pose:(r, s) => { r.turn('halo', 0, 0, Math.sin(s.time*1.4)*.1); r.turn('armL', .38*Math.max(s.roar*.5, s.lunge), 0, 0); r.turn('armR', .3*Math.max(s.roar*.5, s.lunge), 0, 0); r.move('shot', 1.7*s.lunge, .1*s.lunge, 2.2*s.lunge); }};
 }
 
-// ---- Horned ones: chained demon, titan, nemesis ----------------------------
+// ---- Horned ones: chained demon, titan ----------------------------
 function demonHelm(K, {metal, trim, horn, jawed=true}) {
  const P = K.pal;
  K.bone('jaw', 'head', [0, -.22, .05]);
@@ -249,48 +249,7 @@ export function titan(K) {
  K.pair((s, n) => { for (let i = 0; i < 4; i++) K.sweep([[s*(1.0+i*.24), 3.25-i*.06, -.25], [s*(1.12+i*.3), 3.75-i*.06, -.35], [s*(1.3+i*.36), 4.1-i*.16, -.5]], {w:[.22, .15, 0], n:5, seg:3, color:rock, tip:P.hot, tipGlow:1.4, bone:'chest', mat:MAT.rock}); });
  return {height:5.2, base:.7, rim:1.25, mouth:['head', [0, 3.5, 1.2]], jaw:.5, pose:(r, s) => { r.turn('armL', s.lunge*1.0+Math.max(0, s.roar)*.15*Math.sin(s.time*14), 0, 0); r.turn('armR', -s.windup*.4, 0, 0); }};
 }
-export function nemesis(K) {
- const P = K.pal, armour = mix3(P.dark, [.02, .015, .035], .65);
- warrior(K, {skin:armour, mat:MAT.metal, wide:1.02, arms:{L:[[1.8, 2.3, .55], [1.6, 2.85, 1.45]], R:[[-1.8, 2.05, .55], [-1.5, 2.15, 1.55]]}, fist:0, cell:.15});
- K.pair((s, n) => {
-  const hand = s > 0 ? [1.6, 2.85, 1.45] : [-1.5, 2.15, 1.55];
-  K.orb(hand, [.24, .17, .26], {color:armour, bone:'arm'+n, mat:MAT.metal}); for (let i = 0; i < 5; i++) { const a = (i-2)*.42; claw(K, v3.add(hand, [sin(a)*.18, .02, cos(a)*.18]), v3.norm([sin(a), .15, cos(a)]), .55, .075, 'arm'+n, P.hot); }
-  batWing(K, s, n, {root:[.4, 3.0, -.45], span:1.02, lift:.22, skin:mix3(P.dark, P.hot, .45)});
-  // Four blade-wings below the leather pair.
-  for (let w = 0; w < 2; w++) for (let i = 0; i < 4; i++) { const a = lerp(.05, -.62, i/3)-w*.55, l = 2.3-i*.28-w*.45, d = [s*cos(a), sin(a)], p = [s*.55, 2.35-w*.4, -.7-w*.12]; K.sweep([p, [p[0]+d[0]*l*.5, p[1]+d[1]*l*.5+.22, p[2]-.12], [p[0]+d[0]*l, p[1]+d[1]*l, p[2]-.05]], {w:[.08, .19, 0], h:.05, n:4, seg:5, up:[0, 0, 1], color:armour, tip:P.hot, tipGlow:1, bone:'wing'+n, mat:MAT.metal}); }
-  for (let i = 0; i < 2; i++) K.sweep([[s*(1.1+i*.3), 3.15-i*.1, -.05], [s*(1.4+i*.35), 3.6-i*.1, -.1], [s*(1.5+i*.5), 4.05-i*.25, -.05]], {w:[.24, .16, 0], h:[.14, .1, 0], n:5, seg:4, color:armour, tip:P.hot, tipGlow:1, bone:'arm'+n, mat:MAT.metal});
- });
- K.at([0, 3.92, .18], [.06, 0, 0], 1.18, () => {
-  demonHelm(K, {metal:armour, trim:P.hot, horn:null});
-  for (let i = 0; i < 7; i++) { const s = (i-3)/3, l = 1.7-.55*Math.abs(s); K.sweep([[s*.4, .52-.1*Math.abs(s), 0], [s*.75, .55+l*.55, -.12], [s*(.85+.2*Math.abs(s)), .55+l, .08]], {w:[.13, .1, 0], n:6, seg:6, color:P.dark, tip:P.hot, tipGlow:1.6, bone:'head', mat:MAT.metal}); } // crown of horns
- });
- K.orb([0, 2.68, .6], [.2, .26, .12], {color:P.hot, glow:3.5, bone:'chest'}); K.hoop([0, 2.68, .56], .3, [0, .1, 1], {ry:.38, w:.05, n:5, seg:16, color:P.gold, bone:'chest', mat:MAT.metal});
- cloak(K, {top:2.0, low:.3, r0:.6, r1:1.25, open:.4, color:armour, tip:P.hot, tear:.5});
- return {height:5.7, base:.35, rim:1.7, mouth:['head', [0, 3.6, 1]], jaw:.5, flap:.24, beat:4.5};
-}
 
-// ---- Star hunter -----------------------------------------------------------
-export function orion(K) {
- const P = K.pal, night = P.dark.map(x => x*.3), line = P.light;
- const J = {L:[[1.8, 2.9, .7], [1.75, 3.5, 1.55]], R:[[-1.75, 2.95, -.05], [-.75, 3.25, .55]]};
- warrior(K, {skin:night, arms:J, wide:.98, fist:.2, cell:.14, waist:.52});
- K.clay(.14, c => { c.limb([.32, 1.2, 0], [.75, .6, .35], .36, .24, {bone:'root', pair:true, color:night}); c.limb([.75, .6, .35], [.8, .05, 0], .22, .14, {bone:'root', pair:true, color:night}); });
- K.at([0, 3.95, .1], [0, -.3, 0], 1.1, () => { // winged hunter's helm over a stern face
-  K.clay(.085, c => { c.ball([0, .1, 0], [.4, .46, .44], {bone:'head', color:night}); c.limb([0, -.1, .15], [0, -.3, .26], .28, .16, {bone:'head', color:night, k:.15}); c.limb([.04, .16, .42], [.3, .24, .32], .05, .08, {bone:'head', pair:true, color:P.hot, k:.06}); c.limb([0, .14, .42], [0, -.04, .5], .05, .07, {bone:'head', color:night, k:.06}); });
-  K.pair(s => { K.orb([s*.16, .09, .4], [.09, .04, .04], {rot:[0, s*.3, s*.2], color:P.eye, glow:5.5, bone:'head'}); for (let i = 0; i < 4; i++) K.sweep([[s*.38, .25-i*.06, .05], [s*(.62+i*.05), .55-i*.12, -.15], [s*(.8+i*.08), 1.1-i*.26, -.35]], {w:[.06, .13, 0], h:.03, n:4, seg:5, up:[0, 0, 1], color:P.body, tip:P.light, tipGlow:.7, bone:'head'}); });
-  K.sweep([[0, .42, .4], [0, .74, .1], [0, .6, -.35]], {w:[.04, .1, .04], h:[.05, .22, .05], n:6, seg:7, up:[0, 1, 0], color:P.hot, glow:.5, bone:'head'});
- });
- // Constellation: bright joints, thin lines, the famous three-star belt.
- const pts = {a:[1.18, 3.0, .5], b:[-1.18, 3.0, .5], c:[.42, 1.62, .66], d:[0, 1.55, .74], e:[-.42, 1.48, .66], f:[.8, .55, .62], g:[-.8, .55, .62], h:[0, 2.9, .68]};
- for (const [x, y] of ['ah', 'hb', 'ac', 'be', 'cd', 'de', 'cf', 'eg']) K.sweep([pts[x], pts[y]], {w:.022, n:4, seg:1, color:line, glow:1.8, bone:'chest'});
- for (const [k, p] of Object.entries(pts)) star(K, p, 'cde'.includes(k) ? .36 : k === 'a' || k === 'g' ? .42 : .3, 'chest');
- K.pair((s, n) => { const [el, hand] = J[n], sh = [s*1.18, 2.95, .45], e = v3.add(el, [0, 0, .32]), h = v3.add(hand, [0, 0, .28]); K.sweep([sh, e], {w:.022, n:4, seg:1, color:line, glow:1.8, bone:'arm'+n}); K.sweep([e, h], {w:.022, n:4, seg:1, color:line, glow:1.8, bone:'arm'+n}); star(K, e, .28, 'arm'+n); });
- K.at([1.45, 3.45, 1.45], [0, -.62, -.18], 1.1, () => { // bow of light, arrow drawn
-  K.pair(s => { K.sweep([[0, s*.05, .42], [0, s*.95, .32], [0, s*1.85, -.42], [0, s*2.1, -.25]], {w:[.09, .1, .06, 0], n:6, seg:14, up:[1, 0, 0], color:P.body, tip:P.light, tipGlow:1.8, bone:'armL', mat:MAT.metal}); K.sweep([[0, s*1.85, -.42], [0, 0, -1.7]], {w:.016, n:4, seg:1, color:line, glow:2.4, bone:'armL'}); star(K, [0, s*1.9, -.4], .22, 'armL', {rot:[0, .6, 0]}); });
-  K.sweep([[0, 0, -1.7], [0, 0, 1.0]], {w:.04, n:5, seg:2, color:line, glow:2.2, bone:'armL'}); K.sweep([[0, 0, .9], [0, 0, 1.1], [0, 0, 1.65]], {w:[.05, .15, 0], h:[.04, .07, 0], n:4, seg:4, up:[1, 0, 0], color:P.light, glow:3, bone:'armL'});
- });
- return {height:5.4, base:.1, rim:1.25, mouth:['head', [0, 3.7, .9]], jaw:.2, lift:0};
-}
 
 // ---- Meteor ----------------------------------------------------------------
 export function meteor(K) {
@@ -346,38 +305,7 @@ export function eye(K) {
  }};
 }
 
-// ---- Pattern and Unknown ---------------------------------------------------
-const mask = [[0, 1.25], [.42, 1.0], [.85, 1.02], [.95, .35], [.72, -.35], [.35, -.95], [0, -1.35], [-.35, -.95], [-.72, -.35], [-.95, .35], [-.85, 1.02], [-.42, 1.0]];
-export function pattern(K) {
- const P = K.pal, violet = [.46, .28, .95], gold = [1, .66, .34], pearl = [.98, .88, .96], deep = P.dark, C = [0, 3, 0];
- for (const n of ['ringA', 'ringB', 'ringC', 'ringD']) K.bone(n, 'root', C);
- K.bone('head', 'root', C); K.bone('jaw', 'head', [0, 2.35, .4]);
- // Nested hexagons counter-rotate behind a calm mother-of-pearl mask.
- const hexRing = (r, bone, z, w, color, glow) => { for (let i = 0; i < 6; i++) { const a = i/6*TAU, b = (i+1)/6*TAU, p = [cos(a)*r, 3+sin(a)*r, z], q = [cos(b)*r, 3+sin(b)*r, z]; K.sweep([p, mix3(p, q, .5), q], {w:[w*.7, w, w*.7], h:.07, n:4, seg:2, up:[0, 0, 1], color, glow, bone, mat:MAT.metal}); K.at(p, [0, 0, a], 1, () => K.slab(ngon(6, w*1.9), {depth:.12, bevel:.7, dome:.05, color:deep, rim:gold, rimGlow:1.1, bone})); } };
- hexRing(2.55, 'ringA', -.35, .11, gold, 0); hexRing(2.02, 'ringB', -.15, .12, violet, .15); hexRing(1.5, 'ringC', .0, .1, gold, 0);
- for (let i = 0; i < 6; i++) { // interlocking petals: each hexagon links its neighbours
-  const a = i/6*TAU+PI/6, c = [cos(a)*1.2, 3+sin(a)*1.2, -.3];
-  for (let j = 0; j < 6; j++) { const u = j/6*TAU+a, v = (j+1)/6*TAU+a, z = c[2]+(j%2 ? .08 : -.08); K.sweep([[c[0]+cos(u)*1.1, c[1]+sin(u)*1.1, z], [c[0]+cos(v)*1.1, c[1]+sin(v)*1.1, -z-.6]], {w:.06, h:.05, n:4, seg:1, up:[0, 0, 1], color:violet, tip:gold, glow:.5, bone:'ringD'}); }
-  const o = [cos(a)*2.62, 3+sin(a)*2.62, .1]; K.at(o, [0, 0, a], 1, () => K.slab(ngon(6, .42), {depth:.14, bevel:.72, dome:.12, color:mix3(violet, deep, .3), rim:gold, rimGlow:.8, bone:'ringA', mat:MAT.crystal})); star(K, [o[0], o[1], .4], .2, 'ringA');
- }
- K.at([0, 3.0, .35], [0, 0, 0], .98, () => guardianMask(K, {face:pearl, inner:mix3(violet, deep, .2), rim:gold}));
- K.sweep([[0, 1.75, 0], [0, 1.0, 0], [0, .1, 0]], {w:[.3, .14, .35], n:6, seg:8, color:violet, tip:gold, tipGlow:.8, bone:0, mat:MAT.crystal});
- return {height:5.7, base:.1, shift:.45, tone:{rim:[1, .66, .52], light:[.82, .70, 1]}, mouth:['head', [0, 2.5, 1]], jaw:.35, lift:0, pose:(r, s) => { const w = s.time*.6; r.turn('ringA', 0, 0, w*.6); r.turn('ringB', 0, s.roar*.5, -w); r.turn('ringC', 0, 0, w*1.4); r.turn('ringD', 0, 0, -w*.5); r.size('ringA', 1+.08*s.roar-.12*s.windup); r.size('ringB', 1-.1*s.roar); }};
-}
-// Carved face shared by the Pattern (serene) and the Unknown (splintered grin).
-function guardianMask(K, {face, inner, rim}) {
- const P = K.pal, m = MAT.crystal;
- K.slab(mask, {depth:.2, bevel:.86, dome:.32, color:face, rim, rimGlow:.3, bone:'head', mat:m});
- K.pair(s => {
-  K.sweep([[s*.12, .12, .5], [s*.42, .34, .46], [s*.78, .5, .3]], {w:[.05, .12, .03], h:.09, n:4, seg:5, up:[0, 0, 1], color:inner, bone:'head', mat:m}); // brow
-  K.sweep([[s*.14, .0, .5], [s*.4, .1, .5], [s*.66, .26, .38]], {w:[0, .11, 0], h:.05, n:4, seg:6, up:[0, 0, 1], color:P.eye, glow:5, bone:'head'});
-  K.sweep([[s*.68, .1, .32], [s*.56, -.35, .32], [s*.3, -.75, .3]], {w:[.02, .1, .02], h:.07, n:4, seg:5, up:[0, 0, 1], color:inner, bone:'head', mat:m});
-  for (let i = 0; i < 3; i++) K.sweep([[s*(.62+i*.12), .95-i*.3, 0], [s*(.95+i*.2), 1.4-i*.32, -.1], [s*(1.05+i*.3), 2.0-i*.55, -.2]], {w:[.17, .15, 0], h:.09, n:4, seg:4, up:[0, 0, 1], color:inner, tip:rim, tipGlow:.9, bone:'head', mat:m});
- });
- K.sweep([[0, .35, .52], [0, -.05, .66], [0, -.22, .56]], {w:[.05, .1, .12], h:.1, n:4, seg:4, up:[0, 0, 1], color:face, bone:'head', mat:m});
- K.at([0, .72, .42], [0, 0, PI/6], 1, () => K.slab(ngon(6, .2), {depth:.1, bevel:.6, color:P.eye, rim, glow:3, rimGlow:1, bone:'head', mat:0}));
- K.sweep([[-.2, -.52, .46], [0, -.56, .5], [.2, -.52, .46]], {w:[0, .05, 0], h:.05, n:4, seg:4, up:[0, 0, 1], color:P.eye, glow:2.4, bone:'jaw'});
-}
+// ---- Unknown ---------------------------------------------------
 // Nothing, wearing a cloak. Where a face should be there is a black hole, and it is never in one
 // place only: paler and smaller, the same figure stands behind itself on both sides.
 export function unknown(K) {

@@ -1,4 +1,4 @@
-// Fur, hoof and feather: wolf, cerberus, lion, bison, pegasus, unicorn, phoenix.
+// Fur, hoof and feather: wolf, lion, bison, pegasus, unicorn, phoenix.
 import {TAU, lerp, mix3, rnd, curve, MAT, v3} from './beast-kit.js';
 
 const {sin, cos, PI} = Math;
@@ -28,8 +28,8 @@ export function teeth(K, {x0, x1, y, z0, z1, n, up=.13, down=.12, head, jaw, dro
  } });
 }
 
-// ---- Wolf and cerberus -----------------------------------------------------
-export function wolfHead(K, {id='', furTip=K.pal.hot, fur=K.pal.body, muzzle=K.pal.light, ruff=1, cell=.072}={}) {
+// ---- Wolf -----------------------------------------------------
+export function wolfHead(K, {id='', furTip=K.pal.hot, fur=K.pal.body, muzzle=K.pal.light, ruff=1, cell=.072, mat=MAT.fur}={}) {
  const P = K.pal, head = 'head'+id, jaw = 'jaw'+id;
  K.bone(jaw, head, [0, -.18, .1]);
  K.clay(cell, c => {
@@ -43,12 +43,12 @@ export function wolfHead(K, {id='', furTip=K.pal.hot, fur=K.pal.body, muzzle=K.p
   c.cut([0, -.3, .95], [.13, .13, .6], {k:.08});
   c.paint([0, .4, .4], [.16, .22, .85], {color:P.dark, soft:.2});
   c.paint([.27, .16, .68], [.16, .08, .2], {color:P.dark, pair:true, soft:.12});
- }, {mat:MAT.fur});
+ }, {mat});
  K.clay(cell, c => {
   c.limb([.2, -.24, .1], [.06, -.29, 1.1], .15, .11, {bone:jaw, pair:true, k:.2, color:muzzle});
   c.ball([0, -.36, .5], [.24, .13, .6], {bone:jaw, k:.2, color:muzzle});
   c.cut([0, -.12, .75], [.09, .13, .55], {k:.08});
- }, {mat:MAT.fur});
+ }, {mat});
  K.orb([0, -.2, .72], [.11, .05, .46], {rot:[.03, 0, 0], color:P.mouth, glow:.9, bone:jaw});
  K.orb([0, -.17, .36], [.21, .2, .36], {color:P.mouth, glow:1.7, bone:head});
  teeth(K, {x0:.1, x1:.2, y:-.12, z0:1.02, z1:.42, n:5, head, jaw});
@@ -57,7 +57,7 @@ export function wolfHead(K, {id='', furTip=K.pal.hot, fur=K.pal.body, muzzle=K.p
   fang(K, [s*.115, -.1, 1.2], .34, .05, head); fang(K, [s*.09, -.24, 1.1], -.28, .042, jaw);
   // Ears: a cupped outer leaf with a darker lining in front of it.
   K.bone('ear'+n+id, head, [s*.3, .4, -.02]);
-  K.sweep([[s*.27, .28, .04], [s*.43, .84, -.02], [s*.54, 1.38, -.12]], {w:[.27, .22, 0], h:[.1, .06, 0], n:6, seg:4, up:[0, .2, -1], bone:'ear'+n+id, mat:MAT.fur, color:fur, tip:furTip});
+  K.sweep([[s*.27, .28, .04], [s*.43, .84, -.02], [s*.54, 1.38, -.12]], {w:[.27, .22, 0], h:[.1, .06, 0], n:6, seg:4, up:[0, .2, -1], bone:'ear'+n+id, mat, color:fur, tip:furTip});
   K.sweep([[s*.28, .4, .14], [s*.42, .84, .06], [s*.52, 1.24, -.05]], {w:[.15, .13, 0], h:.03, n:4, seg:3, up:[0, .2, -1], bone:'ear'+n+id, color:P.dark});
  });
  const m = ruff;
@@ -69,8 +69,7 @@ export function wolfHead(K, {id='', furTip=K.pal.hot, fur=K.pal.body, muzzle=K.p
 }
 
 // Chest and two striking forelegs shared by the big cats and dogs.
-export function forequarters(K, {fur=K.pal.body, bib=K.pal.light, bulk=1, clawLen=.42, paw=1, bibTip=K.pal.hot}={}) {
- const mat = MAT.fur;
+export function forequarters(K, {fur=K.pal.body, bib=K.pal.light, bulk=1, clawLen=.42, paw=1, bibTip=K.pal.hot, mat=MAT.fur, hair=true}={}) {
  K.bone('chest', 'root', [0, 1.2, -.3]);
  K.bone('armL', 'chest', [1.0*bulk, 2.25, .2]); K.bone('armR', 'chest', [-1.0*bulk, 2.25, .2]);
  K.clay(.15, c => {
@@ -91,9 +90,9 @@ export function forequarters(K, {fur=K.pal.body, bib=K.pal.light, bulk=1, clawLe
   }, {sym:false, mat});
   if (!clawLen) K.pair(k => K.sweep([v3.add(hand, [k*.1, .06, .02]), v3.add(hand, [k*.13, -.02, .28]), v3.add(hand, [k*.12, -.1, .56])], {w:[.17, .19, .1], h:[.24, .22, .08], n:8, seg:4, color:K.pal.dark, tip:K.pal.hot, tipGlow:.6, bone:b, mat:MAT.metal}));
   if (clawLen) for (let i = 0; i < 4; i++) claw(K, v3.add(hand, [(i-1.5)*.17*paw, .02, .58*paw-Math.abs(i-1.5)*.05]), v3.norm([(i-1.5)*.12, -.12, 1]), clawLen, .068*paw, b);
-  locks(K, [{c:[el[0], el[1], el[2]-.1], r:[.24, .24], n:6, len:.5, w:.15, lean:.5, color:fur, tip:bibTip}], {bone:b, flex:.03});
+  if (hair) locks(K, [{c:[el[0], el[1], el[2]-.1], r:[.24, .24], n:6, len:.5, w:.15, lean:.5, color:fur, tip:bibTip}], {bone:b, flex:.03});
  });
- locks(K, [
+ if (hair) locks(K, [
   {c:[0, 3.0, -.45], r:[.95*bulk, .45], n:15, len:.85, w:.24, lean:1.0, from:-PI*.1, to:PI*1.1, color:fur, tip:bibTip, curl:0, droop:.55},
   {c:[0, 2.4, .5], r:[.72*bulk, .45], n:10, len:.75, w:.22, lean:-.1, from:-PI, to:0, color:bib, tip:bib},
   {c:[0, 1.75, .45], r:[.62*bulk, .4], n:8, len:.75, w:.22, lean:-.05, from:-PI*.95, to:-PI*.05, color:bib, tip:bibTip}
@@ -107,21 +106,6 @@ export function wolf(K) {
  return {height:5.2, base:.75, mouth:['head', [0, 3.6, 2.4]], jaw:.5};
 }
 
-export function cerberus(K) {
- K.q *= .6; // three heads share one budget
- const P = K.pal, fur = P.dark.map(x => x*.55), tip = P.gold;
- forequarters(K, {fur, bib:mix3(fur, P.gold, .35), bulk:1.12, bibTip:tip, paw:1.1});
- for (const [id, x, y, z, yaw, k] of [['', 0, 3.95, .85, 0, 1.2], ['A', 1.15, 3.2, .75, .5, 1.02], ['B', -1.15, 3.2, .75, -.5, 1.02]]) {
-  K.bone('head'+id, 'chest', [x*.6, y-.5, z-.5]);
-  K.clay(.17, c => c.limb([x*.35, 2.3, -.2], [x, y-.12, z-.25], .55, .45*k, {bone:'head'+id, color:fur}), {sym:false, mat:MAT.fur});
-  K.at([x, y, z], [.12, yaw, 0], k, () => {
-   wolfHead(K, {id, fur, muzzle:mix3(fur, P.gold, .3), furTip:tip, ruff:.7, cell:.095});
-   K.hoop([0, -.1, -.42], .62, [0, .15, 1], {w:.09, n:6, seg:18, color:P.gold, bone:'head'+id, mat:MAT.metal});
-   for (let i = 0; i < 9; i++) { const a = i/9*TAU; K.sweep([[cos(a)*.62, sin(a)*.62-.1, -.42], [cos(a)*1.02, sin(a)*1.02-.1, -.38]], {w:[.09, 0], n:5, seg:1, color:P.bone, bone:'head'+id, mat:MAT.metal}); }
-  });
- }
- return {height:5.2, base:.75, rim:1.15, mouth:['head', [0, 3.9, 2.5]], jaw:.5};
-}
 
 // ---- Lion ------------------------------------------------------------------
 export function lion(K) {
@@ -223,7 +207,7 @@ export function featherWing(K, s, n, {root=[.42, 2.75, -.35], span=1, color=K.pa
 }
 
 // ---- Horses ----------------------------------------------------------------
-function horse(K, {coat, mane, maneTip, hoof}) {
+export function horse(K, {coat, mane, maneTip, hoof}) {
  const P = K.pal;
  K.bone('chest', 'root', [0, 1.3, -.4]); K.bone('neck', 'chest', [0, 2.6, .1]); K.bone('head', 'neck', [0, 3.95, .4]);
  K.bone('armL', 'chest', [.42, 2.2, .4]); K.bone('armR', 'chest', [-.42, 2.2, .4]); K.bone('tail', 'chest', [0, 1.3, -1]);
@@ -279,10 +263,10 @@ function horse(K, {coat, mane, maneTip, hoof}) {
   K.sweep([[0, 1.45, -1.1], [a*.8, 2.05, -1.75], [a*2.4, 1.6, -2.35*l], [a*3.4, .8+.4*rnd(i), -2.5*l]], {w:[.12, .24, .2, 0], h:[.08, .08, .05, 0], n:4, seg:6, up:[1, 0, 0], color:mane, tip:maneTip, tipGlow:.7, bone:'tail', flex:.2, mat:MAT.fur});
  }
 }
-export function pegasus(K, cfg) {
+export function pegasus(K) {
  const P = K.pal;
  horse(K, {coat:P.body, mane:P.hot, maneTip:P.light, hoof:P.steel});
- K.pair((s, n) => featherWing(K, s, n, {span:1.02, color:cfg.id === 22 ? P.body : P.light, tip:P.hot, back:P.dark}));
+ K.pair((s, n) => featherWing(K, s, n, {span:1.02, color:P.light, tip:P.hot, back:P.dark}));
  return {height:5.1, base:.7, mouth:['head', [0, 3.6, 1.7]], jaw:.17, flap:.4, beat:7};
 }
 export function unicorn(K) {

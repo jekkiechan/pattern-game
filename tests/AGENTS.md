@@ -20,6 +20,7 @@ follow the current workflow for additional suites as the project evolves.
 | Trainer Journey | `node tests/journey.mjs`, `python tests/journey_check.py`; rebuild if source changed |
 | Wind Road islands (`field-*.js`) | `node tests/field.mjs`, `python tests/field_check.py`, plus Trainer Journey checks |
 | Skybound | `node tests/climb.mjs`, `python tests/climber_check.py` |
+| Updates and offline play (`update.js`, `sw-template.js`) | `python tests/update_check.py` (serves two releases itself; name parts to run some) |
 | Shared HTML/CSS/assets | Browser suites for every affected game/mode; review screenshots |
 | CI or merge policy | `node tests/auto-merge.mjs` and affected workflow checks |
 | Accounts/persistence | `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/accounts_check.py`; also Beybattle, journey and Skybound suites |

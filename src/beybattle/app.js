@@ -674,6 +674,7 @@ if(outgrown)requestAnimationFrame(()=>requestAnimationFrame(()=>toast(`New! Win 
 new ResizeObserver(()=>{if(screen==='home')frameLobby();}).observe($('hero-space'));
 $('loading-note').classList.add('gone');setTimeout(()=>$('loading-note').hidden=true,options.motion?380:0);
 // beybattle.html#story opens the Wind Road, #learn the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
+window.patternAtRest=()=>screen==='home';   // a new version may reload the page here (update.js)
 function followLink(){if(location.hash==='#story'&&screen==='home'){history.replaceState(null,'',location.pathname+location.search);return openJourney();}const join=/^#(?:join-([a-z]{4})|friend)$/i.exec(location.hash);if(join){if(screen==='battle')return;history.replaceState(null,'',location.pathname+location.search);return playFriend(join[1]?.toUpperCase());}const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
 followLink();window.addEventListener('hashchange',followLink);
 document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel,.seat,.field-act,.talk')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});

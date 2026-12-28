@@ -179,7 +179,7 @@ export class Display {
   if (s && (!on || s.id !== id)) { s.beast.group.removeFromParent(); s = this.guest = null; }
   if (on && !s) {
    const beast = this.beast(id); s = this.guest = {id, beast, t:0};
-   beast.group.position.set(-.35, .1, -2.3); beast.group.rotation.set(0, .22, 0); beast.group.scale.setScalar(.74); this.studio.add(beast.group);
+   beast.group.position.set(-.35, .1, -2.3); beast.group.rotation.set(0, .22, 0); beast.group.scale.setScalar(.74*Math.min(1, 5/beast.height)); this.studio.add(beast.group); // crowns and antlers stay below the logo
   }
   this.wide = damp(this.wide ?? +on, +on, this.motion ? 5 : 90, dt);
   if (s) { s.t = Math.min(.715, s.t+dt*.24); s.beast.update(dt, this.motion ? s.t : .5, this.motion); }
