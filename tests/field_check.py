@@ -61,6 +61,8 @@ def touch(browser):
  page.evaluate('()=>{const s=__bey.field.sim,f=s.friends.find(f=>f.id==="sora");Object.assign(s.player,{x:f.x+2,y:f.y+1,px:f.x+2,py:f.y+1});}');tap('s=>s.friends.find(f=>f.id==="sora")');page.wait_for_selector('.scene-avatar[data-portrait="sora"]');page.keyboard.press('Enter');page.wait_for_timeout(150);page.evaluate("document.querySelector('.talk [data-journey=next]')?.click()")
  page.wait_for_function('document.body.dataset.scene==="field"')
  # Their face counts as much as their feet, and the talk button stays under the right thumb.
+ # A slow frame between finger down and finger up must not lose the tap.
+ page.evaluate("()=>document.querySelector('.field-pad').addEventListener('pointerdown',()=>{const end=performance.now()+600;while(performance.now()<end);},{once:true})")
  page.evaluate('()=>{const s=__bey.field.sim,f=s.friends.find(f=>f.id==="sora");Object.assign(s.player,{x:f.x+2,y:f.y+2,px:f.x+2,py:f.y+2});}');tap('s=>s.friends.find(f=>f.id==="sora")',FACE);page.wait_for_selector('.scene-avatar[data-portrait="sora"]');page.click('[data-journey="skip"]')
  page.wait_for_function('document.body.dataset.scene==="field"');page.wait_for_selector('.field-act.talk');box=page.locator('.field-act').bounding_box();assert box['x']>1180/2 and box['y']>820/2,('Talk button',box);page.context.close()
 def keys(browser):
