@@ -3,6 +3,7 @@ import {ROSTER,ROLES} from './roster.js';
 import {JOURNEY_KEY,COMPANIONS,CHARACTERS,CHAPTERS,CHATTER,BREEZES,freshJourney,readJourney,beginJourney,travelTo,leaveIsland,markQuest,catchBreeze,breezeCount,visitChapter,chooseDialogue,advanceDialogue,finishJourneyDuel,storyText} from './journey.js';
 import {FieldScreen,island} from './field-screen.js';
 import {RIBBONS} from './field-view.js';
+import {Likeness,drawn,moodFor,prepare} from './cast/stills.js';
 import {icon} from '../shared/icons.js';
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const title=value=>value.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
@@ -12,7 +13,7 @@ const trail=k=>{const p=SPOTS.map(s=>[s[k],s[k+1]]);return p.slice(1).reduce((d,
 
 export class TrainerJourney {
  constructor(root,{battle,home,storage,display,sound}){
-  Object.assign(this,{root,battle,home,storage,display,sound,storageOK:storage.storageOK,tab:'map',starter:0,resetPending:false,chat:null,fresh:-1});
+  Object.assign(this,{root,battle,home,storage,display,sound,storageOK:storage.storageOK,tab:'map',starter:0,resetPending:false,chat:null,fresh:-1,face:new Likeness()});
   this.state=readJourney(storage.read(JOURNEY_KEY,null));
   root.innerHTML='<div class="road-field" hidden></div><div class="road-page"></div>';
   this.page=root.querySelector('.road-page');this.host=root.querySelector('.road-field');
@@ -25,7 +26,7 @@ export class TrainerJourney {
  keep(state){this.state=state;this.storageOK=this.storage.write(JOURNEY_KEY,state);}
  save(){this.keep(this.state);}
  text(text){return escape(storyText(text,this.state,title(ROSTER[this.state.starter??0].name)));}
- portrait(id,classes=''){const c=CHARACTERS[id];return `<span class="trainer-portrait ${classes}" data-portrait="${id}" role="img" aria-label="${this.text(c.name)||'Your trainer'} portrait" style="--portrait-color:${c.color}"><img src="assets/trainers/${id}.webp" alt="" draggable="false"></span>`;}
+ portrait(id,classes=''){const c=CHARACTERS[id];return `<span class="trainer-portrait ${classes}" data-portrait="${id}" role="img" aria-label="${this.text(c.name)||'Your trainer'} portrait" style="--portrait-color:${c.color}"><img src="assets/trainers/${id}.webp" width="660" height="880" alt="" draggable="false"></span>`;}
  scene(name){document.body.dataset.scene=name;this.root.dataset.scene=name;}
  // --- coming and going -------------------------------------------------------
  open(){this.resetPending=false;this.chat=null;if(this.state.starter!==null&&this.state.place!==null)return this.land();this.render();}
@@ -39,13 +40,14 @@ export class TrainerJourney {
  status(){return `<span class="journey-save ${this.storageOK?'':'warn'}" role="status">${this.storage.user?'Saved for '+escape(this.storage.user.name):this.storageOK?'Progress saves on this device':'Storage unavailable · progress lasts this visit'}</span>`;}
  // Set foot on an island: a title card, the greeting, then it is yours to explore.
  land(focus){
-  const s=this.state,i=s.place,c=CHAPTERS[i],done=s.completed>i;clearTimeout(this.pause);this.page.innerHTML=this.storageOK?'':this.status();this.host.style.setProperty('--region',c.color);
+  const s=this.state,i=s.place,c=CHAPTERS[i],done=s.completed>i;clearTimeout(this.pause);this.page.innerHTML=this.storageOK?'':this.status();this.host.style.setProperty('--region',c.color);if(!s.scene)this.soon(done||s.quest[i]?[]:c.talks.arrive);
   if(this.field){this.host.hidden=false;this.field.start(i,s,{scene:s.scene?.part,woken:s.scene?.part==='after'&&s.scene.line>c.after.findIndex(l=>l.wave)});}else this.page.innerHTML+=`<div class="still-island"><img src="${island(i)}" alt=""></div>`;
   if(s.scene)return this.talk(focus);
-  const greet=!done&&!s.quest[i];this.scene('field');
-  if(!this.field)return greet?this.say(c.talks.arrive,()=>this.meet()):this.meet();
+  const greet=!done&&!s.quest[i],again=this.again;this.again=false;this.scene('field');
+  // Pictures only: nobody walks the quest, so its talks follow the greeting.
+  if(!this.field)return again?this.say([c.rematch[1]],()=>this.leave()):done?this.rematch():greet?this.say([...c.talks.arrive,...c.talks[0]||[],...c.talks[1]||[]],()=>this.meet()):this.meet();
   this.field.title(done?'The wind is back':'Chapter '+(i+1),c.place,done?'Welcome back!':c.title);
-  if(greet){this.field.talking=true;this.pause=setTimeout(()=>this.say(c.talks.arrive),1500);}
+  const hello=again?[c.rematch[1]]:greet?c.talks.arrive:null;if(hello){this.field.talking=true;this.pause=setTimeout(()=>this.say(hello),again?600:1500);}
  }
  stepped(done,step){
   this.keep(markQuest(this.state,this.state.place,step));this.field.state=this.state;const lines=CHAPTERS[this.state.place].talks[done];
@@ -56,6 +58,8 @@ export class TrainerJourney {
   if(wanted)return;const i=this.state.place,awake=this.state.completed>i,lines=[{speaker:id,text:CHATTER[id][+awake]}];
   if(awake&&this.field.sim.rival.id===id)lines[0].offer=true;this.say(lines);
  }
+ // Once an island is awake its first meeting stays in the past: one line, then straight into the ring.
+ rematch(){const i=this.state.place;this.chat=null;this.say([CHAPTERS[i].rematch[0]],()=>this.battle(i,this.state.starter));}
  meet(){this.keep(visitChapter(this.state,this.state.place));this.field&&(this.field.talking=true);this.sound.play('gasp',{power:.4});this.talk(true);}
  leave(){clearTimeout(this.pause);this.chat=null;this.keep(leaveIsland(this.state));this.tab='map';this.render(true);}
  // --- talking ----------------------------------------------------------------
@@ -77,10 +81,14 @@ export class TrainerJourney {
     ${picks?`<div class="dialogue-choices" role="group" aria-label="Your reply">${picks.join('')}</div>`:action?`<button class="g-btn ${scene.part==='before'?'red':''} dialogue-next big" data-journey="next">${action}</button>`:'<button class="dialogue-next" data-journey="next" aria-label="Next"><i></i></button>'}</div></div>`;
   const old=this.page.querySelector('.talk');if(old)old.outerHTML=html;else this.page.insertAdjacentHTML('beforeend',html);
   const talk=this.page.querySelector('.talk');talk.classList.toggle('same',this.voice===speaker&&!!old);this.voice=speaker;this.spoken=performance.now()+(still()?0:n*45);
+  // The drawn face over the plain picture, in the mood of the line, and the same mood on the island.
+  const mood=moodFor(entry,said),air=this.field?.sim?.awake?1:.1;if(drawn(speaker))this.face.show(talk.querySelector('.scene-avatar'),speaker,mood,{calm:still(),slow:this.display.tier===0,words:n*.045+.3,wind:air});this.field?.mood(speaker,mood);this.soon(lines.slice(line+1));
   this.sound.play('select',{power:.3,pitch:{echo:.62,kaede:.7,sora:.78,yuki:.95,aki:1.1,ren:1.25,mio:1.45}[speaker]??1});
   if(this.field)Object.assign(this.field.view,{low:innerWidth>innerHeight?.24:.6,lean:narrator?0:speaker==='trainer'?.3:-.3});
   if(focus)talk.querySelector('[data-story-focus]').focus({preventScroll:true});
  }
+ // Pictures for the lines ahead, so that nobody waits for a face.
+ soon(lines=[]){prepare(lines.flatMap(l=>[[l.speaker,moodFor(l)],...(l.choices||[]).map(c=>[l.replySpeaker||l.speaker,moodFor(l,c.reply)])]).slice(0,6));}
  // First tap finishes the sentence, the next one moves on.
  next(){
   const box=this.page.querySelector('.dialogue-text');if(box&&performance.now()<this.spoken){this.spoken=0;box.classList.add('done');return;}
@@ -132,7 +140,7 @@ export class TrainerJourney {
   switch(b.dataset.journey){
    case 'next':return this.next();
    case 'skip':return this.skip();
-   case 'rematch':this.chat=null;return this.meet();
+   case 'rematch':return this.rematch();
    case 'leave-field':return this.leave();
    case 'map':case 'journal':this.tab=b.dataset.journey;this.finale=false;break;
    case 'end-finale':this.finale=false;break;
@@ -143,7 +151,7 @@ export class TrainerJourney {
   }
   this.render(true);
  }
- frame(dt){this.field?.frame(dt);}
- complete(chapter,won){this.keep(finishJourneyDuel(this.state,chapter,won));}
+ frame(dt){this.field?.frame(dt);this.face.update(dt,!!this.field?.sim?.busy);}
+ complete(chapter,won){const again=this.state.completed>chapter;this.again=again&&won;this.keep(again?travelTo(this.state,chapter):finishJourneyDuel(this.state,chapter,won));}
 }
 const still=()=>document.body.classList.contains('reduced-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;

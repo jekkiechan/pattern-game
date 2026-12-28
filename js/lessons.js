@@ -1,7 +1,7 @@
 // What each lesson says, and the clip player the game and the picture guide share.
 // scripts/capture-lessons.py records <id>.mp4, <id>.webm, <id>.webp (poster) and
 // <id>-steps.webp (three key moments, shown whenever a clip should not or cannot move).
-const VERSION=6,FOLDER='assets/lessons/';
+const VERSION=7,FOLDER='assets/lessons/';
 const file=name=>`${FOLDER}${name}?v=${VERSION}`;
 export const HAND=file('hand.svg');
 
@@ -57,7 +57,7 @@ export const SKY_LESSONS=[
  {id:'sky-bop',icon:'counter',name:'Bop',line:'Land on a Hushling’s head!',steps:['Get above it','Drop down','Bop!'],
   alt:'A small purple Hushling floats beside the islands. The Bey flies over it, lands on its head and bounces up. Gems pop out.'},
  {id:'sky-storm',icon:'special',name:'Storm run',line:'Climb! Do not let it catch you.',steps:['Here it comes','Keep going','Pass a friend!'],
-  alt:'A purple storm with angry eyes climbs after the Bey. The Bey hops from island to island and passes the flag of a friend called Sora, 50 meters up.'},
+  alt:'A purple storm with angry eyes climbs after the Bey. The Bey hops from island to island and passes the flag of a friend called Gus, 50 meters up.'},
  {id:'sky-portal',icon:'portal',name:'Portal',line:'Flags save you. Reach the portal!',steps:['Touch the flag','Keep climbing','Portal!'],
   alt:'The Bey lands on an island with a green flag, which saves its place. It climbs on and lands in the glowing portal at the top. Stage clear.'},
 ];

@@ -9,7 +9,7 @@ Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers 
 Your Bey bounces by itself; you steer. Land in the middle of an island for a **Perfect**, chain five and you are in **flow**, where every gem counts double. Bop Hushlings by landing on their heads, fly through wind rings, and catch a magnet, a bubble or a rocket. A full bar gives one extra jump in mid-air.
 
 - **Stages.** Ten authored climbs through five sky worlds. Reach the portal to unlock the next one. Three medals each: the portal, every star, and no rescues. A missed jump goes back to the last flag and keeps the stars already collected. Clearing all ten earns God tier.
-- **Storm Run.** One endless climb, new every time, with a storm rising behind you that gets faster as you go. Friends from the Wind Road have left flags in the sky, from Sora at 50 m to Echo at 1500 m.
+- **Storm Run.** One endless climb, new every time, with a storm rising behind you that gets faster as you go. Friends from the Wind Road have left flags in the sky, from Gus at 50 m to Echo at 1500 m.
 - **Four Beys.** THE PATTERN is good at everything, Knight Shield turns sharpest, Serpent Coil reaches furthest and Leon Claw has the biggest burst. They are the real Beybattle models.
 - **Gems** add up over every climb, even a lost one, and unlock seven trails. Trails only change how you look.
 
@@ -19,9 +19,9 @@ Medals, best height, gems and choices save on the device. Saves from the first S
 
 The wind has stopped. Beys barely spin, islands are sinking, and small purple Hushlings sit where the breeze used to be. Choose **Wind Road** on the Beybattle home screen, name your trainer, pick a partner (Impact Drake, Knight Shield or Wizard Arrow) and find out why.
 
-The story has six chapters on six sky islands: Hoshimi Village, Whispering Cedars, Lantern Crossing, Mirror Lake, Ember Pass and the Sky Spire. Each one plays the same way: talk to the people who live there, **explore the island in 3D**, solve its trouble by walking and launching your Bey (light lamps, ring singing stones, chase off Hushlings), then battle in the ring. Win the wind seal and colour and wind sweep back over the whole island. Five hidden Breezes on each island are optional. Your answers are remembered later and written in your travel journal, and the sixth chapter ends the story.
+The story has six chapters on six sky islands: Kite Hill, Whispering Cedars, Lantern Crossing, Mirror Lake, Ember Pass and the Sky Spire. Each one plays the same way: talk to the people who live there, **explore the island in 3D**, solve its trouble by walking and launching your Bey (light lamps, ring singing stones, chase off Hushlings), then battle in the ring. Win the wind seal and colour and wind sweep back over the whole island. Five hidden Breezes on each island are optional. Your answers are remembered later and written in your travel journal, and the sixth chapter ends the story.
 
-On a touch screen, one thumb walks (or tap where you want to go) and the other launches. On a keyboard, use the arrows or WASD, and Space to launch or talk. The cast has illustrated portraits, and the same characters walk the islands as small 3D figures.
+On a touch screen, one thumb walks (or tap where you want to go) and the other launches. On a keyboard, use the arrows or WASD, and Space to launch or talk. The cast is drawn in code: portraits whose faces follow what they say, and the same characters walking the islands as small 3D figures.
 
 Story progress, your place on the island and dialogue save on this device, separately from League Run and Skybound. Losses and replays keep earned seals. Starting over asks first and resets only the story. If storage is unavailable, a notice says that progress lasts for the visit. Battles use the normal rules; opponents become more tactical along the route. In the Canvas view without 3D graphics the islands are skipped and the story goes from talk to battle.
 
@@ -250,7 +250,7 @@ Special moves summon the blade's spirit in a short slowed-down cut-in; name bann
 
 Skybound uses classic scripts under `js/climber/`. `engine.js` is a page-free 60 Hz simulation that reports events; `render.js` draws them over the whole screen between steps, and `sound.js` synthesizes every sound and the quiet tune. The platforms, Beys, gems and Hushlings are pictures rendered from 3D models by `scripts/sky-art.py`, with plain shapes standing in until they load. Stage routes are authored, the Storm Run is made as you climb, moving-platform travel is bounded, and crumbled platforms return after three seconds. Wind is telegraphed before it pushes. Medals are stored as earned bits, so replays cannot remove them. If browser storage is blocked, play continues for the current visit. The climb behind the menus is the real game playing itself.
 
-The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.js` walks, launches and solves them without a page or 3D, and `field-view.js` draws them. Each island is one merged mesh with moving parts on top, 37–85 draw calls in all.
+The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.js` walks, launches and solves them without a page or 3D, and `field-view.js` draws them. Each island is one merged mesh with moving parts on top, about 50–115 draw calls in all. The cast lives in `cast/`: one file per person holds the clothes, hair and moods, and both the drawn portrait and the 3D figure are built from it.
 
 ## Validation
 

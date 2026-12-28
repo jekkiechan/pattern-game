@@ -79,7 +79,7 @@ def story(browser):
   win_round(page,0);page.click('#result-next');win_round(page,0)
   assert page.evaluate('__bey.journey.completed')==chapter+1
   assert not page.locator('#result-loadout').is_visible()
-  page.click('#result-next');page.wait_for_selector('.scene-seal');assert page.evaluate('__bey.field.sim.awake')==(chapter==5),'The wind waits for its line; on the Spire that is the first one'
+  page.click('#result-next');page.wait_for_selector('.scene-seal');assert not page.evaluate('__bey.field.sim.awake'),'The wind waits for its line'
   for _ in range(6):
    if page.evaluate('__bey.field.sim.awake'):break
    page.click('.talk [data-journey="next"]')

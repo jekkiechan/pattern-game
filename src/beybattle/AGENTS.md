@@ -42,7 +42,8 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `journey-ui.js` | Partner choice, sky map, talking scenes, finale and journal |
 | `field-maps.js` | The six islands, drawn as text: one character is one tile |
 | `field-sim.js` | Walking, launching and everything it wakes; no DOM or Three.js |
-| `field-view.js`, `field-kit.js`, `field-props.js`, `field-people.js` | The islands and the cast in 3D |
+| `field-view.js`, `field-kit.js`, `field-props.js`, `field-people.js` | The islands in 3D, and the figures walking on them |
+| `cast/` | The people, drawn in code: `cast/<id>.js` is one person; `rig.js` draws portraits, `figure.js` builds the 3D figure, `stills.js` paints moods in talks |
 | `field-screen.js` | Thumb stick, launch button, goal card and hints around an island |
 
 Buttons, tiles, dialogs, slabs, counters and the dock are `css/game-ui.css`, shared with the other
@@ -139,8 +140,14 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - An island is hushed (grey, still) until its seal is won. That change is the reward:
   keep it big, and keep reduced motion to a plain cross-fade.
 - Every quest must be solvable by walking and launching alone; `tests/field.mjs` proves it.
-- Portraits track the current speaker, including reply-speaker changes. The cast in
-  `field-people.js` wears the same hair, colours and scarves as `assets/trainers/`.
+- The story turns on two phrases: Echo's “Never again” stopped the wind and “Again!” brings it
+  back. Each chapter should ask that question again; the Spire answers it.
+- Portraits track the current speaker, including reply-speaker changes, and each line's `mood`.
+- The cast is code only: no generated or traced pictures, and nobody is a likeness of a real
+  person. Change a person in `cast/<id>.js`, then run `node scripts/cast-stills.mjs`,
+  `scripts/road-art.py` and `scripts/capture-lessons.py sky-storm`.
+- Ids (`sora`, `ren`, `mio`, `aki`, `yuki`, `kaede`) are older than the names players see (Gus,
+  Tally, Fern, Miles, Lumi, Pepper). Saves, files and Skybound use the ids: never rename them.
 
 ## Rendering and validation
 

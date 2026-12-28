@@ -16,7 +16,7 @@ def visit(browser,state=None,query='',**options):
  context=browser.new_context(**options);context.set_default_timeout(240000);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
  if state:page.add_init_script(f"if(!localStorage.getItem('patternTrainerJourney'))localStorage.setItem('patternTrainerJourney',{json.dumps(state)})")
  page.goto(BASE+'/beybattle.html'+query+'#story');page.wait_for_function('window.__bey?.screen==="journey"');return page
-FACE=1   # how high a friend's face is
+FACE=1.35   # how high a friend's face is
 def explore(page):
  page.wait_for_function('document.body.dataset.scene!=="start"')
  if page.evaluate('!__bey.journey.quest[__bey.journey.place]&&__bey.journey.completed<=__bey.journey.place'):page.wait_for_selector('.talk');page.click('[data-journey="skip"]')
@@ -56,7 +56,7 @@ def touch(browser):
  page.wait_for_selector('.talk');assert page.evaluate('__bey.journey.quest[0]')>=1,'The finished step is saved';page.screenshot(path=str(OUT/'step-talk.png'))
  page.click('[data-journey="skip"]')
  # Come back later: the crates stay smashed and the goal has moved on.
- page.reload();page.wait_for_function('window.__bey?.screen==="home"');page.click('#play-journey');page.wait_for_function('document.body.dataset.scene==="field"');goal=page.locator('.goal-card b').inner_text();assert goal==['','Whack the windmill','Meet Ren at the ring'][page.evaluate('__bey.journey.quest[0]')],goal;assert page.evaluate('__bey.field.sim.smashed')==3
+ page.reload();page.wait_for_function('window.__bey?.screen==="home"');page.click('#play-journey');page.wait_for_function('document.body.dataset.scene==="field"');goal=page.locator('.goal-card b').inner_text();assert goal==['','Whack the windmill','Meet Tally at the ring'][page.evaluate('__bey.journey.quest[0]')],goal;assert page.evaluate('__bey.field.sim.smashed')==3
  # Tap a friend to talk.
  page.evaluate('()=>{const s=__bey.field.sim,f=s.friends.find(f=>f.id==="sora");Object.assign(s.player,{x:f.x+2,y:f.y+1,px:f.x+2,py:f.y+1});}');tap('s=>s.friends.find(f=>f.id==="sora")');page.wait_for_selector('.scene-avatar[data-portrait="sora"]');page.keyboard.press('Enter');page.wait_for_timeout(150);page.evaluate("document.querySelector('.talk [data-journey=next]')?.click()")
  page.wait_for_function('document.body.dataset.scene==="field"')

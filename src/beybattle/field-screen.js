@@ -123,5 +123,6 @@ export class FieldScreen {
  }
  // Lights, camera: who is speaking, and to whom.
  cast(id) { const {sim, view} = this, p = {x:sim.player.x, y:sim.player.y}, him = view.person(id); view.speak(him ? {x:him.x, y:him.y} : p, him ? p : null, id); }
- hush() { this.view?.speak(null); }
+ mood(id, name) { const {view} = this; if (!view) return; for (const p of [view.hero, ...view.people.values()]) p.mood(p.id === id ? name : 'calm'); }
+ hush() { this.view?.speak(null); this.mood(); }
 }
