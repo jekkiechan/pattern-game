@@ -85,7 +85,8 @@ current player experience, controls and detailed validation results.
 - An iPad calls itself a Mac: detect touch with `pointer:coarse`, not the user agent.
   Safari needs `-webkit-` prefixes, `playsinline muted` H.264 video and no
   `ctx.filter` or WebP encoding. Two-thumb controls act on `pointerdown`, because a
-  second finger sends no `click`.
+  second finger sends no `click`. Time a tap or flick by `event.timeStamp`, never by when its
+  handler runs: one slow frame in between would lose a real one.
 - Effects must communicate actual events, including blocked and finishing hits.
   Keep simultaneous effects readable and clear temporary effects between rounds.
 - Respect pause, focus loss, reduced motion and performance settings. Freeze

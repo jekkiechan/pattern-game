@@ -3,7 +3,7 @@ Run node tests/account-server.mjs first (rooms live in its database); set GAME_U
 Give `online` or `table` to run one half."""
 import os, shutil, sys
 from playwright.sync_api import sync_playwright
-from browser_common import BASE, OUT, TOUCH, errors, bad, observe, load, screen, inside, fits
+from browser_common import BASE, OUT, TOUCH, errors, bad, observe, load, screen, inside, fits, flick
 part=sys.argv[1] if len(sys.argv)>1 else ''
 duel='__bey.friends.duel'
 def device(b,name='',size=(390,844),**kw):
@@ -90,6 +90,7 @@ def table(b):
  p.wait_for_function('__bey.match.blades.every(b=>!b.steer)')
  # The far player's flick, from their own half, is their dash.
  p.wait_for_function('__bey.match.state==="playing"&&!__bey.match.lock');touch('touchStart',(200,300));touch('touchMove',(200,390));touch('touchEnd');p.wait_for_function('__bey.match.blades[1].stats.dashes===1');assert p.evaluate('__bey.match.blades[0].stats.dashes')==0
+ p.evaluate('()=>{const m=__bey.match;m.lock=null;m.lockCD=9;m.blades[1].dashCD=0}');flick(p,200,300,200,390,stall=450);assert p.evaluate('__bey.match.blades.map(b=>b.stats.dashes)')==[0,2],'a slow frame does not lose a flick'
  # A clash belongs to both: each player's button pushes their own side.
  p.evaluate('__bey.match.lock||__bey.match.startLock(1,0)');p.wait_for_selector('#seats[data-phase=clash]');p.tap('.seat.rival .seat-clash');p.tap('.seat.rival .seat-clash');p.tap('.seat.player .seat-clash');assert p.evaluate('__bey.match.lock?.push??[1,2]')==[1,2];p.screenshot(path=str(OUT/'friend-clash.png'))
  p.tap('#pause-button');t=p.evaluate('__bey.match.time');p.wait_for_timeout(300);assert p.evaluate('__bey.match.time')==t;p.tap('#resume-button')

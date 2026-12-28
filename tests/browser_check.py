@@ -121,8 +121,10 @@ def body(browser):
  page.evaluate('__bey.match.lock.t=.01');page.wait_for_function('!__bey.match.lock');assert page.locator('#clash-panel').is_hidden()
  assert page.evaluate('__bey.match.blades[1].spin')<spin-5 and page.evaluate('__bey.match.blades[0].stats.locks')==1
  page.evaluate('__bey.match.blades[0].dashCD=0');count=page.evaluate('__bey.match.blades[0].stats.dashes')
- page.evaluate('''()=>{const s=document.getElementById('scene'),r=s.getBoundingClientRect(),at=(t,x,y)=>s.dispatchEvent(new PointerEvent(t,{pointerId:1,button:0,clientX:r.x+x,clientY:r.y+y,bubbles:true}));const c=s.setPointerCapture;s.setPointerCapture=()=>{};at('pointerdown',500,400);at('pointermove',640,400);at('pointerup',640,400);s.setPointerCapture=c;}''')
- assert page.evaluate('__bey.match.blades[0].stats.dashes')==count+1,'a flick dashes'
+ box=page.locator('#scene').bounding_box();across=(box['x']+500,box['y']+400,box['x']+640,box['y']+400);dashes='__bey.match.blades[0].stats.dashes'
+ flick(page,*across,stall=450,late=True);assert page.evaluate(dashes)==count,'a slow drag is no flick'
+ flick(page,*across);assert page.evaluate(dashes)==count+1,'a flick dashes'
+ page.evaluate('__bey.match.lock=null;__bey.match.blades[0].dashCD=0');flick(page,*across,stall=450);assert page.evaluate(dashes)==count+2,'a slow frame does not lose a flick'
  page.evaluate('''()=>{const m=__bey.match,b=m.blades[1],r=m.radius-.7;m.time=8;Object.assign(b,{x:0,z:r,vx:0,vz:9,spin:15,thrown:.6,guard:0,decision:99});m.step();}''')
  page.wait_for_function('__bey.match.state==="over"');assert page.evaluate('__bey.match.reason')=='Over finish';assert 'OVER FINISH' in page.locator('#battle-announcement').inner_text().upper()
  screen(page,'result');page.screenshot(path=str(OUT/'result-winner.png'))

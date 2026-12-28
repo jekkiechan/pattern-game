@@ -21,6 +21,10 @@ def screen(page,name):page.wait_for_function('(name)=>__bey.screen===name',arg=n
 def finish(page,winner):
  page.evaluate('(winner)=>{const m=__bey.match;m.blades[1-winner].spin=0;m.step();}',winner)
  screen(page,'result')
+def flick(page,x1,y1,x2,y2,stall=0,late=False):
+ """A finger across the arena. The page hangs for `stall` ms on the way; `late` lifts the finger after that, not before."""
+ page.evaluate('''([x1,y1,x2,y2,stall,late])=>{const s=document.getElementById('scene'),make=(t,x,y)=>new PointerEvent(t,{pointerId:1,button:0,clientX:x,clientY:y,bubbles:true}),capture=s.setPointerCapture;s.setPointerCapture=()=>{};
+  const down=make('pointerdown',x1,y1);let up=late?null:make('pointerup',x2,y2);s.dispatchEvent(down);s.dispatchEvent(make('pointermove',x2,y2));const end=performance.now()+stall;while(performance.now()<end);up??=make('pointerup',x2,y2);s.dispatchEvent(up);s.setPointerCapture=capture;}''',[x1,y1,x2,y2,stall,late])
 def skip_intro(page):
  # Every fresh rival gets an entrance scene; players can always skip it. Done in
  # one step, because a later round's short title may end by itself.
