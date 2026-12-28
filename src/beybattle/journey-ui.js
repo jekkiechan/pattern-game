@@ -40,7 +40,7 @@ export class TrainerJourney {
  // Set foot on an island: a title card, the greeting, then it is yours to explore.
  land(focus){
   const s=this.state,i=s.place,c=CHAPTERS[i],done=s.completed>i;clearTimeout(this.pause);this.page.innerHTML=this.storageOK?'':this.status();this.host.style.setProperty('--region',c.color);
-  if(this.field){this.host.hidden=false;this.field.start(i,s,{scene:s.scene?.part});}else this.page.innerHTML+=`<div class="still-island"><img src="${island(i)}" alt=""></div>`;
+  if(this.field){this.host.hidden=false;this.field.start(i,s,{scene:s.scene?.part,woken:s.scene?.part==='after'&&s.scene.line>c.after.findIndex(l=>l.wave)});}else this.page.innerHTML+=`<div class="still-island"><img src="${island(i)}" alt=""></div>`;
   if(s.scene)return this.talk(focus);
   const greet=!done&&!s.quest[i];this.scene('field');
   if(!this.field)return greet?this.say(c.talks.arrive,()=>this.meet()):this.meet();
