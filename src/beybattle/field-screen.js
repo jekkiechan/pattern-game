@@ -25,10 +25,10 @@ export class FieldScreen {
  }
  get open() { return !!this.sim; }
  // --- in and out -----------------------------------------------------------
- start(index, state, {scene=null}={}) {
+ start(index, state, {scene=null, woken=false}={}) {
   this.close(); this.index = index; this.state = state; const done = state.completed > index, won = scene === 'after';
-  // Right after a win the island is still hushed: the wind comes back during the talk.
-  const sim = this.sim = new Field(index, {quest:scene ? 9 : state.quest[index], breezes:state.breezes[index], awake:done && !won}); this.acc = 0; this.met = !!scene;
+  // Right after a win the island is still hushed: the wind comes back during the talk, unless that line was read before a reload.
+  const sim = this.sim = new Field(index, {quest:scene ? 9 : state.quest[index], breezes:state.breezes[index], awake:done && (!won || woken)}); this.acc = 0; this.met = !!scene;
   if (scene) { const r = sim.ring; Object.assign(sim.player, {x:r.x, y:r.y+1, px:r.x, py:r.y+1, fx:0, fy:-1}); Object.assign(sim.bey, {x:r.x+.7, y:r.y+1.3, px:r.x+.7, py:r.y+1.3}); sim.busy = sim.met = true; }
   this.el.view.append(this.display.canvas); this.view = this.display.openField(sim, state.starter, ribbonOf(state)); if (scene) Object.assign(this.view.shot, {x:sim.ring.x, z:sim.ring.y, zoom:.8}); this.view.hum = t => { if (!sim.busy) this.sound.play('select', {pitch:TUNE[t.note]*1.1, power:.4}); };
   this.el.act.querySelector('img').src = `assets/blades/${state.starter}.webp`; this.fresh = index === 0 && !done && !state.quest[0] && !scene; this.moved = 0; this.launched = 0; this.host.dataset.island = index; this.card(); this.hint(); this.tally(); this.host.classList.toggle('awake', sim.awake);
@@ -66,10 +66,11 @@ export class FieldScreen {
  rest() { const s = this.el.stick; s.classList.remove('held'); s.removeAttribute('style'); }
  release() { this.stick = null; this.keys.clear(); this.fire = false; this.rest(); }
  press() { if (!this.sim || this.sim.busy) return; this.sound.start(); if (this.sim.talker()) this.sim.talk(); else this.fire = true; }
- // Tap a place to walk there, a friend to talk, or something to launch at it.
+ // Tap a place to walk there, a friend to talk, or something to launch at it. `at` is where the tap meets the ground, which is
+ // behind whatever stands under the finger, so a friend counts all the way from feet to hair.
  tap(cx, cy) {
-  if (!this.sim || this.sim.busy) return; const {sim, view} = this, r = this.display.canvas.getBoundingClientRect(), at = view.pick((cx-r.left)/r.width, (cy-r.top)/r.height); if (!at) return; const p = sim.player, far = o => Math.hypot(o.x-at.x, o.y-at.y+.35);
-  const friend = sim.friends.filter(f => far(f) < .9).sort((a, b) => far(a)-far(b))[0], thing = [...sim.things.values(), ...sim.hushlings.filter(h => h.alive)].filter(t => far(t) < .75 && !(t.on && t.char !== 'm')).sort((a, b) => far(a)-far(b))[0];
+  if (!this.sim || this.sim.busy) return; const {sim, view} = this, r = this.display.canvas.getBoundingClientRect(), at = view.pick((cx-r.left)/r.width, (cy-r.top)/r.height); if (!at) return; const p = sim.player, far = o => Math.hypot(o.x-at.x, o.y-at.y-.35), body = f => Math.hypot(f.x-at.x, Math.max(0, f.y-1.35-at.y, at.y-f.y));
+  const friend = sim.friends.filter(f => body(f) < .55).sort((a, b) => body(a)-body(b))[0], thing = [...sim.things.values(), ...sim.hushlings.filter(h => h.alive)].filter(t => far(t) < .75 && !(t.on && t.char !== 'm')).sort((a, b) => far(a)-far(b))[0];
   if (thing && !friend) { const d = Math.hypot(thing.x-p.x, thing.y-p.y), hit = () => { const n = Math.hypot(thing.x-p.x, thing.y-p.y) || 1; p.fx = (thing.x-p.x)/n; p.fy = (thing.y-p.y)/n; this.fire = true; }; if (d < 4 && sim.sees(p, thing)) return hit(); this.walk = {list:sim.path(thing.x, thing.y, 2.2), then:hit}; }
   else { const to = friend || at; this.walk = {list:sim.path(Math.round(to.x), Math.round(to.y), friend ? 1.2 : 0), then:friend && (() => { if (sim.talker()) sim.talk(); })}; }
   this.walk.stuck = 0; this.mark = {x:thing?.x ?? friend?.x ?? at.x, y:thing?.y ?? friend?.y ?? at.y};

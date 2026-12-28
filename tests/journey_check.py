@@ -84,6 +84,8 @@ def story(browser):
    if page.evaluate('__bey.field.sim.awake'):break
    page.click('.talk [data-journey="next"]')
   assert page.evaluate('__bey.field.sim.awake'),'The wind comes back during the talk'
+  if chapter==0:
+   page.click('.talk [data-journey="next"]');load(page);page.wait_for_selector('.scene-seal');assert page.evaluate('__bey.field.sim.awake'),'A reload after that line keeps the island awake'
   talk(page);assert page.locator('.region-card:not([disabled])').count()==min(chapter+2,6)
  assert page.locator('.finale').is_visible();assert page.evaluate("()=>{const c=document.querySelector('.finale-card').getBoundingClientRect();return c.left>=0&&c.right<=innerWidth&&c.top>=0&&c.bottom<=innerHeight;}"),'The ending fits a sideways phone';page.screenshot(path=str(OUT/'ending.png'));page.click('[data-journey="end-finale"]')
  load(page);assert page.evaluate('__bey.journey.completed')==6

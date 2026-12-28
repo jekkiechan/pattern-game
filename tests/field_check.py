@@ -16,6 +16,7 @@ def visit(browser,state=None,query='',**options):
  context=browser.new_context(**options);context.set_default_timeout(240000);page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
  if state:page.add_init_script(f"if(!localStorage.getItem('patternTrainerJourney'))localStorage.setItem('patternTrainerJourney',{json.dumps(state)})")
  page.goto(BASE+'/beybattle.html'+query+'#story');page.wait_for_function('window.__bey?.screen==="journey"');return page
+FACE=1   # how high a friend's face is
 def explore(page):
  page.wait_for_function('document.body.dataset.scene!=="start"')
  if page.evaluate('!__bey.journey.quest[__bey.journey.place]&&__bey.journey.completed<=__bey.journey.place'):page.wait_for_selector('.talk');page.click('[data-journey="skip"]')
@@ -43,8 +44,8 @@ def touch(browser):
  box=page.locator('.field-act').bounding_box();x1=page.evaluate(at)[0];t.press(2,box['x']+60,box['y']+60);page.wait_for_function('__bey.field.sim.bey.mode!=="heel"');t.lift(2);page.wait_for_function(f'__bey.field.sim.player.x>{x1}+.8');t.lift(1)
  pause(page,.2);still=page.evaluate(at);pause(page,.3);assert page.evaluate(at)==still,'Letting go stops you'
  # Tap a crate: walk there and launch at it.
- def tap(find):
-  steady(page);spot=page.evaluate('(find)=>{const f=__bey.field,t=eval(find)(f.sim),a=f.view.above(t.x,t.y,.3),r=document.getElementById("scene").getBoundingClientRect();return [r.left+a.x*r.width,r.top+a.y*r.height];}',find);page.touchscreen.tap(*spot)
+ def tap(find,height=.3):
+  steady(page);spot=page.evaluate('([find,height])=>{const f=__bey.field,t=eval(find)(f.sim),a=f.view.above(t.x,t.y,height),r=document.getElementById("scene").getBoundingClientRect();return [r.left+a.x*r.width,r.top+a.y*r.height];}',[find,height]);page.touchscreen.tap(*spot)
  page.evaluate('()=>{const s=__bey.field.sim;Object.assign(s.player,{x:12,y:8,px:12,py:8});}')
  tap('s=>[...s.things.values()].find(t=>t.char==="c")');page.wait_for_function('__bey.field.sim.smashed>0')
  for _ in range(6):
@@ -58,7 +59,10 @@ def touch(browser):
  page.reload();page.wait_for_function('window.__bey?.screen==="home"');page.click('#play-journey');page.wait_for_function('document.body.dataset.scene==="field"');goal=page.locator('.goal-card b').inner_text();assert goal==['','Whack the windmill','Meet Ren at the ring'][page.evaluate('__bey.journey.quest[0]')],goal;assert page.evaluate('__bey.field.sim.smashed')==3
  # Tap a friend to talk.
  page.evaluate('()=>{const s=__bey.field.sim,f=s.friends.find(f=>f.id==="sora");Object.assign(s.player,{x:f.x+2,y:f.y+1,px:f.x+2,py:f.y+1});}');tap('s=>s.friends.find(f=>f.id==="sora")');page.wait_for_selector('.scene-avatar[data-portrait="sora"]');page.keyboard.press('Enter');page.wait_for_timeout(150);page.evaluate("document.querySelector('.talk [data-journey=next]')?.click()")
- page.wait_for_function('document.body.dataset.scene==="field"');page.context.close()
+ page.wait_for_function('document.body.dataset.scene==="field"')
+ # Their face counts as much as their feet, and the talk button stays under the right thumb.
+ page.evaluate('()=>{const s=__bey.field.sim,f=s.friends.find(f=>f.id==="sora");Object.assign(s.player,{x:f.x+2,y:f.y+2,px:f.x+2,py:f.y+2});}');tap('s=>s.friends.find(f=>f.id==="sora")',FACE);page.wait_for_selector('.scene-avatar[data-portrait="sora"]');page.click('[data-journey="skip"]')
+ page.wait_for_function('document.body.dataset.scene==="field"');page.wait_for_selector('.field-act.talk');box=page.locator('.field-act').bounding_box();assert box['x']>1180/2 and box['y']>820/2,('Talk button',box);page.context.close()
 def keys(browser):
  # Keys, losing focus, and a Breeze that stays found.
  desk=visit(browser,story(completed=1,choices={0:'wonder'},place=1,quest=[2,1,0,0,0,0]),viewport={'width':1280,'height':800});explore(desk)
