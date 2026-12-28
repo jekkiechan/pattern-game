@@ -30,7 +30,7 @@ const TRAILS = [
  {id:'crown',name:'The Pattern',at:2500,colors:['#fff2b8','#ffd24a','#c9a8ff']}
 ];
 // Who left a flag on the Storm Run, and how high (metres).
-const FRIENDS = [{id:'sora',name:'Sora',at:50},{id:'mio',name:'Mio',at:150},{id:'aki',name:'Aki',at:300},{id:'yuki',name:'Yuki',at:500},{id:'ren',name:'Ren',at:750},{id:'kaede',name:'Kaede',at:1000},{id:'echo',name:'Echo',at:1500}];
+const FRIENDS = [{id:'sora',name:'Gus',at:50},{id:'mio',name:'Fern',at:150},{id:'aki',name:'Miles',at:300},{id:'yuki',name:'Lumi',at:500},{id:'ren',name:'Tally',at:750},{id:'kaede',name:'Pepper',at:1000},{id:'echo',name:'Echo',at:1500}];
 // Hand-made routes, one new idea at a time. Each letter is one landing: n steady, m moving, f crumbling,
 // b spring, c checkpoint. No jump ever needs a burst. `with` puts things on the way, by landing:
 // hush (bop it), ring (fly through it), magnet, bubble. `side` adds a gem islet: [landing it hangs beside, x].

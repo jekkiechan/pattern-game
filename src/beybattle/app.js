@@ -9,7 +9,7 @@ import {Display} from './renderer.js';
 import {Sound} from './audio.js';
 import {CanvasDisplay} from './fallback.js';
 import {TrainerJourney} from './journey-ui.js';
-import {CHAPTERS} from './journey.js';
+import {CHAPTERS,CHARACTERS} from './journey.js';
 import {SpecialEffects} from './special-effects.js';
 import {Entrance} from './entrance.js';
 import {Popups} from './popups.js';
@@ -447,9 +447,9 @@ function finishRound(){
    const chapter=session.chapter,c=CHAPTERS[chapter];
    journey.complete(chapter,session.won);
    $('result-eyebrow').textContent=c.place+' · '+(session.won?'You won!':'Good fight');
-   $('result-title').textContent=session.won?c.seal+' seal won!':'So close!';
-   $('result-description').textContent=session.won?'The wind is stirring. Come and see!':'Everybody loses sometimes. Try again, or explore the island first.';
-   session.won?nextStep('Wake the wind!','motion'):nextStep('Rematch!','retry');
+   $('result-title').textContent=!session.won?'So close!':journey.again?'Rematch won!':c.seal+' seal won!';
+   $('result-description').textContent=!session.won?`${CHARACTERS[c.loss.speaker].name}: “${c.loss.text}”`:journey.again?'':'The wind is stirring. Come and see!';
+   session.won?nextStep(journey.again?'Back to the island':'Wake the wind!','motion'):nextStep('Again!','retry');
    $('result-next').onclick=session.won?openJourney:()=>startJourneyBattle(chapter,journey.state.starter);
   }
  }

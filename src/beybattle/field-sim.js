@@ -28,7 +28,7 @@ export class Field {
   }));
   this.caught = breezes; this.stones = [...this.things.values()].filter(t => t.char === 'm').sort((a, b) => a.note-b.note);
   this.rival = {x:this.ring.x, y:this.ring.y-.8, id:island.rival, rival:true};
-  // On Ember Pass Ren hides by the ring; on other islands the rival simply waits in it.
+  // On Ember Pass Tally hides by the ring; on other islands the rival simply waits in it.
   if (!this.friends.some(f => f.id === island.rival) || awake) this.friends = this.friends.filter(f => f.id !== island.rival).concat(this.rival);
   this.player = {x:this.start.x, y:this.start.y, px:this.start.x, py:this.start.y, fx:0, fy:1, moving:false, slide:null, stun:0, knock:null, speed:0};
   this.bey = {x:this.start.x-.6, y:this.start.y+.3, px:0, py:0, mode:'heel', dir:{x:0, y:1}, t:0, fire:0, hit:new Set()}; this.bey.px = this.bey.x; this.bey.py = this.bey.y;

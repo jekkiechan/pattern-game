@@ -22,7 +22,7 @@ export const ISLANDS = [
   '~~~TTTTT~~~~TT...TT~~~',
   '~~~~~~~~~~~~~TTTTT~~~~'],
   // Each step: what to do, when it is done, and the gate that opens. `talks` in journey.js has the words.
-  steps:[{goal:'Smash 3 crates',need:{smash:3}},{goal:'Whack the windmill',need:{all:'W'},open:'D'},{goal:'Meet Ren at the ring',need:{ring:1}}]},
+  steps:[{goal:'Smash 3 crates',need:{smash:3}},{goal:'Whack the windmill',need:{all:'W'},open:'D'},{goal:'Meet Tally at the ring',need:{ring:1}}]},
  {friends:{1:'mio'},rival:'mio',rows:[
   '~~~~~~~~~~~~~~~~~~~~~~',
   '~~~~TTTTTTTTTTTT~~~~~~',
@@ -41,7 +41,7 @@ export const ISLANDS = [
   '~TT.gggg.TTTS..ggTT~~~',
   '~~TTTTTTTT~TTTTTT~~~~~'],
   song:[1,0,2],
-  steps:[{goal:'Cut the grass. Find 3 letters',need:{letters:3}},{goal:'Play the stones’ song',need:{song:1},open:'D'},{goal:'Meet Mio at the ring',need:{ring:1}}]},
+  steps:[{goal:'Cut the grass. Find 3 letters',need:{letters:3}},{goal:'Play the stones’ song',need:{song:1},open:'D'},{goal:'Meet Fern at the ring',need:{ring:1}}]},
  {friends:{1:'aki'},rival:'aki',night:true,rows:[
   '~~~~~~~~~~~~~~~~~~~~~~~~~~',
   '~~TTTTTTT~~~~~~~~~~TTTTT~~',
@@ -60,7 +60,7 @@ export const ISLANDS = [
   '~T.1..c.C..*.G.T~~~~~~~~~~',
   '~TS..c...YYY.ggT~~~~~~~~~~',
   '~TTTTTTTTTTTTTTT~~~~~~~~~~'],
-  steps:[{goal:'Carry fire to 4 lamps',need:{all:'t'}},{goal:'Cross the bridge to Aki’s ring',need:{ring:1}}]},
+  steps:[{goal:'Carry fire to 4 lamps',need:{all:'t'}},{goal:'Meet Miles across the bridge',need:{ring:1}}]},
  {friends:{1:'yuki'},rival:'yuki',snow:true,rows:[
   '~~~~~~~~~~~~~~~~~~~~~~~~',
   '~~~TTTTTTTTTTTTTTT~~~~~~',
@@ -79,7 +79,7 @@ export const ISLANDS = [
   '~~~TTT.....,....TTT~~~~~',
   '~~~~TG.1...S..c.T~~~~~~~',
   '~~~~TTTTTTTTTTTTT~~~~~~~'],
-  steps:[{goal:'Break the 3 ice crystals',need:{all:'k'},open:'D'},{goal:'Meet Yuki at the ring',need:{ring:1}}]},
+  steps:[{goal:'Break the 3 ice crystals',need:{all:'k'},open:'D'},{goal:'Meet Lumi at the ring',need:{ring:1}}]},
  {friends:{1:'kaede',2:'ren'},rival:'kaede',hot:true,rows:[
   '~~~~~~~~~~~~~~~~~~~~~~~~',
   '~~~RRRRRRRRRRRR~~~~~~~~~',
@@ -98,7 +98,7 @@ export const ISLANDS = [
   '~~RR.h..n,,...h.RR~~~~~~',
   '~~R.1..c.S..G.c*.R~~~~~~',
   '~~RRRRRRRRRRRRRRRR~~~~~~'],
-  steps:[{goal:'Wake the 3 fans',need:{all:'n'},open:'D'},{goal:'Find Ren',need:{talk:'ren'}},{goal:'Face Kaede at the ring',need:{ring:1}}]},
+  steps:[{goal:'Wake the 3 fans',need:{all:'n'},open:'D'},{goal:'Find Tally',need:{talk:'ren'}},{goal:'Face Pepper at the ring',need:{ring:1}}]},
  {friends:{1:'mio',2:'aki',3:'yuki',4:'kaede',5:'ren'},rival:'echo',dawn:true,rows:[
   '~~~~~~~~~~~~~~~~~~~~~~',
   '~~~~~~PPPPPPPPP~~~~~~~',
@@ -116,9 +116,9 @@ export const ISLANDS = [
   '~~~~PPPPP.,.PPPPP~~~~~',
   '~~~PPt..h.,.h..tPP~~~~',
   '~~~P...v..,..v...P~~~~',
-  '~~~P.C....f....c*P~~~~',
-  '~~~PP.5..1,2....PP~~~~',
-  '~~~~PP.3..S..4.PP~~~~~',
+  '~~~P.C.5..f....c*P~~~~',
+  '~~~PP.3..1,2.4..PP~~~~',
+  '~~~~PP....S....PP~~~~~',
   '~~~~~PPPPPPPPPPP~~~~~~'],
   song:[0,3,1,2],
   steps:[{goal:'Light both lamps',need:{all:'t'},open:'D'},{goal:'Play the Spire’s song',need:{song:1},open:'E'},{goal:'Climb to Echo',need:{ring:1}}]}

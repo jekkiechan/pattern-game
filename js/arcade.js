@@ -3,7 +3,7 @@
  const TIERS=[['Novice','#a9c8d6'],['Apprentice','#86dcb5'],['Advanced','#72cafa'],['Elite','#afabff'],['Champion','#ffbb74'],['Legendary','#ffb52e'],['Mythical','#ff5fc8'],['Transcendent','#3fe6ff'],['God','#ffe27a']];
  const WORLDS=['#7dffd9','#a5d9ff','#ffb27a','#d7b8ff','#ffe27a'];
  const CLIMB_RANKS=['Novice','Apprentice','Elite','Champion','Legendary','God'];
- const PLACES=['Hoshimi','Whispering Cedars','Lantern Crossing','Mirror Lake','Ember Pass','The Sky Spire'];
+ const PLACES=['Kite Hill','Whispering Cedars','Lantern Crossing','Mirror Lake','Ember Pass','The Sky Spire'];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  let stage;
  function openWhenReady(mode='login'){

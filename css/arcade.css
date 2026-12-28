@@ -45,7 +45,7 @@
 .spirit { --size:min(70cqi,132cqb); width:var(--size); height:auto; left:46%; top:46%; margin:calc(var(--size)*-.5) 0 0 calc(var(--size)*-.5); opacity:.95; animation:float 6s infinite alternate ease-in-out; }
 .flare { width:100%; height:100%; background:radial-gradient(circle,#ffe9a8b0,#b07bff55 32%,#b07bff00 66%); opacity:.35; transition:opacity .5s; } .surge .flare { opacity:.95; transition-duration:.1s; }
 /* The heroes stand to the right of the logo, so no face is ever behind a word. */
-.cast img { width:auto; height:150%; top:2%; } .cast img:nth-child(1), .cast img:nth-child(2) { display:none; } .cast img:nth-child(3) { right:1%; top:0; height:158%; animation:g-bob 4.2s ease-in-out infinite; }
+.cast img { width:auto; height:112%; top:2%; } .cast img:nth-child(1), .cast img:nth-child(2) { display:none; } .cast img:nth-child(3) { right:5%; top:-13%; height:112%; animation:g-bob 4.2s ease-in-out infinite; }
 
 .land { width:31%; height:auto; margin:-14.4% 0 0 -15.5%; filter:drop-shadow(0 10px 10px #0b2a6a40); } .l1 { left:25%; top:62%; } .l2 { left:57%; top:50%; } .l3 { left:82%; top:35%; animation:drift 3.4s infinite alternate ease-in-out; }
 .gate { width:36%; margin:-16.7% 0 0 -18%; left:43%; top:27%; } .hush { width:12%; height:auto; left:70%; top:60%; animation:g-bob 2.6s infinite ease-in-out; } .star { width:9%; height:auto; margin:-4.5% 0 0 -4.5%; animation:twinkle 1.6s infinite alternate ease-in-out; } .s1 { left:41%; top:44%; } .s2 { left:71%; top:20%; animation-delay:-.5s; }
