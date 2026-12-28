@@ -66,11 +66,11 @@ export class FriendTable {
  down(e) {
   if (!this.active || e.button || e.target.id !== 'scene' || !this.on.ready()) return; const i = this.owner(e.clientX, e.clientY);
   if (this.raw?.lock) return this.tap(i); if (this.raw?.state !== 'playing' || this.touches[i]) return;
-  this.touches[i] = {id:e.pointerId, x:e.clientX, y:e.clientY, fromX:e.clientX, fromY:e.clientY, at:performance.now()}; e.target.setPointerCapture(e.pointerId);
+  this.touches[i] = {id:e.pointerId, x:e.clientX, y:e.clientY, fromX:e.clientX, fromY:e.clientY, at:performance.now(), down:e.timeStamp}; e.target.setPointerCapture(e.pointerId);
  }
  up(e) {
   const i = this.touches.findIndex(t => t?.id === e.pointerId); if (i < 0) return; const p = this.touches[i]; this.touches[i] = null;
-  if (this.on.ready() && performance.now()-p.at <= 280) { const at = this.on.aim(this.raw.blades[i], this.raw.blades[1-i], p.fromX, p.fromY, e.clientX, e.clientY); if (at !== undefined) this.press(i, 'dash', at); }
+  if (this.on.ready() && e.timeStamp-p.down <= 280) { const at = this.on.aim(this.raw.blades[i], this.raw.blades[1-i], p.fromX, p.fromY, e.clientX, e.clientY); if (at !== undefined) this.press(i, 'dash', at); }
  }
  drop(id) { const i = this.touches.findIndex(t => t?.id === id); if (i >= 0) this.touches[i] = null; }
  release() { this.touches = [null, null]; this.keys.clear(); }

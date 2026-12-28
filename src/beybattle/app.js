@@ -527,12 +527,12 @@ $('scene').addEventListener('pointerdown',e=>{if(e.button!==0||pointerId!==null|
  if(screen!=='battle'||!match)return;
  if(match.state==='over'){if(finishDelay<1.6)finishDelay=Math.min(finishDelay,.05);return;}
  if(tapClash())return;
- pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,at:performance.now()};});
+ pointer={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,at:performance.now(),down:e.timeStamp};});
 $('scene').addEventListener('pointermove',e=>{if(pointerId!==e.pointerId||paused)return;inspected=Math.max(inspected,Math.hypot(e.clientX-downX,e.clientY-downY));if(screen==='battle'){if(pointer){pointer.x=e.clientX;pointer.y=e.clientY;}}else if(display.hero&&screen!=='result'){display.hero.rotation.y+=(e.clientX-inspectX)*.012;inspectX=e.clientX;}});
 // A quick flick across the arena is a dash; aiming near the rival homes in. Practice
-// accepts a slower one, so the first try works.
+// accepts a slower one, so the first try works. The finger's own times count: a slow frame must not lose a flick.
 function flick(e){
- const p=pointer;if(!p||paused||screen!=='battle'||match?.state!=='playing'||performance.now()-p.at>(mode==='practice'?600:280)||mode==='practice'&&!drill.allows('dash'))return;
+ const p=pointer;if(!p||paused||screen!=='battle'||match?.state!=='playing'||e.timeStamp-p.down>(mode==='practice'?600:280)||mode==='practice'&&!drill.allows('dash'))return;
  const at=aim(match.blades[0],match.blades[1],p.startX,p.startY,e.clientX,e.clientY);if(at===undefined)return;
  sound.start();if(mode==='friend')friends.duel.press('dash',at);else match.dash(0,at);updateHUD();
 }
