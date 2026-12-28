@@ -53,9 +53,10 @@ export class FieldScreen {
  // --- hands ----------------------------------------------------------------
  controls() {
   const {pad, stick, act} = this.el;
-  pad.addEventListener('pointerdown', e => { if (e.button || this.stick || !this.sim) return; e.preventDefault(); this.sound.start(); try { pad.setPointerCapture(e.pointerId); } catch { /* synthetic pointers have nothing to capture */ } this.stick = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, dy:0, at:performance.now(), on:false}; });
+  pad.addEventListener('pointerdown', e => { if (e.button || this.stick || !this.sim) return; e.preventDefault(); this.sound.start(); try { pad.setPointerCapture(e.pointerId); } catch { /* synthetic pointers have nothing to capture */ } this.stick = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, dy:0, at:e.timeStamp, on:false}; });
   pad.addEventListener('pointermove', e => { const s = this.stick; if (!s || s.id !== e.pointerId) return; let dx = e.clientX-s.x, dy = e.clientY-s.y; const d = Math.hypot(dx, dy); if (!s.on && d < 10) return; s.on = true; this.walk = null; if (d > REACH*1.5) { s.x += dx*(1-REACH*1.5/d); s.y += dy*(1-REACH*1.5/d); } const k = Math.min(1, REACH/d); s.dx = dx*k/REACH; s.dy = dy*k/REACH; stick.classList.add('held'); stick.style.left = s.x+'px'; stick.style.top = s.y+'px'; stick.style.setProperty('--dx', s.dx*REACH+'px'); stick.style.setProperty('--dy', s.dy*REACH+'px'); });
-  const up = e => { const s = this.stick; if (!s || s.id !== e.pointerId) return; const tap = e.type === 'pointerup' && !s.on && performance.now()-s.at < 450; this.stick = null; this.rest(); if (tap) this.tap(e.clientX, e.clientY); };
+  // Timed by when the finger moved, not by when this ran: one slow frame in between must not lose a tap.
+  const up = e => { const s = this.stick; if (!s || s.id !== e.pointerId) return; const tap = e.type === 'pointerup' && !s.on && e.timeStamp-s.at < 450; this.stick = null; this.rest(); if (tap) this.tap(e.clientX, e.clientY); };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, up);
   pad.addEventListener('contextmenu', e => e.preventDefault());
   // Pressed, not clicked: the other thumb is still on the stick.
