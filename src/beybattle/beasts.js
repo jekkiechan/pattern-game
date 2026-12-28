@@ -6,9 +6,12 @@ import {spiritMaterials, palette, fxGeometry, dropNoise, MAX_BONES} from './beas
 import * as animals from './beast-animals.js';
 import * as monsters from './beast-monsters.js';
 import * as arms from './beast-arms.js';
+import * as gods from './beast-gods.js';
 
-const {wolf, cerberus, lion, bison, pegasus, unicorn, phoenix} = animals, {dragon, serpent, kraken, dino, shark, shell} = monsters;
-const {sword, shield, scythe, arrow, chain, titan, nemesis, orion, meteor, eye, pattern, unknown} = arms;
+const {wolf, lion, bison, pegasus, unicorn, phoenix} = animals, {dragon, serpent, kraken, dino, shark, shell} = monsters;
+const {sword, shield, scythe, arrow, chain, titan, meteor, eye, unknown} = arms, {pattern, emperor, bigbang, orion, cerberus, nemesis, obsidian} = gods;
+// Blades that share an emblem with lesser ones but have a spirit of their own.
+const OWN = {22:bigbang, 26:obsidian, 30:emperor};
 const MOTIFS = {wolf, cerberus, lion, bison, pegasus, unicorn, phoenix, dragon, serpent, kraken, dino, shark, shell, sword, shield, scythe, arrow, chain, titan, nemesis, orion, meteor, eye, pattern, unknown};
 const QUALITY = [.55, .8, 1];
 // The densest sculpts model slightly coarser so every creature draws under 30k triangles.
@@ -59,7 +62,7 @@ export class Rig {
 }
 
 export function createBeast(cfg, {tier=2}={}) {
- const pal = palette(cfg), kit = new Kit(pal, (QUALITY[tier] ?? 1)*(DENSITY[cfg.motif] ?? 1)), def = (MOTIFS[cfg.motif] || MOTIFS.unknown)(kit, cfg);
+ const pal = palette(cfg), kit = new Kit(pal, (QUALITY[tier] ?? 1)*(DENSITY[cfg.motif] ?? 1)), def = (OWN[cfg.id] || MOTIFS[cfg.motif] || MOTIFS.unknown)(kit, cfg);
  if (kit.bones.length > MAX_BONES) throw new Error(`${cfg.motif}: ${kit.bones.length} bones`);
  const group = new T.Group(), body = new T.Group(), geometry = kit.geometry(), fx = fxGeometry(tier > 1 ? 1 : .6);
  const mats = spiritMaterials(def.tone ? {...pal, ...def.tone} : pal, {height:def.height, base:def.base ?? .8, rim:def.rim, shift:def.shift, vein:def.vein}), u = mats.u;

@@ -10,6 +10,7 @@ let tab='climb',storageAvailable=true,toastFrames=0,coachFrames=0,banked=0,touch
 const keys={},held={left:false,right:false,drop:false};
 const bits3=m=>[1,2,4].filter(b=>m&b).length,completed=()=>{let n=0;while(n<10&&(progress.medals[n]&1))n++;return n;};
 const medalCount=()=>progress.medals.reduce((a,m)=>a+bits3(m),0),homeShown=()=>!$('menu').hidden&&tab==='climb';
+window.patternAtRest=homeShown;   // a new version may reload the page here
 function saveProgress(){
  storageAvailable=trainerStorage.write('climberSkybound',progress);
  if(!storageAvailable){$('save-note').textContent=trainerStorage.user?'Saving is off on this device. Keep this tab open until your trainer syncs.':'Saving is off. Your climb lasts for this visit.';$('save-note').classList.add('storage-notice');}

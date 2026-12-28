@@ -61,15 +61,15 @@ function backFins(K, path, ups, {n=14, h=.45, w=.2, bones, bone=0, from=.05, to=
 const grip = (K, hand, b, k=1) => { for (let i = 0; i < 4; i++) { const a = (i-1.5)*.42; claw(K, hand, v3.norm([sin(a), i === 0 || i === 3 ? -.1 : .12, cos(a)]), .55*k, .085*k, b); } };
 
 // A long eastern dragon winding out of the blade.
-function coilDragon(K, cfg) {
- const P = K.pal, destroyer = cfg.id === 30;
+function coilDragon(K) {
+ const P = K.pal;
  const path = [[.35, .1, .3], [1.15, .55, .2], [.72, 1.0, -.95], [-.85, 1.4, -.95], [-1.25, 1.85, .25], [-.15, 2.25, .85], [.85, 2.75, .1], [.42, 3.45, -.5], [0, 3.95, -.05], [0, 4.15, .5]];
  const ups = path.map(([x, , z], i) => i > 7 ? [0, .5, -1] : i > 5 ? [x*.5, .6, z-.8] : [x*.8, .75, z*.8]);
  K.bone('chest', 'root', [0, 1.2, 0]); K.bone('neck', 'chest', [.6, 2.7, .1]); K.bone('head', 'neck', [0, 3.95, 0]);
  const bones = ['root', 'root', 'chest', 'chest', 'chest', 'chest', 'neck', 'neck', 'head', 'head'];
  K.sweep(path, {w:[.12, .3, .42, .5, .53, .52, .46, .4, .36, .33], n:14, seg:52, up:ups, color:mix3(P.dark, P.body, .6), tip:P.body, belly:P.light, bones, mat:MAT.scale});
  backFins(K, path, ups, {n:20, h:.42, bones, from:.12, to:.92});
- K.at([0, 4.2, .62], [.14, 0, 0], 1.12, () => dragonHead(K, {crown:destroyer, horn:destroyer ? P.hot : P.bone}));
+ K.at([0, 4.2, .62], [.14, 0, 0], 1.12, () => dragonHead(K));
  // Forearms reach from the front loop with spread talons.
  K.bone('armL', 'chest', [.55, 2.35, .7]); K.bone('armR', 'chest', [-.9, 2.0, .7]);
  K.pair((s, n) => {
@@ -77,7 +77,6 @@ function coilDragon(K, cfg) {
   K.clay(.12, c => { c.limb(sh, el, .32, .2, {bone:'arm'+n}); c.limb(el, hand, .23, .14, {bone:'arm'+n, k:.12}); c.ball(hand, [.23, .15, .23], {bone:'arm'+n, k:.12}); }, {sym:false, mat:MAT.scale});
   grip(K, v3.add(hand, [0, 0, .12]), 'arm'+n);
   locks(K, [{c:el, r:[.14, .14], n:5, len:.6, w:.15, lean:.8, color:P.body, tip:P.hot, tipGlow:.8}], {bone:'arm'+n, flex:.06});
-  if (destroyer) batWing(K, s, n, {root:[.4, 2.9, -.55], span:.92, lift:.15});
  });
  // Tail tip flares out on the far side so the whole body reads as one ribbon.
  K.bone('tail', 'root', [0, .5, -.4]);
@@ -135,7 +134,7 @@ function drake(K, cfg) {
  K.sweep([[1.92, 1.25, -1.55], [2.15, 1.6, -1.4], [2.3, 2.15, -1.2]], {w:[.05, .3, 0], h:.06, n:4, seg:4, up:[0, 0, 1], color:P.hot, tipGlow:1, bone:'tail', flex:.05});
  return {height:5.4, base:.7, mouth:['head', [0, 3.95, 2.4]], jaw:.6, flap:.36, beat:wyvern ? 7 : 5.5};
 }
-export const dragon = (K, cfg) => (cfg.id === 2 || cfg.id === 30 ? coilDragon : drake)(K, cfg);
+export const dragon = (K, cfg) => (cfg.id === 2 ? coilDragon : drake)(K, cfg);
 
 // ---- Serpent ---------------------------------------------------------------
 export function serpent(K) {

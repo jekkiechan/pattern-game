@@ -1,10 +1,11 @@
-// Offline play. Each version is a complete copy of the site, so a page never mixes old and
-// new files. A new version takes over once every tab and the home-screen app are closed.
+// Offline play. Each version is a complete copy of the site. A new one takes over as soon as all of
+// it is saved, so the next page opened is new; pages already open reload themselves when nobody is
+// playing (src/shared/update.js). Waiting for every tab to close left players on old versions for weeks.
 const CACHE=`pattern-${VERSION}`;
 const url=path=>new URL(path,self.registration.scope).href;
 
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>
- cache.addAll(FILES.map(file=>new Request(url(file),{cache:'reload'}))))));
+ cache.addAll(FILES.map(file=>new Request(url(file),{cache:'reload'})))).then(()=>self.skipWaiting())));
 
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('pattern-')&&key!==CACHE)await caches.delete(key);

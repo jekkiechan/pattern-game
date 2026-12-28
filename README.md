@@ -63,6 +63,19 @@ The eight blades of Mythical tier and above have a special move with a rule nobo
 | DIABLO NEMESIS | Mythical | **Zero-G Void.** The rival loses its grip, and three boulders fall where it is heading. | Get out of the shadows: steer away or dash |
 | OBSIDIAN FANG | Mythical | **Thorn Armor.** Every hit on him is weakened and makes his thorns grow; then they all fly out. | Leave him alone, then guard |
 
+Their spirits play out the same idea as the move:
+
+| Blade | Its spirit |
+| --- | --- |
+| THE PATTERN | Order. A king in black-violet and gold armour, with wings of honeycomb tiles in every colour. |
+| THE UNKNOWN | Nothingness. A hooded void with a black hole for a face, standing in several places at once. |
+| L-DRAGO DESTROY | No end. A dragon of fire bursts out of a burning ring of three serpents that chase each other. |
+| BIG BANG PEGASIS F:D | The first second of everything. A midnight horse full of stars, with a young galaxy turning behind it. |
+| PHANTOM ORION | The night sky, hunting. Star-tipped antlers hold the moon, and five stars circle him. |
+| HELL KERBECS | The gate nobody leaves. Three black hounds with manes of violet fire, chained to their gate. |
+| DIABLO NEMESIS | Where weight ends. His armour hangs in pieces round a falling star, before a broken moon. |
+| OBSIDIAN FANG | Do not touch. A wolf of black volcanic glass, with thorns where others have fur. |
+
 ## Look and home screen icon
 
 Every page shares one look: deep navy with cyan and gold, leaning buttons, tiles, slabs and counters from one kit (`css/game-ui.css`), one icon set (`assets/ui/icons.svg`), a dock at the bottom, and self-hosted type: the game's own cuts of Anybody for headings, buttons and labels, Rubik for sentences (Noto Serif for the story's narrator and journal). `scripts/build-fonts.py` cuts the display fonts. Logos, icons, islands, cards and platforms are 3D models rendered in code by the scripts in `scripts/`. Font licenses are in `assets/fonts/`. On an iPad or phone, use **Share → Add to Home Screen** (Safari) or **Install app** (Chrome) to open the arcade full screen from its own icon. It still needs an internet connection.
@@ -165,7 +178,7 @@ CI requires these suites alongside existing checks.
 
 ## Run and build
 
-The game works offline once it has been opened online and finished downloading (about 14 MB). `npm run build` writes `sw.js`, which lists those files; rebuild and commit it after changing any page or asset. An update arrives after the app is opened online, fully closed and opened again.
+The game works offline once it has been opened online and finished downloading (about 14 MB). `npm run build` writes `sw.js`, which lists those files; rebuild and commit it after changing any page or asset. An update installs itself: it downloads in the background, and a page that is open reloads once, at a quiet moment on its home screen, never during a battle, a climb or an open dialog.
 
 Serve this directory with `python -m http.server 8000`. The committed bundles run without installing packages or contacting a CDN. To change game or shared account source, run `npm ci` and `npm run build` (Node 20+). Commit the rebuilt `assets/beybattle.js` and `assets/accounts.js` alongside source changes. GitHub Pages publishes the repository root of `main`.
 

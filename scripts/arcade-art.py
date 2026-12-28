@@ -30,8 +30,6 @@ KIT='''()=>{
    for(const draw of draws){draw();g.clearRect(0,0,w,h);g.drawImage(d.canvas,0,0);const p=g.getImageData(0,0,w,h).data;for(let i=0;i<p.length;i+=4){const a=p[i+3];sum[i]+=p[i]*a;sum[i+1]+=p[i+1]*a;sum[i+2]+=p[i+2]*a;sum[i+3]+=a;}}
    const image=g.createImageData(w,h);for(let i=0;i<sum.length;i+=4){const a=sum[i+3]||1;for(let k=0;k<3;k++)image.data[i+k]=sum[i+k]/a;image.data[i+3]=sum[i+3]/draws.length;}g.putImageData(image,0,0);return c;},
   bounds(c,floor=10){const {width:w,height:h}=c,p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]>floor){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}return [x0,y0,x1-x0+1,y1-y0+1];},
-  // The spirit's light turns greenish on its own; on the page it should read as gold.
-  warm(c){const out=kit.canvas(c.width,c.height),g=out.getContext('2d');g.filter='hue-rotate(-14deg) saturate(1.25)';g.drawImage(c,0,0);return out;},
   crop(c,[x,y,w,h],width){const out=kit.canvas(width,Math.round(width*h/w)),g=out.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(c,x,y,w,h,0,0,out.width,out.height);return out;},
   // The transparency plane is stored without loss, so a few clean steps keep glows light to download.
   file(name,c,quality,steps=20){const g=c.getContext('2d',{willReadFrequently:true}),image=g.getImageData(0,0,c.width,c.height),p=image.data;
@@ -51,9 +49,9 @@ PATTERN='''()=>{const {art}=window,TURN=Math.PI/3,FRAMES=12,COLS=4,WIDE=620;art.
  const still=art.blur([()=>art.pose(.3)]),high=Math.round(WIDE*box[3]/box[2]),sheet=art.canvas(WIDE*COLS,high*FRAMES/COLS),g=sheet.getContext('2d');
  frames.forEach((c,i)=>g.drawImage(art.crop(c,box,WIDE),i%COLS*WIDE,Math.floor(i/COLS)*high));
  return [art.file('pattern-still.webp',art.crop(still,box,900),.76),art.file('pattern-spin.webp',sheet,.48,8)];}'''
-SPIRIT='''()=>{const {art}=window,{d}=art;art.studio(31);d.hero.visible=false;const b=d.beast(31),g=b.group;for(let i=0;i<24;i++)b.update(.05,.5,true);
- g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);d.studio.add(g);art.size(1300,1300);art.cam([0,2.4,12.5],[0,2.5,0],36);art.grade(1,.75);d.draw(d.studio);
- const c=art.blur([()=>d.draw(d.studio)]);g.removeFromParent();d.hero.visible=true;return [art.file('pattern-spirit.webp',art.warm(art.crop(c,art.bounds(c,24),780)),.66,12)];}'''
+SPIRIT='''()=>{const {art}=window,{d}=art;art.studio(31);d.hero.visible=false;const b=d.beast(31),g=b.group;for(let i=0;i<24;i++)b.update(.05,.62,true);
+ g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.setScalar(1);d.studio.add(g);art.size(1300,1300);art.cam([0,2.4,13.8],[0,2.5,0],36);art.grade(1,.75);d.draw(d.studio);
+ const c=art.blur([()=>d.draw(d.studio)]);g.removeFromParent();d.hero.visible=true;return [art.file('pattern-spirit.webp',art.crop(c,art.bounds(c,24),780),.66,12)];}'''
 STADIUM='''()=>{const {art}=window,{d}=art;d.fighters.forEach(f=>{f.root.visible=f.launcher.visible=false;});d.stadium.cheer(1);
  for(let i=0;i<8;i++)d.stadium.update(.1,{time:3,radius:d.match.radius,playing:true,motion:true,excitement:1});
  art.size(1500,1180);art.cam([0,2.5,9.6],[0,3.35,0],60);art.grade(d.stadium.exposure??1,.6);d.draw(d.world);const c=art.canvas(1400,1101),g=c.getContext('2d');g.filter='blur(1.6px)';g.drawImage(d.canvas,-4,-4,1408,1109);

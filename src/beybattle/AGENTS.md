@@ -22,7 +22,7 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `camera.js`, `post.js` | Shots, shake, hit-stop and slow motion; HDR, bloom and tone mapping |
 | `models.js`, `blade-*.js` | 33 sculpted blades, launcher, spin blur, showroom light |
 | `stadium.js`, `stadium-*.js` | Six arenas: bowl, gates, crowd, lights, screens |
-| `beasts.js`, `beast-*.js` | Skinned spirits for the entrance and specials |
+| `beasts.js`, `beast-*.js` | Skinned spirits for the entrance and specials; the top tiers live in `beast-gods.js` |
 | `vfx.js`, `vfx-*.js` | Pooled sparks, rings, shells, debris and confetti |
 | `signature-rules.js` | The rules of the eight top-tier special moves, and `answer()`: what to tell the player facing one |
 | `signatures.js` | One table of how those moves are staged: length, camera, banner |
@@ -151,6 +151,9 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   bites, rocks, thorns), in every view and with reduced motion too, and never changes it. Keep solids opaque; see-through layers cost phones.
 - The name card and the summoned figure share the strip between scoreboard and buttons.
   On short phones the card shrinks first (`place()`), then the camera backs off (`nameBand`).
+- A top-tier spirit is one idea given a body, the same idea its special plays out (nothingness, order, an endless
+  dragon). Give it a silhouette and colours no other spirit has, dark bodies with light only in the accents
+  (`tone.rim` tints everything: keep it dim), and an honest `height`, which keeps crowns below the home logo.
 - White-hot cores may cover a blade for about 0.1 s only. Keep energy in rings,
   streaks and embers so both blades stay readable; show one message at a time.
 - Battle clones share materials with every live blade of the tier: never tint a
