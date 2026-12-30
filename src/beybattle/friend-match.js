@@ -87,7 +87,7 @@ export class FriendMatch {
 
  // --- during a round
  press(kind, at) { this.sync?.press(kind, this.seen(at)); }
- tap() { this.sync?.tap(); }
+ tap(off) { this.sync?.tap(off); }
  steer(at) { if (this.sync) this.sync.steer = this.seen(at); }
  seen(at) { return this.host ? at : mirrorPoint(at); }
  step() {

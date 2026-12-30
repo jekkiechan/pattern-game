@@ -204,11 +204,13 @@ def special(b,base,q):
  return t
 
 def clash(b,base,q):
- t=battle(b,base,q);t.js("()=>__bey.match.drill('clash',{taps:2.2})");t.need(2,.6,'__bey.match.lock');t.mark(1);t.js('()=>rec.pace(30)');t.point('#clash-button');t.run(.2,.5)
- for i in range(12):
-  t.tap('#clash-button','pointerdown');t.run(2/FPS);t.lift('#clash-button');t.run(2/FPS)
-  if i==7:t.mark(2);t.mark('poster')
-  if t.js('!__bey.match.lock'):break
+ t=battle(b,base,q);t.js("()=>__bey.match.drill('clash')");t.need(2,.6,'__bey.match.lock');t.js('()=>rec.pace(30)');t.point('#clash-button')
+ # Three rings close, slowly enough to see it coming, and the finger lands as each one meets the gold.
+ for i,beat in enumerate((.75,1.3,1.85)):
+  if not i:t.need(3,.6,f'__bey.match.lockClock>={beat}-.3');t.mark(1)
+  t.need(3,.55,f'__bey.match.lockClock>={beat}-.02');t.tap('#clash-button','pointerdown');t.run(.1,.55)
+  if i==1:t.mark(2);t.mark('poster')
+  t.lift('#clash-button');t.run(.1,.55)
  t.leave();t.js(TALK);t.run(.4,.4);t.mark(3);t.run(1.1)
  return t
 
@@ -231,6 +233,16 @@ def steer(b,base,q):
  t.js('at=>{rec.touch(...at);rec.pace(20);}',a);t.run(.35);t.js('()=>rec.press()');t.js(FINGER,['pointerdown',*a])
  t.js('([a,b])=>{rec.touch(...b);rec.streak(a,b);}',[a,end]);t.run(.17);t.js(FINGER,['pointermove',*end]);t.js(FINGER,['pointerup',*end]);t.mark(3);t.js('()=>rec.press(false)');t.leave()
  t.contact(1,.5);t.run(1)
+ return t
+
+def hill(b,base,q):
+ where="([x,z])=>{const r=__bey.display.canvas.getBoundingClientRect(),p=__bey.display.project(x,z,.1);return [r.left+p.x,r.top+p.y];}"
+ t=battle(b,base,q,cue='climb');t.run(.3);spot=[-2.3,-2.2];x,y=t.js(where,spot)
+ t.js('at=>rec.touch(...at)',[x,y]);t.run(.35);t.js('()=>{rec.press();rec.hold(1);}');t.js(FINGER,['pointerdown',x,y]);t.run(.25);t.mark(1)
+ t.need(1.9,1,f"(()=>{{{ME_FOE}return Math.hypot(me.x-({spot[0]}),me.z-({spot[1]}))<.9;}})()")
+ t.js("()=>{__bey.match.cue='dive';__bey.match.blades[0].dashCD=0;}");t.run(.25);t.js(FINGER,['pointerup',x,y]);t.js('()=>rec.press(false)');t.mark(2)
+ t.point('#dash-button');t.run(.55,.6);t.tap('#dash-button');t.run(.12,.6);t.lift('#dash-button');t.leave()
+ t.need(1.5,.5,'__bey.match.blades[0].stats.downhills>0');t.js(TALK);t.run(.2,.5);t.mark(3);t.mark('poster');t.run(.3,.5);t.run(.9)
  return t
 
 # --- Skybound ------------------------------------------------------------------
@@ -308,7 +320,7 @@ def sky_portal(b,base,q):
  t.js('()=>{put(8);}');climb(t,8,finger=False);climb(t,9,until='player.vy>1');t.mark(2);climb(t,9);climb(t,10);t.leave();t.word('YES!',.9);t.run(.2);t.mark(3);t.mark('poster');t.run(1)
  return t
 
-CLIPS={'goal':goal,'launch':launch,'dash':dash,'guard':guard,'counter':counter,'special':special,'clash':clash,'gate':gate,'steer':steer,
+CLIPS={'goal':goal,'launch':launch,'dash':dash,'guard':guard,'counter':counter,'special':special,'clash':clash,'gate':gate,'steer':steer,'hill':hill,
  'sky-steer':sky_steer,'sky-burst':sky_burst,'sky-platforms':sky_platforms,'sky-bop':sky_bop,'sky-storm':sky_storm,'sky-portal':sky_portal}
 
 # --- still pictures -----------------------------------------------------------

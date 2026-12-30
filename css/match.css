@@ -45,6 +45,8 @@ body:not(.reduced-motion) .fighter-card.danger .spin-track { animation:danger .5
 .action:active:not(:disabled) { transform:translateY(4px); } .action:disabled .action-symbol { opacity:.62; } .action:disabled b { color:#cddcf5; }
 .action.counter-ready { --fill:linear-gradient(180deg,#ffe262,#ffa51c); --hi:#fff6bf; } .action.incoming::before { box-shadow:0 0 0 3px #071130,0 0 0 8px #fff,0 0 28px 8px #7dffd8; } .action.special.ready::before, .action.counter-ready::before { box-shadow:0 0 0 3px #071130,0 0 0 6px #fff0a6,0 0 26px 6px #ffb42e99; }
 @keyframes ready { 50% { transform:scale(1.16); } }
+/* Above the rival: this dash comes downhill. */
+.action.high::before { box-shadow:0 0 0 3px #071130,0 0 0 6px #fff,0 0 24px 6px #6fd0ffb0; }
 /* Only the picture beats: the button itself holds still under the thumb. */
 body:not(.reduced-motion) :is(.action.special.ready,.action.counter-ready,.action.incoming) .action-symbol { animation:ready .9s ease-in-out infinite; } body:not(.reduced-motion) .action.incoming .action-symbol { animation-duration:.36s; }
 .decided .battle-bottom { opacity:0; transform:translateY(24px); pointer-events:none; } .decided .action-bar { pointer-events:none; } body:not(.reduced-motion) .battle-bottom { transition:opacity .25s,transform .25s; }
@@ -62,9 +64,16 @@ body:not(.reduced-motion) :is(.action.special.ready,.action.counter-ready,.actio
 /* --- spin clash ---------------------------------------------------------------- */
 .battle-screen > .clash-panel { position:absolute; z-index:6; left:50%; bottom:calc(14px + var(--safe)); width:min(560px,calc(100% - 28px)); transform:translateX(-50%); text-align:center; } .clash-panel[hidden] { display:none; }
 .clash-panel > strong { display:block; font:italic 800 clamp(32px,8.6vw,54px)/1 var(--font-wide); text-transform:uppercase; color:var(--gold); -webkit-text-stroke:.14em #071130; paint-order:stroke fill; text-shadow:0 .07em 0 #071130; }
-.clash-track { display:flex; align-items:center; gap:14px; margin:14px 0 16px; font:italic 800 16px/1 var(--font-display); text-shadow:0 1px 4px #000; } .clash-track > div { flex:1; height:26px; transform:skewX(var(--slant)); border-radius:7px; overflow:hidden; background:linear-gradient(180deg,#ffab87,var(--foe)); box-shadow:0 0 0 3px #071130,0 0 0 5px #fff; }
-.clash-track i { display:block; height:100%; transform:scaleX(.5); transform-origin:left; border-right:5px solid #fff; background:linear-gradient(180deg,#a5e2ff,#2f9dff); }
-#clash-button { width:100%; min-height:100px; flex-direction:column; gap:8px; font-size:36px; touch-action:none; } #clash-button small { font-size:15px; }
+.clash-track { display:grid; grid-template-columns:1fr auto auto 1fr; align-items:center; gap:clamp(8px,2.6vw,14px); margin:14px 0 16px; font:italic 800 16px/1 var(--font-display); text-shadow:0 1px 4px #000; } .clash-track > span:first-child { justify-self:end; } .clash-track > span:last-child { justify-self:start; }
+/* One tile a beat: empty while it is open, dark when missed, half full for close, gold on the beat. */
+.beat-pips { --side:var(--you); display:flex; gap:7px; transform:skewX(var(--slant)); } .beat-pips.foe { --side:var(--foe); margin-left:clamp(6px,3vw,20px); }
+.beat-pips i { width:clamp(24px,7.4vw,34px); height:28px; border-radius:6px; background:#071130a6; box-shadow:0 0 0 3px #071130,inset 0 0 0 3px var(--side); } .beat-pips .miss { opacity:.4; } .beat-pips .good { background:linear-gradient(0deg,var(--side) 52%,#071130a6 52%); } .beat-pips .perfect { background:linear-gradient(180deg,#fff0a6,var(--gold)); box-shadow:0 0 0 3px #071130,0 0 12px 3px #ffd24aa6; }
+.clash-ring { --r:80px; position:absolute; z-index:2; left:0; top:0; width:0; height:0; pointer-events:none; } .clash-ring[hidden] { display:none; }
+.clash-ring i { position:absolute; left:0; top:0; box-sizing:border-box; width:calc(var(--r)*2); height:calc(var(--r)*2); transform:translate(-50%,-50%); border-radius:50%; } .clash-ring i[hidden] { display:none; }
+.clash-ring .goal { border:9px solid var(--gold); box-shadow:0 0 0 3px #071130,inset 0 0 0 3px #071130; } .clash-ring .goal.hot { border-color:#fff6c9; box-shadow:0 0 0 3px #071130,inset 0 0 0 3px #071130,0 0 30px 6px #ffd24a; }
+.clash-ring .closing { border:6px solid #fff; box-shadow:0 0 0 2px #071130,inset 0 0 0 2px #071130; will-change:transform; }
+@keyframes ring-hit { 0% { transform:translate(-50%,-50%) scale(1.22); } } body:not(.reduced-motion) .clash-ring .goal.hit { animation:ring-hit .2s ease-out; } .clash-ring .goal.hit[data-mark=miss] { border-color:#8d9bb8; }
+#clash-button { width:100%; min-height:100px; flex-direction:column; gap:8px; font-size:36px; touch-action:none; } #clash-button small { font-size:15px; } #clash-button.now { filter:brightness(1.18); }
 @keyframes tap { 0% { filter:brightness(1.5); } } body:not(.reduced-motion) #clash-button.tap { animation:tap .14s; }
 
 /* --- results: the winner on stage, the word, then what you did and what is next ----- */

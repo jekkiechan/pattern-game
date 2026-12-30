@@ -4,7 +4,7 @@
 import {SURFACE_GLSL} from './surface.js';
 
 // `style` ids shared with the JS side (instance attribute iB.x).
-export const FLOOR = {SHOCK:0, WARN:1, HEX:2, VORTEX:3, ROSETTE:4, STAR:5, CRACK:6, PULSE:7, MARK:8, POOL:9};
+export const FLOOR = {SHOCK:0, WARN:1, HEX:2, VORTEX:3, ROSETTE:4, STAR:5, CRACK:6, PULSE:7, MARK:8, POOL:9, LANE:10};
 export const SPRITE = {STAR:0, BURST:1, DUST:2, PLUS:3, LEAF:4, SHARD:5, CONFETTI:6, SLASH:7, ORB:8, FLARE:9, HEXCHIP:10};
 export const WALL = {WAVE:0, FLAME:1, PILLAR:2};
 export const SHELL = {DOME:0, SHATTER:1, COMET:2, BOW:3, LOCK:4, NOVA:5};
@@ -99,7 +99,12 @@ void main(){float s=vB.x,t=vB.z,rr=length(vUv),base=atan(vUv.y,vUv.x),ang=base+v
  }else if(s<8.5){ // static readable marker (reduced motion)
   float l=line(rr-.94,.03)+line(rr-.8,.012),f=smoothstep(.45,.94,rr)*inside;
   col=tint*(l*1.3+f*.25);a=l*.8+f*.2;
- }else{float f=max(0.,1.-rr);col=tint*f*f*(1.+f);a=0.;}
+ }else if(s<9.5){float f=max(0.,1.-rr);col=tint*f*f*(1.+f);a=0.;
+ }else{ // downhill lane: chevrons running from the blade above to the one below
+  vec2 p=turn(vUv,vB.w)*vR;float side=abs(p.y),ph=fract((p.x+side*.8)*1.25-time*2.2);
+  float bar=smoothstep(.0,.08,ph)*(1.-smoothstep(.42,.5,ph))*(1.-smoothstep(.36,.42,side))*smoothstep(.85,1.05,p.x)*smoothstep(1.,.86,rr);
+  col=tint*bar*2.+HOT*bar*.25;a=bar*.8;
+ }
  col*=vEdge;a*=vEdge;` + END];
 
 export const spriteShader = [VERT + `

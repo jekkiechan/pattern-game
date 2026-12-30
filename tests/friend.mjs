@@ -1,7 +1,7 @@
 // Two players, two devices, one battle: played here over a bad network, without a page.
 import assert from 'node:assert/strict';
 import * as steady from '../src/beybattle/steady-math.js';
-import {Match, STEP, GATES, rng} from '../src/beybattle/engine.js';
+import {Match, STEP, GATES, BEATS, rng} from '../src/beybattle/engine.js';
 import {Sync, encode, decode, digest, fingerprint, delayFor, TURN, AHEAD} from '../src/beybattle/friend-sync.js';
 import {mirrorMatch, mirrorEvent, plainMatch} from '../src/beybattle/friend-view.js';
 import {FriendMatch} from '../src/beybattle/friend-match.js';
@@ -35,7 +35,8 @@ import {tileOf} from '../src/beybattle/signature-rules.js';
  assert.equal(v.blades[0].id, 8); assert.equal(v.blades[0].x, -m.blades[1].x); assert.equal(v.blades[0].z, m.blades[1].z); assert.equal(v.blades[1].vx, -m.blades[0].vx);
  assert(v.blades[0].x < 0, 'the guest starts on the left too'); assert.equal(v.time, m.time); assert.equal(v.lock, null);
  assert.deepEqual(mirrorEvent({type:'lock-end', winner:0, x:2, z:1, push:[3, 5]}), {type:'lock-end', winner:1, x:-2, z:1, push:[5, 3]}); assert.equal(mirrorEvent({type:'finish', winner:null, loser:null}).winner, null);
- m.startLock(1, 0); m.mash(0); assert.equal(v.lockLead(), -m.lockLead()); assert.deepEqual(v.lock.push, [0, 1]);
+ m.startLock(1, 0); m.lock.t -= BEATS[0]; m.tap(0); assert.equal(v.lockLead(), -m.lockLead()); assert(m.lockLead() > 0); assert.deepEqual(v.lock.push, [0, 2]); assert.deepEqual(v.lock.marks, [[-1, -1, -1], [2, -1, -1]]);
+ assert.deepEqual(mirrorEvent({type:'clash', x:1, z:0, taken:[1, 2], downhill:[false, true]}).downhill, [true, false]);
  m.blades[0].spin = 0; m.lock = null; m.step(); assert.equal(m.winner, 1); assert.equal(v.winner, 0);
  // What the top-tier moves leave on the floor turns round with everything else, so the guest runs from the right shadow.
  const play = id => { const m = new Match(id, 6, {versus:true}), v = mirrorMatch(m); m.launch(); m.blades[0].energy = 100; m.special(0); return {m, v, mine:m.blades[0], seen:v.blades[1], foe:m.blades[1]}; };
@@ -46,10 +47,10 @@ import {tileOf} from '../src/beybattle/signature-rules.js';
 
 // --- hostile or broken packets do nothing worse than nothing
 {
- for (const raw of [null, 7, 'x', {}, [NaN, 'a', 1e99], [[1/0, 'q'], [[9, 0], [1, ['a', null]], null, [3]], -4], [[1e9, -1e9], Array(500).fill([1, 0]), 50]]) {
-  const d = decode(raw); assert(d.presses.length <= 4 && d.taps >= 0 && d.taps <= 4); if (d.steer) assert(Math.abs(d.steer.x) <= 20 && Math.abs(d.steer.z) <= 20);
+ for (const raw of [null, 7, 'x', {}, [NaN, 'a', 1e99], [[1/0, 'q'], [[9, 0], [1, ['a', null]], null, [3]], -4], [[1e9, -1e9], Array(500).fill([1, 0]), 50], [0, [], Array(500).fill(1e99)], [0, [], ['x', null, {}]]]) {
+  const d = decode(raw); assert(d.presses.length <= 4 && d.taps.length <= 4 && d.taps.every(Number.isFinite)); if (d.steer) assert(Math.abs(d.steer.x) <= 20 && Math.abs(d.steer.z) <= 20);
  }
- assert.equal(encode({}), 0); assert.deepEqual(decode(encode({steer:{x:1.239, z:-2}, presses:[{kind:'dash', at:null}, {kind:'guard', at:null}], taps:2})), {steer:{x:1.24, z:-2}, presses:[{kind:'dash', at:null}, {kind:'guard', at:null}], taps:2});
+ assert.equal(encode({}), 0); assert.deepEqual(decode(encode({steer:{x:1.239, z:-2}, presses:[{kind:'dash', at:null}, {kind:'guard', at:null}], taps:[STEP*90, STEP*156]})), {steer:{x:1.24, z:-2}, presses:[{kind:'dash', at:null}, {kind:'guard', at:null}], taps:[STEP*90, STEP*156]});
  const l = new Sync(new Match(0, 1, {versus:true}), 0, 3);
  for (const junk of [null, [], [1, 2, 3], ['a', 0, 0, []], [-1, 0, 0, []], [0, 0, 1.5, [1]], [1e9, 1, 900, [0, 0]], [0, NaN, 0, []]]) l.receive(junk);
  assert.equal(l.got, 3); assert.equal(l.acked, 3, 'they cannot confirm what was never sent');

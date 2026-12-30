@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import {Match,STEP,LOCK_TIME,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
+import {Match,STEP,LOCK_TIME,LOCK_HIT,BEATS,PERFECT,GOOD,HIGH,HIGH_HOLD,DOWNHILL,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
 import {HOLE_R,HOLE_EXIT,LEASH,REACH,ROCK_R,RULES,answer,tileOf} from '../src/beybattle/signature-rules.js';
 import {MOVES,ROSTER,ARENAS,SPECIALS,moveFacts,moveTime} from '../src/beybattle/roster.js';
+import {frameDrawn,tapOffset} from '../src/beybattle/clash-ring.js';
 import {LEVEL_ORDER} from '../src/beybattle/progression.js';
 import './progression.mjs';
 import './tactics.mjs';
@@ -178,20 +179,42 @@ for(const {id:arena} of ARENAS){
 }
 console.log('Special effect cues passed: actual rush hits, blocked wave/drain, reflected counters, and the eight top-tier moves with their answers in six arenas.');
 
-// Spin clash: a head-on charge locks both blades; pressing faster wins it.
+// Spin clash: a head-on charge locks both blades; the one closer to the three beats wins it.
 {
  const charge=options=>{const m=new Match(0,1,options);m.launch();m.time=6;m.lockCD=0;const [a,b]=m.blades;Object.assign(a,{x:-.7,z:0,vx:6,vz:0,guard:0});Object.assign(b,{x:.7,z:0,vx:-6,vz:0,guard:0,decision:99});m.events=[];m.step();return m;};
  const m=charge({difficulty:'rookie'});assert(m.lock,'a head-on charge starts a clash');assert.equal(m.events.filter(e=>e.type==='lock').length,1);
  assert(!m.dash(0)&&!m.guard(0)&&!m.special(0),'battle moves wait until the clash ends');
- const spin=m.blades[1].spin,energy=m.blades[0].energy;for(let i=0;i<20;i++)assert(m.mash(0));
+ const spin=m.blades[1].spin,energy=m.blades[0].energy;BEATS.forEach((at,n)=>{run(m,at-m.lockClock);assert(m.tap(0));assert.equal(m.lock.marks[0][n],2,'a tap on the beat is perfect');});assert(!m.tap(0),'nothing is left to tap for');
  run(m,LOCK_TIME+.05);assert.equal(m.lock,null);const end=m.events.find(e=>e.type==='lock-end');assert.equal(end.winner,0);
- assert(m.blades[1].spin<spin-7);assert(m.blades[0].energy>energy+15);assert.equal(m.blades[0].stats.locks,1);assert(!m.mash(0),'presses after a clash do nothing');
- const idle=charge({difficulty:'rookie'}),before=idle.blades[0].spin;run(idle,LOCK_TIME+.05);assert.equal(idle.events.find(e=>e.type==='lock-end').winner,1);assert(idle.blades[0].spin<before-7);
- const taps=LEVEL_ORDER.map(difficulty=>{const n=charge({difficulty});run(n,LOCK_TIME-.05);return n.lock.push[1];});
- assert(taps.every((n,i)=>!i||n>=taps[i-1])&&taps[0]<taps[2]&&taps[2]<taps[4],'rivals press faster by difficulty: '+taps);
+ assert.equal(m.events.filter(e=>e.type==='beat').length,3);assert(m.blades[1].spin<=spin-end.amount&&end.amount===LOCK_HIT+end.push[0]-end.push[1]);assert(m.blades[0].energy>energy+15);assert.equal(m.blades[0].stats.locks,1);assert(!m.tap(0),'presses after a clash do nothing');
+ const idle=charge({difficulty:'rookie'}),before=idle.blades[0].spin;run(idle,LOCK_TIME+.05);assert.equal(idle.events.find(e=>e.type==='lock-end').winner,1);assert(idle.blades[0].spin<before-LOCK_HIT);
+ // Only the first tap of a beat counts, so hammering throws the clash away: the opposite of what it used to reward.
+ {const n=charge({difficulty:'rookie'});while(n.lock){n.tap(0);run(n,.1);}assert.deepEqual(n.events.filter(e=>e.type==='lock-tap'&&e.i===0).map(e=>[e.n,e.mark,e.early]),[[0,0,true],[1,0,true],[2,0,true]],'hammering is too soon every time');}
+ for(const [off,mark] of [[-GOOD-.04,0],[-GOOD+.02,1],[-PERFECT+.02,2],[PERFECT-.02,2],[GOOD-.02,1]]){const n=charge({versus:true});run(n,BEATS[0]+off-n.lockClock);assert(n.tap(0));assert.equal(n.lock.marks[0][0],mark,`${off} s off the beat`);}
+ // A tap counts from when the finger came down, and only a moment back: nobody can claim a beat long gone.
+ {const n=charge({versus:true});run(n,BEATS[0]+.15);n.tap(0,BEATS[0]);assert.equal(n.lock.marks[0][0],2);run(n,BEATS[1]+GOOD+.2-n.lockClock);n.tap(0,BEATS[1]);assert.equal(n.lock.marks[0][1],-1,'a missed beat stays missed');}
+ // A tap handled after a newer frame answers the older one, slowed with the game; a clock that makes no sense is ignored.
+ frameDrawn(1000,1);assert.equal(tapOffset(),0);assert(Math.abs(tapOffset({timeStamp:960})+.04)<1e-9);assert.equal(tapOffset({timeStamp:1030}),0);assert.equal(tapOffset({timeStamp:5}),0);frameDrawn(1000,.5);assert(Math.abs(tapOffset({timeStamp:960})+.02)<1e-9);
+ {const n=charge({versus:true});run(n,BEATS[0]+PERFECT+.05-n.lockClock);n.tap(0,n.lockClock-.08);assert.equal(n.lock.marks[0][0],2,'a slow frame does not spoil a perfect tap');}
+ const taps=LEVEL_ORDER.map(difficulty=>{let sum=0;for(let seed=0;seed<60;seed++){const n=charge({difficulty,seed});run(n,LOCK_TIME-.03);sum+=n.lock.push[1];}return sum/60;});
+ assert(taps.every((n,i)=>!i||n>taps[i-1]),'rivals keep the beat better by difficulty: '+taps);
  assert.equal(charge({practice:true}).lock,null,'practice stays on its three lessons');
  const guarded=new Match(0,1);guarded.launch();guarded.time=6;guarded.lockCD=0;Object.assign(guarded.blades[0],{x:-.7,z:0,vx:6,vz:0});Object.assign(guarded.blades[1],{x:.7,z:0,vx:-6,vz:0,guard:1});guarded.step();assert.equal(guarded.lock,null,'a raised guard prevents the clash');
  const over=charge();over.blades[1].spin=0;over.step();assert.equal(over.state,'over');assert.equal(over.lock,null);
+}
+// High ground: a dash that starts above the rival hits harder, and says so. Where the blades stand decides, nobody's name.
+{
+ const dive=(mine,foe,change={})=>{const m=new Match(0,1,{versus:true,seed:3});m.launch();m.time=6;m.lockCD=99;const [a,b]=m.blades;Object.assign(a,{x:-mine,z:0,vx:0,vz:0,energy:0});Object.assign(b,{x:foe,z:0,vx:0,vz:0,guard:0,energy:0},change);m.step();m.events=[];m.dash(0);for(let i=0;i<1/STEP&&!a.stats.rushHits;i++)m.step();return m;};
+ const taken=m=>m.events.find(e=>e.type==='clash').taken[1],high=dive(4,.4),flat=dive(2,2);
+ assert(high.events.find(e=>e.type==='dash').downhill&&!flat.events.find(e=>e.type==='dash').downhill);assert.equal(high.blades[0].stats.downhills,1);assert.equal(flat.blades[0].stats.downhills,0);
+ assert.equal(high.events.filter(e=>e.type==='downhill').length,1);assert(!high.events.find(e=>e.type==='downhill').blocked);assert(!flat.events.some(e=>e.type==='downhill'));
+ // The same hit, high and level, differs by DOWNHILL alone.
+ const same=down=>{const m=new Match(0,1,{versus:true,seed:3});m.launch();m.lockCD=99;const [a,b]=m.blades;Object.assign(a,{x:-.5,z:0,vx:8,vz:0,rush:.4,downhill:down});Object.assign(b,{x:.5,z:0,vx:0,vz:0,guard:0});m.events=[];m.collide();return taken(m);};
+ assert(Math.abs(same(true)/same(false)-DOWNHILL)<1e-6,'a downhill hit is '+DOWNHILL+' times as strong');assert(taken(high)>taken(flat));
+ assert(dive(4,.4,{guard:1}).events.find(e=>e.type==='downhill').blocked,'a guard still answers it');
+ // It is decided by the climb, with a moment to press after it.
+ const m=new Match(0,1,{versus:true,seed:3});m.launch();const [a,b]=m.blades;Object.assign(a,{x:-HIGH-.3,z:0,vx:0,vz:0});Object.assign(b,{x:0,z:0,vx:0,vz:0});m.step();assert(a.high>0&&!(b.high>0));Object.assign(a,{x:-HIGH+.3,vx:0});run(m,HIGH_HOLD*.5);
+ a.x=-HIGH+.3;assert(a.high>0,'a slow thumb still gets it');for(let i=0;i<HIGH_HOLD/STEP;i++){Object.assign(a,{x:-HIGH+.3,z:0,vx:0,vz:0});Object.assign(b,{x:0,z:0,vx:0,vz:0});m.step();}assert.equal(a.high,0,'and not for long');
 }
 // Over finish: only a weak, knocked blade leaves, and only through a gate.
 {
@@ -212,7 +235,7 @@ console.log('Special effect cues passed: actual rush hits, blocked wave/drain, r
  const m=fresh();m.blades[0].x=-.5;m.blades[1].x=.5;m.blades[0].z=m.blades[1].z=0;m.blades[0].vx=4;m.blades[1].vx=-1;m.blades[0].vz=m.blades[1].vz=0;const spins=m.blades.map(b=>b.spin);m.events=[];m.step();
  const clash=m.events.find(e=>e.type==='clash');assert(clash.taken.every((n,i)=>n>0&&n<=spins[i]-m.blades[i].spin+1e-9),'hit numbers report real spin lost');
 }
-console.log('Clash, gate and finish checks passed: tap race, difficulty order, guarded entry, three gates, safe rims, four finish kinds, honest hit numbers.');
+console.log('Clash, high ground, gate and finish checks passed: three beats, hammering loses, difficulty order, guarded entry, downhill hits, three gates, safe rims, four finish kinds, honest hit numbers.');
 // Guided practice: every drill must work first time with any blade, in any arena.
 {
  const until=(m,done,seconds)=>{for(let i=0;i<seconds/STEP;i++){m.step();if(done())return true;}return false;},gap=m=>Math.hypot(m.blades[0].x-m.blades[1].x,m.blades[0].z-m.blades[1].z);
@@ -227,8 +250,9 @@ console.log('Clash, gate and finish checks passed: tap race, difficulty order, g
    assert(until(m,()=>has('perfect'),.5),'guarding at the cue is a perfect guard: '+at);assert(a.counterReady>0);
   }
   run(m,.5);m.drill('counter');assert(a.counterReady>1.7&&a.dashCD===0);run(m,1);m.dash(0);assert(until(m,()=>has('counter'),1.4),'the counter lands: '+at);
-  m.drill('apart');run(m,1.6);m.drill('clash',{taps:2});assert(until(m,()=>m.lock,1),'the charge locks: '+at);
-  assert.equal(m.drill('apart'),false,'a clash plays out');for(let i=0;i<7;i++)m.mash(0);run(m,LOCK_TIME-.1);assert(m.lock.push[1]<=6&&m.lock.push[1]>=2);run(m,.2);assert.equal(m.lock,null);assert.equal(a.stats.locks,1);
+  m.drill('apart');run(m,1.6);m.drill('clash');assert(until(m,()=>m.lock,1),'the charge locks: '+at);
+  assert.equal(m.drill('apart'),false,'a clash plays out');for(const beat of BEATS){run(m,beat-m.lockClock);m.tap(0);}assert.deepEqual(m.lock.push,[6,0],'the rival of a lesson misses every beat');run(m,LOCK_TIME-m.lockClock+.1);assert.equal(m.lock,null);assert.equal(a.stats.locks,1);
+  assert(m.drill('dive'));assert(until(m,()=>a.high>0&&a.dashCD<=0,3),'waiting high up its side is high ground: '+at);run(m,.5);m.events=[];m.dash(0);assert(until(m,()=>has('downhill'),1.6),'the downhill dash lands: '+at);
   m.drill('gate');run(m,2);assert(b.spin<GATE_SPIN&&m.state==='playing');m.dash(0);assert(until(m,()=>m.state==='over',1.4),'the knock-out lands: '+at);
   assert.deepEqual([m.winner,m.finishKind],[0,'over'],at);
  }

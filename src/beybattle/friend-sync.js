@@ -11,10 +11,10 @@ export const TURN = 4;                        // simulation steps in a turn: 30 
 export const TURN_MS = TURN*STEP*1000;
 export const MIN_DELAY = 1, MAX_DELAY = 5;
 export const AHEAD = 10;                      // turns to play on guesses before stopping to wait: a third of a second
-const RULES = 2;                              // of this file. Two devices with different numbers must not play each other
+const RULES = 3;                              // of this file. Two devices with different numbers must not play each other
 // News that may be shown while it still rests on a guess, because it only sparks and clinks. The rest has words,
 // camera shots or a score in it and waits until it is certain, a few hundredths of a second.
-const QUICK = new Set(['launch', 'dash', 'guard', 'clash', 'wall', 'rail', 'lock-tap', 'finalspin']);
+const QUICK = new Set(['launch', 'dash', 'guard', 'clash', 'wall', 'rail', 'lock-tap', 'beat', 'finalspin']);
 const SAME = 14;                              // the same hit, played again, may land this many steps earlier or later
 const KINDS = ['', 'dash', 'guard', 'special'];
 const CHECK = 30;                             // compare the two battles once a second
@@ -23,21 +23,22 @@ const whole = v => Number.isFinite(v) ? Math.max(-FAR, Math.min(FAR, Math.round(
 const spot = p => p ? [whole(p.x*100), whole(p.z*100)] : 0;
 const open = a => Array.isArray(a) ? {x:whole(a[0])/100, z:whole(a[1])/100} : null;
 
-// A turn's input as sent: 0 for nothing, else [steer, presses, taps].
-export function encode({steer=null, presses=[], taps=0}) {
- if (!steer && !presses.length && !taps) return 0;
- return [spot(steer), presses.slice(0, PRESSES).map(({kind, at}) => [KINDS.indexOf(kind), spot(at)]), Math.min(TAPS, taps)];
+// A turn's input as sent: 0 for nothing, else [steer, presses, taps]. A tap in a clash is its moment on the clash's own
+// clock, in simulation steps: it counts from when the finger came down, not from when the news arrives.
+export function encode({steer=null, presses=[], taps=[]}) {
+ if (!steer && !presses.length && !taps.length) return 0;
+ return [spot(steer), presses.slice(0, PRESSES).map(({kind, at}) => [KINDS.indexOf(kind), spot(at)]), taps.slice(0, TAPS).map(at => whole(at/STEP))];
 }
 // Whatever arrives becomes a legal input. Your own presses take the same road, so both sides read the same numbers.
 export function decode(raw) {
- if (!Array.isArray(raw)) return {steer:null, presses:[], taps:0};
+ if (!Array.isArray(raw)) return {steer:null, presses:[], taps:[]};
  const presses = (Array.isArray(raw[1]) ? raw[1] : []).slice(0, PRESSES).filter(p => Array.isArray(p) && KINDS[p[0]]).map(p => ({kind:KINDS[p[0]], at:open(p[1])}));
- return {steer:open(raw[0]), presses, taps:Math.max(0, Math.min(TAPS, whole(raw[2])))};
+ return {steer:open(raw[0]), presses, taps:(Array.isArray(raw[2]) ? raw[2] : []).slice(0, TAPS).map(n => whole(n)*STEP)};
 }
 // Everything that decides how a battle goes on, as one number.
 export function digest(match) {
- const values = [match.time, match.radius, match.lockCD, match.contact, match.lock?.t ?? -1, ...(match.lock?.push ?? [])];
- for (const b of match.blades) values.push(b.x, b.z, b.vx, b.vz, b.spin, b.energy, b.burst, b.dashCD, b.guardCD, b.guard, b.rush, b.recoil, b.thrown, b.specialTime, b.counterReady, b.count, b.beat, b.turn, b.wind, +b.diving, +b.caught, ...b.tiles.map(o => o.x+o.z*31), ...b.rocks.map(o => o.t));
+ const values = [match.time, match.radius, match.lockCD, match.contact, match.lock?.t ?? -1, ...(match.lock?.marks.flat() ?? [])];
+ for (const b of match.blades) values.push(b.x, b.z, b.vx, b.vz, b.spin, b.energy, b.burst, b.high, +b.downhill, b.dashCD, b.guardCD, b.guard, b.rush, b.recoil, b.thrown, b.specialTime, b.counterReady, b.count, b.beat, b.turn, b.wind, +b.diving, +b.caught, ...b.tiles.map(o => o.x+o.z*31), ...b.rocks.map(o => o.t));
  const bits = new Uint32Array(Float64Array.from(values).buffer); let h = 2166136261;
  for (const word of bits) h = Math.imul(h^word, 16777619)>>>0;
  return h;
@@ -69,7 +70,7 @@ export class Sync {
   this.acked = delay;                         // they hold every input of mine before this one
   this.sure = 0;                              // every turn before this one was played with what they really pressed
   this.used = new Map(); this.past = new Map();   // for the turns after it: what I took theirs to be, and the battle before it
-  this.steer = null; this.presses = []; this.taps = 0;
+  this.steer = null; this.presses = []; this.taps = [];
   this.log = []; this.ghosts = [];            // events by step; ghosts were shown, then played again
   this.nudge = [{x:0, z:0}, {x:0, z:0}];      // how far each blade is still drawn from where a correction put it
   this.digests = new Map(); this.told = null; this.split = false;
@@ -78,7 +79,7 @@ export class Sync {
  get mine() { return this.inputs[this.me]; }
  get theirs() { return this.inputs[1-this.me]; }
  press(kind, at=null) { if (this.presses.length < PRESSES) this.presses.push({kind, at}); }
- tap() { this.taps = Math.min(TAPS, this.taps+1); }
+ tap(off=0) { if (this.match.lock && this.taps.length < TAPS) this.taps.push(this.match.lockClock+off); }   // off: see tapOffset() in clash-ring.js
  // One simulation step, or false when there is nothing to do but wait for the friend.
  step() {
   this.settle(); if (this.match.state !== 'playing') return false;
@@ -90,7 +91,7 @@ export class Sync {
   if (!this.fed) {
    this.past.set(this.turn, m.save());
    // Playing a turn again does not press anything again.
-   if (this.mine.length === this.turn+this.delay) { this.mine.push(encode(this)); this.presses = []; this.taps = 0; }
+   if (this.mine.length === this.turn+this.delay) { this.mine.push(encode(this)); this.presses = []; this.taps = []; }
    this.used.set(this.turn, guess ? this.guess() : this.theirs[this.turn]); this.feed(); this.fed = true; this.record();
   }
   m.step(STEP);
@@ -99,12 +100,12 @@ export class Sync {
   this.record(); if (++this.sub === TURN) { this.sub = 0; this.turn++; this.fed = false; }
   return true;
  }
- guess() { const last = this.theirs[this.got-1]; return Array.isArray(last) && last[0] ? [last[0], [], 0] : 0; }
+ guess() { const last = this.theirs[this.got-1]; return Array.isArray(last) && last[0] ? [last[0], [], []] : 0; }
  feed() { for (const i of [0, 1]) this.play(i, decode(i === this.me ? this.mine[this.turn] : this.used.get(this.turn))); }
  play(i, {steer, presses, taps}) {
   const m = this.match; m.blades[i].steer = steer;
   for (const {kind, at} of presses) m[kind](i, at);
-  for (let n = 0; n < taps; n++) m.mash(i);
+  for (const at of taps) m.tap(i, at);
  }
  // Compare what I guessed with what has arrived since.
  settle() {

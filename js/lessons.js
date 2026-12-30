@@ -1,7 +1,7 @@
 // What each lesson says, and the clip player the game and the picture guide share.
 // scripts/capture-lessons.py records <id>.mp4, <id>.webm, <id>.webp (poster) and
 // <id>-steps.webp (three key moments, shown whenever a clip should not or cannot move).
-const VERSION=7,FOLDER='assets/lessons/';
+const VERSION=8,FOLDER='assets/lessons/';
 const file=name=>`${FOLDER}${name}?v=${VERSION}`;
 export const HAND=file('hand.svg');
 
@@ -17,6 +17,7 @@ export const ICONS={
  clash:shape('<path d="M1 5l8.500 7L1 19l2.800-7zm22 0-8.500 7L23 19l-2.800-7zM10.900 1h2.200l-.3 5h-1.600zm0 22h2.200l-.3-5h-1.600z"/>'),
  gate:shape('<path d="M12.500 3V6.200A6.300 6.300 0 1 0 17.800 11.500H21A9.500 9.500 0 1 1 12.500 3zM15 1h8v8l-2.700-2.700-6.600 6.600-2.600-2.600 6.600-6.600z"/>'),
  steer:shape('<path d="M12 0l4.500 5.500h-3v5h5v-3L24 12l-5.500 4.500v-3h-5v5h3L12 24l-4.500-5.500h3v-5h-5v3L0 12l5.500-4.500v3h5v-5h-3z"/>'),
+ hill:shape('<path d="M1 22 23 8v14zM2.500 11.500l2.800-4.300 3.300 2.100 6.300-4.100-2.400-3.700 8.800-.3-4 7.800-1.300-2-7.600 4.900-2.800-1.800-1.100 1.600z"/>'),
  bounce:shape('<path d="M17 2l5.500 7h-3.700c-.6 5-2.800 8.500-6.800 10.500C10.500 15 8 12.700 4.500 13H2v-3h2.500c3.300-.2 5.900 1.400 7.700 4.200 1.700-1.400 2.700-3 3-5.200h-3.700zM2 20h20v2.500H2z"/>'),
  star:icon('star'),
  steps:shape('<path d="M1 17h8v4H1zm7-7h8v4H8zm7-7h8v4h-8z"/>'),
@@ -40,12 +41,14 @@ export const LESSONS=[
   alt:'The rival rushes in. A finger taps Guard at the very last moment for a perfect guard. The Dash button turns gold and says Counter. The finger taps it and your blade hits back hard.'},
  {id:'special',icon:'special',drill:'special',name:'Special',line:'Gold bar full? Unleash it!',keys:['Space'],steps:['Fill it up','Tap it','Boom!'],
   alt:'The bar on the Special button fills with gold until the button glows. A finger taps it. A giant spirit rises over your blade and unleashes its power.'},
- {id:'clash',icon:'clash',drill:'clash',name:'Spin clash',line:'Tap as fast as you can!',keys:['Space'],steps:['Blades lock','Tap tap tap','You win it!'],
-  alt:'Both blades crash head-on and lock together. A finger taps the big gold button again and again. The blue bar pushes the orange bar away and the rival is thrown back.'},
+ {id:'clash',icon:'clash',drill:'clash',name:'Spin clash',line:'Tap when the ring closes!',keys:['Space'],steps:['Blades lock','Rings meet: tap!','You win it!'],
+  alt:'Both blades crash head-on and lock together. A white ring closes on a gold ring three times. A finger taps the big gold button each time they meet. Three gold tiles light up and the rival is thrown back.'},
  {id:'gate',icon:'gate',drill:'gate',name:'Knock-out',line:'Low spin? Smash them out!',keys:['Q'],steps:['Almost empty','Dash!','Out!'],
   alt:'The rival has almost no spin left and wobbles next to a red gate. A finger taps Dash. Your blade knocks the rival out through the gate and wins the round.'},
  {id:'steer',icon:'steer',drill:'steer',name:'Steer',line:'Hold to move. Flick to dash.',keys:['W','A','S','D'],steps:['Hold here','It follows','Flick = Dash'],
   alt:'A finger holds a spot in the arena and your blade curves toward it. Then the finger flicks across the arena and your blade dashes that way.'},
+ {id:'hill',icon:'hill',drill:'climb',name:'High ground',line:'Climb up. Dash down!',keys:['W','A','S','D','Q'],steps:['Climb the side','Get above them','Dash down!'],
+  alt:'A finger holds the high side of the bowl and your blade climbs up there. The rival is below. Arrows light up on the floor, a finger taps Dash, and your blade races downhill into a bigger hit.'},
 ];
 export const SKY_LESSONS=[
  {id:'sky-steer',icon:'bounce',name:'Bounce',line:'Hold a side. Land in the middle!',keys:['←','→'],steps:['Hold right','Fly over','Perfect!'],

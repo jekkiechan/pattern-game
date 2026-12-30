@@ -432,9 +432,9 @@ export const ROSTER = [
 ];
 
 export const ROLES = {
- attack:{label:'Attack', color:'#ff8c65', tip:'Close the gap. Dash into your rival when their guard is down.', power:1.10, resistance:1.02, decay:1.26, speed:5.5, ride:3.9},
- defense:{label:'Defense', color:'#8bbcff', tip:'Read the orange warning. Guard the rush, then hit back.', power:.97, resistance:.87, decay:1.36, speed:5.5, ride:3.0},
- stamina:{label:'Stamina', color:'#7cdec4', tip:'Keep your distance. Save your dash to escape big attacks.', power:.93, resistance:1.03, decay:.99, speed:5.5, ride:2.8},
+ attack:{label:'Attack', color:'#ff8c65', tip:'Close the gap. Dash into your rival when their guard is down.', power:1.10, resistance:1.02, decay:1.26, speed:5.5, ride:3.7},
+ defense:{label:'Defense', color:'#8bbcff', tip:'Read the orange warning. Guard the rush, then hit back.', power:.97, resistance:.87, decay:1.36, speed:5.5, ride:3.2},
+ stamina:{label:'Stamina', color:'#7cdec4', tip:'Keep your distance. Save your dash to escape big attacks.', power:.93, resistance:1.03, decay:.99, speed:5.5, ride:3.6},
  balance:{label:'Balance', color:'#d4b0ff', tip:'Mix attacks and defense. Save your special for the right moment.', power:1.00, resistance:.98, decay:1.20, speed:5.5, ride:3.4}
 };
 // A blade can carry its own numbers instead of its role's. Only THE PATTERN does: he is
@@ -522,7 +522,7 @@ export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg
 export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
 // The eight top-tier moves (rules in signature-rules.js): spin per hit or star, and how many times.
 export const MOVES={
- pattern:{hit:6.5,times:6}, hole:{hit:20}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
+ pattern:{hit:6.8,times:6}, hole:{hit:19}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
  drive:{hit:4,grow:2.5,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6}
 };
 export function moveFacts(cfg){

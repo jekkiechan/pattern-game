@@ -29,15 +29,15 @@ Story progress, your place on the island and dialogue save on this device, separ
 
 **Battle!** asks who you want to fight. Pick any of the 33 blades, won or not, or **Surprise me**, and one of five levels. Both choices are remembered, so the next battle is two taps. **Change rival** on the result card opens the same sheet, and a tip suggests a level down after a lost duel, or a level up after winning without dropping a round. The very first battle skips the sheet and offers the lessons.
 
-A level changes only how the rival thinks: how often it decides, how long it warns you, how often it attacks and guards, and how fast it taps in a clash. Spin, damage and cooldowns are the same as yours at every level. `LEVELS` in `engine.js` holds the numbers. The table shows how many rounds three simulated players win, with the starter blades against every rival (`tests/levels.mjs`). They are pretend children, useful for comparing the steps, not a measurement of real ones.
+A level changes only how the rival thinks: how often it decides, how long it warns you, how often it attacks and guards, how close to the beat it taps in a clash, and, from Expert, how often it climbs above you before it dashes. Spin, damage and cooldowns are the same as yours at every level. `LEVELS` in `engine.js` holds the numbers. The table shows how many rounds three simulated players win, with the starter blades against every rival (`tests/levels.mjs`). They are pretend children, useful for comparing the steps, not a measurement of real ones.
 
 | Level | Presses every 2.4 s | Presses anything | Reads and reacts | Used in |
 | --- | --- | --- | --- | --- |
-| Rookie | 82% | 95% | 99% | Novice, Apprentice, story chapters 1–2 |
-| Challenger | 31% | 94% | 96% | Advanced, Elite, story chapters 3–4 |
-| Pro | 2% | 66% | 96% | Champion, Legendary, story chapters 5–6 |
-| Expert | 1% | 18% | 85% | Mythical, Transcendent |
-| Master | 0% | 4% | 39% | God |
+| Rookie | 68% | 92% | 99% | Novice, Apprentice, story chapters 1–2 |
+| Challenger | 56% | 80% | 98% | Advanced, Elite, story chapters 3–4 |
+| Pro | 17% | 52% | 88% | Champion, Legendary, story chapters 5–6 |
+| Expert | 4% | 37% | 80% | Mythical, Transcendent |
+| Master | 0% | 4% | 38% | God |
 
 ## Winning blades
 
@@ -206,11 +206,16 @@ Serve this directory with `python -m http.server 8000`. The committed bundles ru
    and the blades drop into the bowl.
 3. **Battle.** Blades steer themselves around a real bowl slope. Dash, Guard and
    Special as before. Numbers show how much spin each hit took.
-4. **Spin clash.** Two fast blades meeting head-on lock together for 1.7 seconds.
-   Tap the big button (or any battle key) faster than your rival: the loser drops 9
-   spin and the winner gains 15 energy. Clashes cannot happen in the first five
-   seconds, and there are at least 11 seconds between them.
-5. **Finish.** *Spin* – a blade runs out of spin. *Burst* – a rush, counter or
+4. **High ground.** Dash from further up the bowl than your rival and the hit does
+   80% more damage. Arrows on the floor and **Downhill!** on the button say when; it
+   still counts for 0.4 seconds after you slip down. A guard blocks it as usual.
+5. **Spin clash.** Two fast blades meeting head-on lock together and three rings
+   close on them. Tap the big button (or any battle key) as each ring meets the gold
+   one: within 0.09 seconds scores 2, within 0.2 scores 1. Only the first tap for a
+   ring counts, so hammering scores nothing. The higher score wins: the loser drops
+   3 spin plus the difference (4 to 9) and the winner gains 15 energy. Clashes cannot
+   happen in the first five seconds, and there are at least 11 seconds between them.
+6. **Finish.** *Spin* – a blade runs out of spin. *Burst* – a rush, counter or
    special lands the last hit and the blade flies apart. *Over* – a blade below 24
    spin is thrown through one of the three red gates before the final spin at 32
    seconds; guarding prevents it. *Time* – most spin after 50 seconds. Every finish
@@ -231,7 +236,7 @@ Some mobile, school and hotel networks refuse direct lines. Setting `TURN_KEY_ID
 
 ## Learning to play
 
-- **Watch.** **How to play** on the home screen (or **?** anywhere) shows nine short clips recorded from the real game: how to win, launch, dash, guard, counter, special, spin clash, knock-out and steering. Each has one short line of text.
+- **Watch.** **How to play** on the home screen (or **?** anywhere) shows ten short clips recorded from the real game: how to win, launch, dash, guard, counter, special, spin clash, knock-out, steering and high ground. Each has one short line of text.
 - **Try it.** Every clip has a **Try it!** button. It opens the real arena with the real buttons, points a hand at the one to tap, slows time until you do, and quietly tries again after a miss. Practice cannot be lost, and it returns you to the battle you came from.
 - **First battle.** A new player is offered the warm-up once, with a one-tap skip.
 - **Picture guide.** `how-to-play.html` has the same clips for both games, with the full rules folded away underneath.
@@ -245,7 +250,8 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 - Launch: press Launch in the blue zone / Space for 14 starting energy, or skip timing for a standard launch.
 - Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. The one special a guard cannot stop is The Unknown's Black Hole: a closing ring shows the time left, and a dash just before it shuts gets you out. When a top-tier move has a rival caught, a dash without an aim heads for the way out and the button says **Escape!**; steer or flick to aim it yourself. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off. Top-tier moves count there too: gold tiles, gates, sips, stars, bites or thorns.
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
-- Spin clash: tap the clash button, or Q / E / Space, as fast as you can.
+- Spin clash: tap the clash button, or Q / E / Space, each time a ring meets the gold ring.
+- High ground: hold the arena near the rim to climb, then dash when the button says **Downhill!**.
 - Two players on one keyboard: see [Playing a friend](#playing-a-friend).
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.
 - On iPads, and on phones held sideways, Guard sits under the left thumb and Dash and Special under the right. In phone portrait they share one row at the bottom. Settings include sound, music, entrance scenes, reduced motion and performance mode. Settings and trophies save on this device; previous trophies migrate.
@@ -272,7 +278,7 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 `npm test` runs engine, frame-governor and story-state regressions, plays pretend children against all five rival levels, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.4–59.5%; every other blade falls between 42.9% and 56.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
+The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 55.9–58.9%; every other blade falls between 44.2% and 57.5%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
 
 With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 

@@ -9,10 +9,10 @@ export const LEAGUE = [
  {name:'Novice',prize:[4],rival:15,arena:'stadium',difficulty:'rookie',theme:'First sparks',tip:'Learn the rhythm: dash in, then guard the reply.',goals:[['rushHits',2,'Land 2 dash hits'],['guards',1,'Block 1 hit']]},
  {name:'Apprentice',prize:[7],rival:16,arena:'stadium',difficulty:'rookie',theme:'Find your timing',tip:'Watch the orange warning. Guard as the rush begins.',goals:[['guards',2,'Block 2 hits'],['cleanLaunches',1,'Make 1 clean launch']]},
  {name:'Advanced',prize:[12],rival:17,arena:'cyber',difficulty:'challenger',theme:'Power at the center',tip:'The glowing center charges your special faster. Steer in to claim it.',goals:[['specials',1,'Use your special'],['rushHits',3,'Land 3 dash hits']]},
- {name:'Elite',prize:[1,2,6,8,10,13,24],rival:2,arena:'rail',difficulty:'challenger',theme:'Ride the lightning',tip:'Dash near the rim for a rail boost. Guard when your rival does the same.',goals:[['rails',1,'Ride the rail once'],['guards',2,'Block 2 hits']]},
+ {name:'Elite',prize:[1,2,6,8,10,13,24],rival:2,arena:'rail',difficulty:'challenger',theme:'Ride the lightning',tip:'Dash from the rim for a rail boost. From up there you also hit harder.',goals:[['rails',1,'Ride the rail once'],['downhills',1,'Land 1 downhill dash']]},
  {name:'Champion',prize:[0,3,5,9,18,25],rival:0,arena:'glacier',difficulty:'pro',theme:'Keep your cool',tip:'The icy floor carries your momentum. A late guard opens a counter.',goals:[['perfects',1,'Make a perfect guard'],['specials',2,'Use 2 specials']]},
  {name:'Legendary',prize:[14,23,27,28,29],rival:28,arena:'volcano',difficulty:'pro',theme:'Into the fire',tip:'Keep away from the glowing rim. Counter after a perfect guard.',goals:[['counters',1,'Land a counter-dash'],['guards',3,'Block 3 hits']]},
- {name:'Mythical',prize:[19,20,26],rival:20,arena:'void',difficulty:'expert',theme:'Close encounters',tip:'Space is tight. Wait for a guard to fade before you strike.',goals:[['perfects',2,'Make 2 perfect guards'],['rushHits',4,'Land 4 dash hits']]},
+ {name:'Mythical',prize:[19,20,26],rival:20,arena:'void',difficulty:'expert',theme:'Close encounters',tip:'This rival climbs before it dashes. Get above it, or guard.',goals:[['perfects',2,'Make 2 perfect guards'],['downhills',3,'Land 3 downhill dashes']]},
  {name:'Transcendent',prize:[21,22,30],rival:30,arena:'cyber',difficulty:'expert',theme:'The dragon’s test',tip:'This rival sees your rush coming and guards. Mix your timing.',goals:[['counters',2,'Land 2 counter-dashes'],['specials',2,'Use 2 specials']]},
  {name:'God',prize:[31],rival:31,arena:'stadium',difficulty:'master',theme:'Master the pattern',tip:'The final rival waits for openings. Guard, counter, then unleash your special.',goals:[['perfects',3,'Make 3 perfect guards'],['counters',2,'Land 2 counter-dashes']]}
 ];
@@ -39,4 +39,4 @@ export function awardTier(league,index,stats,won){
  next.medals[index]=Math.max(next.medals[index],stars);
  return {league:next,stars,improved,goals};
 }
-export function addStats(total,stats){for(const key of ['hits','guards','dashes','specials','damage','perfects','counters','rushHits','rails','cleanLaunches','locks'])total[key]=(total[key]||0)+(stats[key]||0);return total;}
+export function addStats(total,stats){for(const key of ['hits','guards','dashes','specials','damage','perfects','counters','rushHits','rails','cleanLaunches','locks','downhills'])total[key]=(total[key]||0)+(stats[key]||0);return total;}
