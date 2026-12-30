@@ -27,6 +27,7 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `signature-rules.js` | The rules of the eight top-tier special moves, and `answer()`: what to tell the player facing one |
 | `signatures.js` | One table of how those moves are staged: length, camera, banner |
 | `vfx-signatures.js`, `vfx-sig-*.js`, `signatures-canvas.js` | Those moves in 3D and in the Canvas view |
+| `rivals.js` | The sheet that picks a rival and its level; the words for each level |
 | `entrance.js`, `popups.js` | Entrance title cards; floating hit numbers |
 | `tutorial.js`, `practice.js` | Lesson dialog; the coach for hands-on practice |
 | `../../js/lessons.js` | Lesson words and clip player, shared with the picture guide |
@@ -51,7 +52,7 @@ pages; `css/lobby.css` is the home screen and the bar on every menu; `css/league
 and notices. `css/match.css` owns the scoreboard, action buttons, launch, clash, results and
 bracket at every size; `css/beybattle-arena.css` the 3D view, words over it and the entrance;
 `css/beybattle-roster.css` tier frames, blade select and league; `css/cards.css` the collector cards; `css/unlocks.css` locked blades and the prize dialog;
-`css/friend.css` two-player screens and seats; `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
+`css/friend.css` two-player screens and seats; `css/rivals.css` the rival sheet and the five level steps; `css/lessons.css` lessons, practice and the picture guide; `css/beybattle-specials.css`
 special banners. `css/journey.css` is the story; only its
 narrator and journal use Noto Serif. The build entry is `app.js`; generated output is
 `assets/beybattle.js`. Run `npm run build` and commit the output after source edits.
@@ -74,8 +75,11 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - The Unknown is nothingness, everywhere at once: black, one ring of light, no face, never colourful or random.
   Its Black Hole (`hole`) is the only move a guard cannot stop. The answer is a dash out just before it shuts
   (`HOLE_EXIT`), so the bright ring must sit exactly on `HOLE_R` and the prompts must say dash, never guard.
-- Difficulty changes AI choices/reaction time. Collection rarity is independent
-  of combat power; do not add hidden health, damage or tier multipliers. Only THE
+- Difficulty is `LEVELS` in `engine.js`, five steps named in `LEVEL_ORDER`, and only changes AI choices/reaction time. Keep
+  the bottom step winnable for a child who presses slowly, and every step a step, not a wall: `tests/levels.mjs` plays
+  pretend children up the ladder. `BOT` is what balance runs use; it is not a level, so never tune it for difficulty.
+- The player picks the rival and level for a duel (`options.rival`, null for a surprise). League and story set their own.
+- Collection rarity is independent of combat power; do not add hidden health, damage or tier multipliers. Only THE
   PATTERN carries his own numbers (`profile` in `roster.js`): the balance gate requires
   him to rank first in every arena and still stay under 60%.
 - `TIER_ORDER` is the only tier ladder. Lists run strongest first through `BY_PRESTIGE`;

@@ -46,8 +46,13 @@ def touch_layouts(browser):
   page.tap('#play-duel');page.tap('[data-filter="all"]');fits(page,at+' setup');inside(page,['#start-match','#change-rival','#match-settings summary','#setup-screen .back-home'],48,at+' setup')
   # No card in the grid lets its numbers cover its name.
   cover=page.evaluate("()=>[...document.querySelectorAll('#blade-grid .bey-card')].filter(c=>{const w=c.querySelector('.bc-words'),s=c.querySelector('.bc-stats');return s.offsetHeight&&w.offsetTop+w.offsetHeight>s.offsetTop+.5}).map(c=>c.innerText)");assert not cover,(at,'numbers cover a name',cover)
-  # The longest tier name must still fit beside the shuffle button.
-  room=page.evaluate("()=>{const r=document.getElementById('rival-tier'),was=r.innerHTML;for(const n of r.childNodes)if(n.nodeType===3)n.textContent='TRANSCENDENT';const words=document.createRange();words.selectNodeContents(r);const gap=document.getElementById('change-rival').getBoundingClientRect().left-words.getBoundingClientRect().right;r.innerHTML=was;return gap}");assert room>=0,(at,'rival tier runs under the shuffle button',room)
+  # The longest tier name must still fit beside the change button.
+  room=page.evaluate("()=>{const r=document.getElementById('rival-tier'),was=r.innerHTML;for(const n of r.childNodes)if(n.nodeType===3)n.textContent='TRANSCENDENT';const words=document.createRange();words.selectNodeContents(r);const gap=document.getElementById('change-rival').getBoundingClientRect().left-words.getBoundingClientRect().right;r.innerHTML=was;return gap}");assert room>=0,(at,'rival tier runs under the change button',room)
+  # Picking a rival: the levels, the way out and the one gold button stay put while the cards scroll between them.
+  page.tap('#change-rival');still=['#rival-go','#rival-dialog .dialog-close'];inside(page,still,48,at+' rivals');inside(page,[f'#rival-dialog [data-difficulty={d}]' for d in ('rookie','challenger','pro','expert','master')],44,at+' levels')
+  inside(page,['#rival-list'],150,at+' rivals');fits(page,at+' rivals');page.screenshot(path=str(OUT/f'touch-rivals-{at}.png'))
+  rows=page.evaluate("()=>{const l=document.getElementById('rival-list'),r=e=>e.getBoundingClientRect(),t=r(document.querySelector('#rival-dialog .level-line')),b=r(l);l.scrollTo(0,9999);const last=r(l.lastElementChild);return [l.scrollTop>0,last.bottom<=b.bottom+1,getComputedStyle(l).overflowX==='hidden',t.bottom<=b.top+1||t.right<=b.left+1]}");assert rows==[True]*4,(at,'every rival can be reached',rows)
+  inside(page,still,48,at+' rivals scrolled');page.tap('#rival-dialog .dialog-close')
   # A long thumb scroll keeps the chosen blade and the start button on screen, with one scroller doing it.
   page.evaluate("()=>{const c=document.getElementById('collection');(c.scrollHeight>c.clientHeight+4?c:document.scrollingElement).scrollBy(0,1500)}");page.wait_for_timeout(120)
   inside(page,['#start-match'],48,at+' setup scrolled');inside(page,['#blade-name'],18,at+' setup scrolled');inside(page,['#tier-jump'],48,at+' setup scrolled')
@@ -135,7 +140,7 @@ def prestige(browser):
  assert page.evaluate('[__bey.screen,__bey.selected,__bey.featured]')==['home',30,30] and page.evaluate(stored)==4 and 'L-DRAGO' in page.locator('#play-now').inner_text().upper()
  for link,blade in [('blade-7',7),('blade-33',7),('blade-x',7),('blade-31',31)]:
   page.evaluate('(h)=>{location.hash=h}',link);page.wait_for_timeout(80);assert page.evaluate('[__bey.selected,__bey.featured]')==[blade]*2,link
- assert page.evaluate(stored)==4;page.click('#play-now');assert page.evaluate(stored)==31 and page.evaluate('__bey.match.blades[0].id')==31 and '#' not in page.url;context.close()
+ assert page.evaluate(stored)==4;page.click('#play-now');page.click('#rival-go');assert page.evaluate(stored)==31 and page.evaluate('__bey.match.blades[0].id')==31 and '#' not in page.url;context.close()
  # Blade select: strongest tier first, in labelled groups that say the tier in words.
  context,page=saved_blade(browser,{'league':ALL_WON});page.click('#play-duel');page.click('[data-filter="all"]')
  order=page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.TIER_ORDER.map(t=>[t,r.ROSTER.filter(c=>c.tier===t).length])}")
@@ -161,11 +166,32 @@ def prestige(browser):
   page.click('#settings-button');page.locator('#'+setting).uncheck();page.locator('#settings-dialog .dialog-close').click()
  frames=page.evaluate("()=>new Set([...document.querySelectorAll('.tier-group')].map(g=>{const s=getComputedStyle(g.querySelector('.tier-frame'));return s.backgroundImage+s.backgroundColor+s.paddingTop+s.clipPath})).size");assert frames==10,('ten different frames',frames)
  context.close()
+def rivals(browser):
+ """Battle! asks who to fight and how tough they are, and remembers both."""
+ context=browser.new_context(viewport={'width':390,'height':844},is_mobile=True,has_touch=True);page=context.new_page();observe(page)
+ page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({trained:true,intro:false,player:16}))}")
+ page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');fight='[__bey.match.blades[1].id,__bey.match.difficulty]';saved="(s=>[s.rival,s.difficulty])(JSON.parse(localStorage.beybattleLeague))"
+ def lost():page.evaluate('()=>{const m=__bey.match;__bey.session.score[1]=1;m.launch();m.blades[0].spin=0;m.step();}');screen(page,'result')
+ # Two taps with nothing to choose: a surprise, on the gentlest level, and never the player's own blade.
+ page.tap('#play-now');assert page.locator('#rival-dialog [data-difficulty=rookie]').get_attribute('aria-pressed')=='true' and 'SURPRISE' in page.locator('#rival-go').inner_text().upper()
+ page.tap('#rival-go');screen(page,'battle');who,level=page.evaluate(fight);assert who!=16 and level=='rookie'
+ lost();assert 'Change rival' not in page.locator('#result-tip').inner_text(),'nothing is easier than the first level'
+ # A blade nobody has won yet can be the rival, even the strongest.
+ page.tap('#result-rival');page.tap('#rival-dialog [data-difficulty=master]');page.tap('#rival-list [data-id="31"]');assert 'THE PATTERN' in page.locator('#rival-go').inner_text().upper();page.tap('#rival-go');screen(page,'battle')
+ assert page.evaluate(fight)==[31,'master'] and page.evaluate(saved)==[31,'master'];lost();assert page.locator('#result-tip').inner_text()=='Too hard? Tap Change rival and try Expert.';page.screenshot(path=str(OUT/'rival-lost.png'))
+ page.tap('#result-next');screen(page,'battle');assert page.evaluate(fight)==[31,'master'],'a rematch is the same battle'
+ # Both choices are still there next time, with the picked card in view; the same blade on both sides is fine.
+ page.reload();page.wait_for_function('window.__bey');page.tap('#play-now');page.tap('#rival-list [data-id="16"]');page.tap('#rival-dialog .dialog-close');page.tap('#play-duel');assert page.locator('#rival-name').text_content()=='STORM PEGASUS'
+ page.tap('#rival-card');assert page.evaluate("()=>{const l=document.getElementById('rival-list').getBoundingClientRect(),c=document.querySelector('#rival-list [aria-pressed=true]').getBoundingClientRect();return c.top>=l.top&&c.bottom<=l.bottom}"),'the picked rival is in view'
+ page.tap('#rival-go');screen(page,'battle');assert page.evaluate(fight)==[16,'master'] and page.evaluate('__bey.match.blades[0].id')==16
+ # The League keeps its own rivals and levels.
+ page.evaluate("document.querySelector('#result-screen .back-home').click()");page.tap('#play-league');page.tap('[data-tier="0"]');assert not page.locator('#change-rival').is_visible();page.tap('#rival-card');assert page.locator('#card-dialog').is_visible();page.tap('#card-pick')
+ page.tap('#start-match');screen(page,'battle');assert page.evaluate(fight)==[15,'rookie'];lost();assert not page.locator('#result-rival').is_visible();context.close()
 def two_thumbs(browser):
  """One thumb steers on the arena while the other presses the moves, as on an iPad held in both hands."""
  context=browser.new_context(viewport={'width':1180,'height':820},is_mobile=True,has_touch=True);page=context.new_page();observe(page)
  page.add_init_script("localStorage.setItem('beybattleLeague',JSON.stringify({trained:true,intro:false,player:31,league:%s}))"%json.dumps(ALL_WON))
- page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');page.tap('#play-now');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
+ page.goto(BASE+'/beybattle.html?quality=0');page.wait_for_function('window.__bey');page.tap('#play-now');page.tap('#rival-go');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
  page.evaluate('()=>{const m=__bey.match,[a,b]=m.blades;m.lockCD=Infinity;b.decision=Infinity;b.warning=0;a.energy=100}')
  touch=context.new_cdp_session(page);send=lambda kind,points:touch.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
  def finger(selector,i):
@@ -184,8 +210,9 @@ def two_thumbs(browser):
 def body(browser):
  if PART=='play':
   print('Prestige',flush=True);prestige(browser)
+  print('Picking a rival',flush=True);rivals(browser)
   print('Two thumbs',flush=True);two_thumbs(browser)
-  return ['four starters, THE PATTERN first and locked','old saves keep earned blades','arcade blade links','tier order, jump and labels','still prestige frames','steer with one thumb, press with the other'],{}
+  return ['four starters, THE PATTERN first and locked','old saves keep earned blades','arcade blade links','tier order, jump and labels','still prestige frames','rival and level picked, kept and offered again','steer with one thumb, press with the other'],{}
  print('Touch layouts: '+PART,flush=True);touch_layouts(browser)
  return [f'touch layouts: {PART}','first battle offer on every size'],{}
 run('tests/touch_check.py '+PART,body)

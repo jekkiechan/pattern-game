@@ -27,9 +27,13 @@ def body(browser):
  # A second tap on the chosen blade picks its card up; so does home, which leafs through all 33.
  page.click('#blade-grid [aria-pressed="true"]');assert page.locator('#card-dialog').is_visible();page.keyboard.press('Escape')
  page.click('#see-card');page.click('#card-next');page.click('#card-pick');assert page.evaluate('__bey.selected')==32 and not page.locator('#card-dialog').is_visible()
- # A rival's card is only to read.
- page.click('#rival-card');assert page.locator('#rival-name').inner_text().upper() in front.inner_text().upper() and not page.locator('#card-next').is_visible()
- page.click('#card-pick');assert page.evaluate('__bey.selected')==32
+ # The rival is picked from all 33, or left to chance. A second tap reads its card, which cannot be used.
+ page.click('#rival-card');rivals=page.locator('#rival-list .blade-card');assert rivals.count()==34 and rivals.first.get_attribute('aria-pressed')=='true','a surprise until one is picked'
+ pick=page.locator('#rival-list [data-id="19"]');pick.click();assert pick.get_attribute('aria-pressed')=='true' and page.locator('#rival-list [aria-pressed="true"]').count()==1
+ name=page.locator('#rival-name').text_content();assert name==page.evaluate('__bey.roster[19].name') and name in page.locator('#rival-go').inner_text().upper()
+ pick.click();assert name in front.inner_text().upper() and not page.locator('#card-next').is_visible();page.screenshot(path=str(OUT/'rival-card.png'))
+ page.click('#card-pick');assert page.locator('#rival-dialog').is_visible() and page.evaluate('__bey.selected')==32;page.screenshot(path=str(OUT/'rival-picker.png'));page.keyboard.press('Escape')
+ page.wait_for_function("!document.querySelector('#rival-list .blade-card')")   # its 33 cards rest once the sheet is closed
  page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==33
  page.fill('#blade-search','not a blade');assert page.locator('#empty-search').is_visible()
  page.fill('#blade-search','god tier');assert page.locator('.blade-card').count()==1,'search knows tiers'
@@ -37,13 +41,13 @@ def body(browser):
  page.click('.blade-card');assert page.locator('#blade-name').inner_text()=='THE PATTERN'
  page.fill('#blade-search','');page.locator('#match-settings summary').click()
  assert page.locator('[data-arena]').count()==6
- page.click('[data-arena="rail"]');page.click('[data-difficulty="expert"]')
+ page.click('[data-arena="rail"]');page.click('#match-settings [data-difficulty="expert"]')
  # A new player's first battle offers the lessons once, and one tap skips them for good.
  page.click('#start-match');assert page.locator('#first-dialog').is_visible() and page.evaluate('__bey.screen')=='setup'
  page.wait_for_function("document.getElementById('first-clip').dataset.state==='playing'");page.screenshot(path=str(OUT/'first-battle.png'))
  page.click('#first-skip');assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).trained")
  launch(page)
- assert page.evaluate('__bey.match.arena')=='rail'
+ assert page.evaluate('[__bey.match.arena,__bey.match.difficulty,__bey.match.blades[1].id]')==['rail','expert',19]
  page.keyboard.press('q');assert page.evaluate('__bey.match.blades[0].stats.dashes')==1
  page.keyboard.press('e');assert page.evaluate('__bey.match.blades[0].guardCD')>0
  page.evaluate('__bey.match.blades[0].energy=100');page.keyboard.press('Space');assert page.evaluate('__bey.match.blades[0].stats.specials')==1
@@ -134,7 +138,8 @@ def body(browser):
  page.click('#settings-button');page.check('#intro-setting');page.locator('#settings-dialog .dialog-close').click()
  page.evaluate("__bey.setup('duel')")
  print('Championship',flush=True)
- page.locator('#setup-screen .back-home').click();page.click('#play-championship');page.click('#start-match')
+ page.locator('#setup-screen .back-home').click();page.click('#play-championship');assert not page.locator('#change-rival').is_visible();first=page.locator('#rival-name').text_content();page.click('#start-match')
+ assert page.evaluate('__bey.roster[__bey.session.rivals[0]].name')==first and page.evaluate('new Set([__bey.selected,...__bey.session.rivals]).size')==4,'the first rival is the one that was shown'
  assert page.locator('.bracket-rival .bey-card').count()==3
  for stage in range(3):
   page.click('#bracket-next');assert page.evaluate('__bey.session.stage')==stage

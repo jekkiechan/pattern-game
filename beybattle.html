@@ -17,11 +17,12 @@
 <link rel="stylesheet" href="css/journey.css?v=6">
 <link rel="stylesheet" href="css/beybattle-arena.css?v=5">
 <link rel="stylesheet" href="css/game-ui.css?v=2">
-<link rel="stylesheet" href="css/beybattle-roster.css?v=7">
+<link rel="stylesheet" href="css/beybattle-roster.css?v=8">
 <link rel="stylesheet" href="css/cards.css?v=3">
 <link rel="stylesheet" href="css/lobby.css?v=4">
 <link rel="stylesheet" href="css/unlocks.css?v=2">
 <link rel="stylesheet" href="css/match.css?v=3">
+<link rel="stylesheet" href="css/rivals.css?v=1">
 <link rel="stylesheet" href="css/lessons.css?v=4">
 <link rel="stylesheet" href="css/beybattle-specials.css?v=3">
 <link rel="stylesheet" href="css/friend.css?v=1">
@@ -68,7 +69,7 @@
  <p class="league-note">Your best stars are always saved.</p>
 </section>
 <section id="setup-screen" class="screen setup-screen" hidden>
- <div class="screen-top"><button class="back-button back-home" aria-label="Back to home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#back"/></svg></button><div><p id="setup-mode" class="mode-tag">QUICK DUEL</p><h2>Pick your blade</h2></div><details class="match-settings" id="match-settings"><summary><span id="settings-summary">Bey Stadium · Rookie</span><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#plus"/></svg></summary><div class="match-settings-body"><fieldset><legend>How tough is your rival?</legend><div class="segmented" id="difficulty-options"><button data-difficulty="rookie">Rookie</button><button data-difficulty="challenger">Challenger</button><button data-difficulty="expert">Expert</button></div><p id="difficulty-desc"></p></fieldset><fieldset><legend>Where will you battle?</legend><div id="arena-options" class="arena-options"></div><p id="arena-desc"></p></fieldset></div></details></div>
+ <div class="screen-top"><button class="back-button back-home" aria-label="Back to home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#back"/></svg></button><div><p id="setup-mode" class="mode-tag">QUICK DUEL</p><h2>Pick your blade</h2></div><details class="match-settings" id="match-settings"><summary><span id="settings-summary">Bey Stadium · Rookie</span><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#plus"/></svg></summary><div class="match-settings-body"><fieldset><legend>How tough is your rival?</legend><div class="levels"></div><p class="level-line"></p></fieldset><fieldset><legend>Where will you battle?</legend><div id="arena-options" class="arena-options"></div><p id="arena-desc"></p></fieldset></div></details></div>
  <div class="picker">
   <div class="picker-side">
    <aside id="blade-stage" class="blade-stage" aria-label="Your blade"><div class="hero-light" aria-hidden="true"><i></i></div><img id="stage-spirit" class="still-spirit" alt="" hidden><div id="setup-view" class="studio-view"></div><div class="stage-copy"><div id="blade-tier"></div><h3 id="blade-name" class="holo-text"></h3><p class="stage-facts"><span id="blade-role" class="role-chip"></span><span id="blade-number"></span></p><div id="blade-stats" class="stat-bars"></div></div><button id="see-card" class="see-card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#card"/></svg>See card</button></aside>
@@ -81,7 +82,7 @@
    <div id="blade-grid" role="group" aria-label="Choose your blade"></div><div id="empty-search" hidden>No blade with that name. Try another word.</div>
   </div>
  </div>
- <div class="setup-footer"><div class="rival-preview"><button id="rival-card" class="rival-card"><span id="rival-frame" class="tier-frame"><span class="tier-face"><img id="rival-portrait" class="blade" alt=""></span></span><span class="rival-words"><span id="rival-caption">YOUR RIVAL</span><b id="rival-name"></b><small id="rival-tier"></small></span></button><button id="change-rival" aria-label="Change rival"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#shuffle"/></svg></button></div><button class="g-btn go-button" id="start-match"><b>Battle!</b></button></div>
+ <div class="setup-footer"><div class="rival-preview"><button id="rival-card" class="rival-card"><span id="rival-frame" class="tier-frame"><span class="tier-face"><img id="rival-portrait" class="blade" alt=""></span></span><span class="rival-words"><span id="rival-caption">YOUR RIVAL</span><b id="rival-name"></b><small id="rival-tier"></small></span></button><button id="change-rival" aria-label="Change rival" aria-haspopup="dialog"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#swap"/></svg></button></div><button class="g-btn go-button" id="start-match"><b>Battle!</b></button></div>
 </section>
 <section id="friend-screen" class="screen friend-screen" hidden aria-label="Play a friend"></section>
 <section id="battle-screen" class="screen battle-screen" hidden>
@@ -101,7 +102,7 @@
  <div class="result-head"><p class="eyebrow" id="result-eyebrow">ROUND COMPLETE</p><h2 class="big-word" id="result-title">Round won!</h2></div>
  <div class="result-emblem" id="result-emblem"></div>
  <div class="result-panel"><div class="result-score" id="result-score"></div><p id="result-description" class="result-description"></p><div class="result-stats" id="result-stats"></div><div class="result-reward" id="result-reward" hidden></div><p class="result-tip"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#bulb"/></svg><span id="result-tip"></span></p>
-  <button class="button primary" id="result-next"></button><div class="result-links"><button class="text-button" id="result-loadout"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#blade"/></svg>Change blade</button><button class="text-button back-home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#home"/></svg><span id="result-back">Home</span></button></div></div>
+  <button class="button primary" id="result-next"></button><div class="result-links"><button class="text-button" id="result-loadout"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#blade"/></svg>Change blade</button><button class="text-button" id="result-rival" hidden><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#swap"/></svg>Change rival</button><button class="text-button back-home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#home"/></svg><span id="result-back">Home</span></button></div></div>
 </div></section>
 <section id="bracket-screen" class="screen bracket-screen" hidden><p class="mode-tag">CHAMPIONSHIP</p><h2>Beat all three</h2><p>Win three duels in a row to take the trophy.</p><div id="bracket-list"></div><button class="button primary" id="bracket-next"><b>Meet your rival</b><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#next"/></svg></button><button class="text-button back-home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#home"/></svg>Home</button></section>
 </main>
@@ -113,6 +114,13 @@
  <div class="card-count" id="card-count"></div>
  <div class="card-space"><div class="card-turn"><div class="card-side card-front"></div><div class="card-side card-back"></div></div></div>
  <div class="card-actions"><button type="button" class="g-square" id="card-prev" aria-label="Card before"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#back"/></svg></button><button type="button" class="text-button" id="card-flip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg>Turn over</button><button type="button" class="g-square" id="card-next" aria-label="Next card"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#next"/></svg></button><button type="button" class="g-btn" id="card-pick" autofocus><b>Use this blade</b></button></div>
+</dialog>
+<dialog id="rival-dialog" class="rival-dialog" aria-labelledby="rival-title">
+ <form method="dialog"><button class="dialog-close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form>
+ <h2 id="rival-title">Pick your rival</h2>
+ <div class="rival-level"><div class="levels" role="group" aria-label="How tough is your rival?"></div><p class="level-line" aria-live="polite"></p></div>
+ <div id="rival-list" class="rival-list" role="group" aria-label="Rivals"></div>
+ <button type="button" class="g-btn" id="rival-go" autofocus><b>Battle!</b></button>
 </dialog>
 <dialog id="unlock-dialog" class="unlock-dialog" aria-labelledby="unlock-title">
  <h2 id="unlock-title">New blades!</h2><div id="unlock-cards" class="unlock-cards"></div><p id="unlock-note" role="status"></p>
@@ -148,5 +156,5 @@
 </nav>
 <div id="toast" role="status" hidden></div>
 <noscript>This game needs JavaScript enabled. <a href="index.html">Return to Pattern Arcade</a>.</noscript>
-<script src="assets/accounts.js?v=12"></script><script type="module" src="assets/beybattle.js?v=30"></script>
+<script src="assets/accounts.js?v=13"></script><script type="module" src="assets/beybattle.js?v=31"></script>
 </body></html>

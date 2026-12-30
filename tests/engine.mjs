@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {Match,STEP,LOCK_TIME,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
 import {HOLE_R,HOLE_EXIT,LEASH,REACH,ROCK_R,RULES,answer,tileOf} from '../src/beybattle/signature-rules.js';
 import {MOVES,ROSTER,ARENAS,SPECIALS,moveFacts,moveTime} from '../src/beybattle/roster.js';
+import {LEVEL_ORDER} from '../src/beybattle/progression.js';
 import './progression.mjs';
 import './tactics.mjs';
 const run=(m,seconds)=>{for(let i=0;i<seconds/STEP;i++)m.step();};
@@ -49,7 +50,7 @@ for(const a of ARENAS){
 }
 {
  const baseline=new Match(0,31,{difficulty:'rookie'});
- for(const difficulty of ['rookie','challenger','expert','master']){
+ for(const difficulty of LEVEL_ORDER){
   const m=new Match(0,31,{difficulty});assert.equal(m.blades[1].spin,100);assert.equal(m.blades[0].spin,100);
   assert.deepEqual(m.blades.map(b=>b.role),baseline.blades.map(b=>b.role),'difficulty cannot change either blade’s combat stats');
   m.launch();run(m,51);assert.equal(m.state,'over');
@@ -186,8 +187,8 @@ console.log('Special effect cues passed: actual rush hits, blocked wave/drain, r
  run(m,LOCK_TIME+.05);assert.equal(m.lock,null);const end=m.events.find(e=>e.type==='lock-end');assert.equal(end.winner,0);
  assert(m.blades[1].spin<spin-7);assert(m.blades[0].energy>energy+15);assert.equal(m.blades[0].stats.locks,1);assert(!m.mash(0),'presses after a clash do nothing');
  const idle=charge({difficulty:'rookie'}),before=idle.blades[0].spin;run(idle,LOCK_TIME+.05);assert.equal(idle.events.find(e=>e.type==='lock-end').winner,1);assert(idle.blades[0].spin<before-7);
- const taps=['rookie','challenger','expert','master'].map(difficulty=>{const n=charge({difficulty});run(n,LOCK_TIME-.05);return n.lock.push[1];});
- assert(taps[0]<taps[1]&&taps[1]<=taps[2]&&taps[2]<taps[3],'rivals press faster by difficulty: '+taps);
+ const taps=LEVEL_ORDER.map(difficulty=>{const n=charge({difficulty});run(n,LOCK_TIME-.05);return n.lock.push[1];});
+ assert(taps.every((n,i)=>!i||n>=taps[i-1])&&taps[0]<taps[2]&&taps[2]<taps[4],'rivals press faster by difficulty: '+taps);
  assert.equal(charge({practice:true}).lock,null,'practice stays on its three lessons');
  const guarded=new Match(0,1);guarded.launch();guarded.time=6;guarded.lockCD=0;Object.assign(guarded.blades[0],{x:-.7,z:0,vx:6,vz:0});Object.assign(guarded.blades[1],{x:.7,z:0,vx:-6,vz:0,guard:1});guarded.step();assert.equal(guarded.lock,null,'a raised guard prevents the clash');
  const over=charge();over.blades[1].spin=0;over.step();assert.equal(over.state,'over');assert.equal(over.lock,null);

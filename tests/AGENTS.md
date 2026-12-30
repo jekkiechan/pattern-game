@@ -15,6 +15,7 @@ follow the current workflow for additional suites as the project evolves.
 | Lessons, practice, picture guide, `Match.drill` | `python tests/lessons_check.py`, plus Beybattle source checks |
 | Special animations/effects | Beybattle source checks, plus `python tests/special_effects_check.py` |
 | Combat tactics | Above, plus `node tests/tactics.mjs` |
+| Rival levels (`LEVELS`), League or story difficulty | `node tests/levels.mjs`, `node tests/tactics.mjs`, plus Beybattle source checks |
 | Balance/roster/arena rules | Above, plus holdout and affected-arena balance gates |
 | Playing a friend (`friend-*.js`, `server/rooms.js`) | `node tests/friend.mjs`, `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/friend_check.py`; also Beybattle source checks |
 | Trainer Journey | `node tests/journey.mjs`, `python tests/journey_check.py`; rebuild if source changed |
@@ -26,7 +27,7 @@ follow the current workflow for additional suites as the project evolves.
 | Accounts/persistence | `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/accounts_check.py`; also Beybattle, journey and Skybound suites |
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
-`npm test` runs engine, frame governor, two-player netcode, journey, islands, Skybound climb, auto-merge policy and the default
+`npm test` runs engine, rival levels, frame governor, two-player netcode, journey, islands, Skybound climb, auto-merge policy and the default
 balance gate. `journey_check`, `field_check`, `climber_check`, `touch_check` and
 `lessons_check` run their parts side by side;
 name a part to run it alone.
@@ -73,7 +74,7 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
   than real time. Wait on game state or the island's own clock (`pause`, `steady` in
   `field_check.py`), never on a fixed number of real seconds. Leave single waits without a
   `timeout`: `observe` in `browser_common.py` sets one long limit, only to catch a hang.
-- Rivals are drawn at random. Choose one (`begin(6,2)`) before comparing pictures: how long a
+- Rivals are drawn at random unless one is picked. Choose one (`begin(6,2)`) before comparing pictures: how long a
   spirit stays depends on whose it is.
 - Reproduce observed bugs and add focused regressions through their real failure
   paths. Syntax and physics-only success cannot establish rendering correctness.

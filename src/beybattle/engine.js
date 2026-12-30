@@ -11,8 +11,20 @@ export const GATE_HALF=.3;
 export const GATE_SPIN=24;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TIMERS=['dashCD','guardCD','guard','rush','specialTime','hitFlash','railCD','counterReady','counterRush','recoil','thrown'];
-// Spin-clash button speed per rival, in presses per second. A human reaches 5-8.
-const TAP_RATE={rookie:3,challenger:4.6,expert:5.2,master:6.8};
+// How well a computer rival plays. A level is only this: how it thinks, never how strong its blade is.
+//  think   seconds between two decisions          wind    how long it winds up before a rush, which is the player's warning
+//  eager   how often it attacks when it could     nerve   how often it gets a hard answer right
+//  tap     clash presses a second; a human reaches 5-8
+//  reflex  sees a rush coming and guards after this long     clever  waits for openings and answers a perfect guard
+export const LEVELS={
+ rookie:{think:1,wind:1,eager:.35,nerve:.15,tap:2},
+ challenger:{think:.8,wind:.9,eager:.5,nerve:.3,tap:2.8},
+ pro:{think:.45,wind:.7,eager:.7,nerve:.55,tap:4},
+ expert:{think:.35,wind:.55,eager:.75,nerve:.7,tap:4.8,reflex:.36},
+ master:{think:.25,wind:.45,eager:.8,nerve:.9,tap:6.4,reflex:.16,clever:true}
+};
+// Both sides of a balance run. Not a level: changing it changes what every balance result means.
+const BOT={think:.4,wind:.65,eager:.8,nerve:.65,tap:5};
 export function rng(seed){let n=seed>>>0;return ()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
 export function nearGate(x,z,margin=GATE_HALF){
  const a=atan2(z,x);
@@ -21,7 +33,7 @@ export function nearGate(x,z,margin=GATE_HALF){
 export class Match {
  constructor(left,right,{seed=123,arena='stadium',difficulty='challenger',bots=false,practice=false,versus=false}={}) {
   this.time=0;this.state='ready';this.arena=arena;this.radius=arena==='void'?5.1:5.7;this.baseRadius=this.radius;
-  this.difficulty=difficulty;this.bots=bots;this.practice=practice;this.versus=versus;   // versus: a second player, not the AI, drives blade 1
+  this.difficulty=difficulty;this.wits=bots?BOT:LEVELS[difficulty]??LEVELS.challenger;this.bots=bots;this.practice=practice;this.versus=versus;   // versus: a second player, not the AI, drives blade 1
   this.events=[];this.winner=null;this.reason='';this.finishKind='';this.contact=0;
   this.lock=null;this.lockCD=5+rng(seed^0x9e3779b9)()*4;
   this.cue='';this.cueTaps=0;   // guided practice only, set by drill()
@@ -88,7 +100,7 @@ export class Match {
  // Final Drive on its way round the rim, before the dive.
  lapping(b){return b.specialTime>0&&b.specialType==='drive'&&!b.diving;}
  // How often a computer rival gets a hard answer right.
- nerve(){return this.bots?.65:{rookie:.3,expert:.7,master:.9}[this.difficulty]??.65;}
+ nerve(){return this.wits.nerve;}
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
  push(i,from,speed){
   const b=this.blades[i],d=hypot(b.x-from.x,b.z-from.z)||1;
@@ -119,25 +131,24 @@ export class Match {
   return value;
  }
  ai(i,dt) {
-  const b=this.blades[i],foe=this.blades[1-i];
-  // Experts see a rush coming; only the master tier is quick enough for perfect guards.
-  const reflex=this.bots||this.cue?0:{expert:.2,master:.12}[this.difficulty]??0;
+  const b=this.blades[i],foe=this.blades[1-i],{think,wind,eager,nerve,clever}=this.wits;
+  // The top levels see a rush coming; only a master is quick enough for perfect guards.
+  const reflex=this.cue?0:this.wits.reflex;
   if(reflex&&foe.rush>.1&&hypot(foe.x-b.x,foe.z-b.z)<4&&b.guardCD<=0){b.reaction+=dt;if(b.reaction>=reflex)this.guard(i);}else b.reaction=0;
   if(b.warning>0){b.warning-=dt;if(b.warning<=0)this.dash(i);}
   b.decision-=dt;if(b.decision>0)return;
-  const rookie=!this.bots&&this.difficulty==='rookie',expert=!this.bots&&['expert','master'].includes(this.difficulty),master=!this.bots&&this.difficulty==='master';
-  b.decision=(rookie?.65:expert?.25:.4)+b.random()*.25;
+  b.decision=think+b.random()*.25;
   const distance=hypot(foe.x-b.x,foe.z-b.z);
-  const nerve=this.nerve(),mine=ruleOf(b),theirs=ruleOf(foe);
+  const mine=ruleOf(b),theirs=ruleOf(foe);
   if(foe.rush>.1&&distance<3.7&&b.random()<nerve)this.guard(i);
   const busy=theirs?.react?.(this,i,b,foe,nerve);
   const next=RULES[b.cfg.special];
-  if(!mine&&b.energy>=100&&b.spin<82&&(next?next.ready?.(b,foe)??true:!master||foe.guard<=0||['mend','guard','counter'].includes(b.cfg.special))){this.special(i);if(next)return;}
-  if(master&&b.counterReady>0&&b.dashCD<=0&&foe.guard<=0){this.dash(i);return;}
+  if(!mine&&b.energy>=100&&b.spin<82&&(next?next.ready?.(b,foe)??true:!clever||foe.guard<=0||['mend','guard','counter'].includes(b.cfg.special))){this.special(i);if(next)return;}
+  if(clever&&b.counterReady>0&&b.dashCD<=0&&foe.guard<=0){this.dash(i);return;}
   if(mine?.own?.(this,i,b,foe)||busy)return;
-  if(b.dashCD<=0&&b.warning<=0&&b.random()<(rookie?.55:.8)){
-   if(master&&foe.guard>0)return;
-   b.warning=rookie?.8:expert?.42:.65;this.emit('warning',{i,duration:b.warning});
+  if(b.dashCD<=0&&b.warning<=0&&b.random()<eager){
+   if(clever&&foe.guard>0)return;
+   b.warning=wind;this.emit('warning',{i,duration:b.warning});
   }
  }
  // Guided practice: the coach directs the rival instead of the AI, so each move
@@ -250,7 +261,7 @@ export class Match {
   this.blades.forEach((b,i)=>{
    const side=i?1:-1;b.x=l.x+cos(l.angle)*.66*side;b.z=l.z+sin(l.angle)*.66*side;b.vx=b.vz=0;
    b.angle+=dt*(8+b.spin*.075)*b.cfg.spin;
-   if(this.auto(i)){l.next[i]-=dt;if(l.next[i]<=0){this.mash(i);l.next[i]=(.6+b.random()*.8)/(this.cue?this.cueTaps:this.bots?5:TAP_RATE[this.difficulty]??4.6);}}
+   if(this.auto(i)){l.next[i]-=dt;if(l.next[i]<=0){this.mash(i);l.next[i]=(.6+b.random()*.8)/(this.cue?this.cueTaps:this.wits.tap);}}
   });
   if(l.t>0)return;
   const [p,q]=l.push,winner=p===q?null:p>q?0:1,at={x:l.x,z:l.z};
