@@ -1,4 +1,4 @@
-// The rules of the eight top-tier special moves. Each has a rule nobody else has and one clear answer:
+// The rules of the nine top-tier special moves. Each has a rule nobody else has and one clear answer:
 //  pattern  every new tile the rival crosses turns gold; six, or time up, and it strikes   stay on gold, then guard
 //  hole     drags the rival to the middle and snaps shut; a guard does not help            dash out late
 //  dragon   three serpents hold on and drink spin for as long as the rival is in reach    dash clear
@@ -7,14 +7,15 @@
 //  jaws     chains the rival to him while three heads bite in turn                         dash into him
 //  void     no grip for the rival, and three rocks fall where it is heading                change direction
 //  thorns   every hit on him grows a thorn, then they all fly out at once                  leave him alone
+//  road     nothing hurts it, and whoever touches it crashes; then it cracks wide open      keep away, then hit
 // Numbers live in MOVES (roster.js), so a card always shows what these rules do.
 //
 // start / tick / end   when it is used, every step, and when its time runs out
 // ride / avoid         where the blade itself heads, and where a computer rival that saw it coming heads
-// grip                 what it does to the rival's movement      struck  the caster is hit
+// grip                 what it does to the rival's movement      struck  the caster is hit      touch  the two blades meet
 // flee                 where a player's dash goes without an aim, when the answer is to get out
 // react / own          a computer's decisions against it and while using it; true means "no ordinary attack now"
-import {MOVES} from './roster.js';
+import {MOVES,SPECIALS,SPECIAL_NOW} from './roster.js';
 import {sin,cos,atan2,hypot} from './steady-math.js';
 
 export const HOLE_R=2.1;         // the black hole bites inside this ring
@@ -29,6 +30,7 @@ export const LEASH=2.6;          // length of the chain
 export const WIND=.55;          // a player gets this long between "guard now" and the blow
 export const ROCK_R=1.4;        // what a falling rock covers
 export const ROCK_FALL=.75;      // from its shadow to its landing
+export const CRACKED=SPECIALS.road.duration-SPECIALS.road.shield;   // Roadblock's last seconds, when a hit goes right through
 export const TURN=Math.PI/3,LAP=.78;   // a gate every sixth of the way round, this far out
 
 // The tile under a point: hexagons in rows, found the same way as in the floor shader.
@@ -43,6 +45,11 @@ function away(m,b,from){
 }
 // The falling rock that would hit blade b where it is now.
 const shadowOn=(b,foe)=>foe.rocks.find(o=>o.t>0&&gap(o,b)<ROCK_R+.5);
+// Roadblock while it holds: no hit, throw, pull, heat, wall or friction costs this blade any spin.
+export const solid=b=>b.specialType==='road'&&b.specialTime>CRACKED;
+// Seconds of it left, and what to call the state a move is in now.
+export const lasting=b=>solid(b)?b.specialTime-CRACKED:b.specialTime;
+export const stateOf=b=>{const now=SPECIAL_NOW[b.specialType];return now.open&&!solid(b)?{...now,...now.open}:{...now,line:now.line[0]};};
 const done=b=>{b.specialTime=0;b.specialHit=true;};
 const missed=(m,i,b)=>{done(b);m.emit('special-miss',{i,kind:b.specialType});};
 
@@ -82,7 +89,7 @@ export const RULES={
    // Out of reach, they let go. Used from far away, there is a moment to close in.
    b.recoil=0;const near=gap(b,foe)<REACH;b.beat-=dt;b.caught||=near;b.wind=near?0:b.wind+dt;if(b.wind>(b.caught?LOOSE:1))return missed(m,i,b);
    if(!near||b.beat>0)return;b.beat=.7;b.count++;
-   const taken=m.damage(1-i,MOVES.dragon.hit,i,'special'),before=b.spin;b.spin=Math.min(100,b.spin+taken);m.emit('heal',{i,amount:b.spin-before,kind:'dragon'});
+   const taken=m.damage(1-i,MOVES.dragon.hit,i,'special'),before=b.spin;b.spin=Math.min(100,b.spin+taken);if(taken)m.emit('heal',{i,amount:b.spin-before,kind:'dragon'});
    if(b.count>=MOVES.dragon.times)done(b);
   },
   ride:(m,b,foe)=>foe,
@@ -152,6 +159,22 @@ export const RULES={
   end(m,i,b){done(b);m.emit('thorns-out',{i,n:b.count});m.damage(1-i,MOVES.thorns.hit+MOVES.thorns.grow*b.count,i,'special');},
   avoid:away,
   react(m,i,b,foe,nerve){if(foe.specialTime<.45&&b.random()<nerve)m.guard(i);return b.wary;}
+ },
+ road:{
+  ready:(b,foe)=>gap(b,foe)<5,
+  start(m,i,b){b.thrown=0;b.recoil=0;},
+  tick(m,i,b){
+   // The price of it: no guard while the road is open.
+   if(b.caught||solid(b))return;b.caught=true;b.guard=0;b.guardCD=Math.max(b.guardCD,CRACKED);m.emit('crack',{i,x:b.x,z:b.z});
+  },
+  // Driving into a wall. The third crash is the last one that hurts, but it always throws the rival back.
+  touch(m,i,b){if(!solid(b))return;if(b.count<MOVES.road.times){b.count++;m.damage(1-i,MOVES.road.hit,i,'special');}m.push(1-i,b,5);},
+  struck(m,i,b,value){done(b);m.emit('shatter',{i,x:b.x,z:b.z});return value*MOVES.road.open;},
+  end(m,i,b){done(b);},
+  ride:(m,b,foe)=>solid(b)?foe:away(m,b,foe),
+  avoid:(m,b,foe)=>solid(foe)?away(m,b,foe):null,
+  react(m,i,b,foe,nerve){if(solid(foe))return b.wary;if(b.dashCD<=0&&b.random()<nerve)m.dash(i);return false;},
+  own(){return true;}
  }
 };
 // The rule at work for a blade right now, if any.
@@ -177,6 +200,7 @@ export function answer(m,i){
   case 'orbit':return say(true,'','HIT THEM!','dash',`Every hit knocks a star loose, a dash knocks two. ${foe.count} left!`);
   case 'jaws':return say(true,'','DASH INTO THEM!','dash','You are chained! Dash into them to snap it.');
   case 'void':return say(!!shadowOn(b,foe),'ROCKS! \u00b7 KEEP TURNING','GET OUT OF THE SHADOW!','dash','Rocks fall where you are heading. Change direction!');
+  case 'road':return say(!solid(foe),'CAN\u2019T BE HURT! \u00b7 KEEP AWAY','IT CRACKED! HIT NOW!','dash',solid(foe)?'Nothing hurts it now. Keep away until it cracks!':'It cracked wide open! Dash in before it closes.');
   case 'thorns':{const last=closing(foe)!==null;return say(last,'DON\u2019T TOUCH!','GUARD NOW!','guard','Every hit grows a thorn. Stay away, then guard!');}
  }
 }

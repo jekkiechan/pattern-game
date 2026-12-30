@@ -2,9 +2,9 @@ import {ROSTER,ROLES,ARENAS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,moveLine,SPECIAL
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,moveChips,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
-import {LEAGUE,LEVEL_ORDER,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
+import {LEAGUE,LEVEL_ORDER,STARTERS,STAR_PRIZES,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,FINAL,nearGate} from './engine.js';
-import {answer,ruleOf} from './signature-rules.js';
+import {answer,ruleOf,solid,lasting,stateOf} from './signature-rules.js';
 import {Display} from './renderer.js';
 import {Sound} from './audio.js';
 import {CanvasDisplay} from './fallback.js';
@@ -181,12 +181,12 @@ function updateFeatured(){
  goButton($('play-now'),c.id,'Battle!','with '+title(c.name));
  // The rail leads with THE PATTERN, the one to win; your own blade comes right after him.
  const mine=options.player,rail=ELITE_BLADES.map(b=>b.id);for(const id of [featured,mine])if(!rail.includes(id))rail.splice(1,0,id);
- $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id],locked=!owned.has(id);return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''} ${locked?'locked':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':locked?'. Locked. '+howToWin(id):''}">${beyCard(id,'mini')}${locked?icon('lock','lock-mark'):''}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All 33 blades. You have ${owned.size}"><b>All</b><span>${owned.size}/33</span></button>`;
+ $('featured-switches').innerHTML=rail.map(id=>{const b=ROSTER[id],locked=!owned.has(id);return `<button class="rail-tile ${tierClass(b.tier)} ${isStrongest(id)?'crown':''} ${locked?'locked':''}" data-id="${id}" aria-pressed="${id===featured}" aria-label="${title(b.name)}, ${tierName(b.tier)}${isStrongest(id)?'. The strongest blade':''}${id===mine?'. Your blade':locked?'. Locked. '+howToWin(id):''}">${beyCard(id,'mini')}${locked?icon('lock','lock-mark'):''}<span class="rail-words">${tierMark(b.tier)}<b>${title(b.name)}</b>${isStrongest(id)?'<small>Strongest blade</small>':''}</span>${id===mine?'<em>Your blade</em>':''}</button>`;}).join('')+`<button class="rail-all" id="all-blades" aria-label="All ${ROSTER.length} blades. You have ${owned.size}"><b>All</b><span>${owned.size}/${ROSTER.length}</span></button>`;
  frameStage();
 }
 // beybattle.html#blade-31 puts that blade on the home stage. It is only a look: the saved blade
 // stays until the player picks this one or plays with it, and then the link has done its job.
-function linkedBlade(){const id=/^#blade-(\d|[12]\d|3[0-2])$/.exec(location.hash)?.[1];return id===undefined?null:+id;}
+function linkedBlade(){const id=/^#blade-(0|[1-9]\d?)$/.exec(location.hash)?.[1];return ROSTER[id]?+id:null;}
 function followBladeLink(){const id=linkedBlade();if(id===null||screen==='battle')return;home();look(id);show('home');}
 // Put a blade on the home stage without choosing it. A locked one never becomes the blade in play.
 function look(id){featured=id;if(owned.has(id))selected=id;}
@@ -206,27 +206,27 @@ function updateInspector(){
  const c=ROSTER[selected],role=ROLES[c.role],best=isStrongest(c.id),stage=$('blade-stage');
  stage.className='blade-stage '+tierClass(c.tier);stage.style.setProperty('--blade',c.accent);
  $('blade-tier').innerHTML=tierPlate(c.tier);$('blade-name').textContent=$('blade-name').dataset.text=c.name;$('blade-name').dataset.long=c.name.length>14;$('blade-name').dataset.wide=c.name.length>11;
- $('blade-role').innerHTML=roleMark(c.role)+role.label;$('blade-role').style.color=role.color;$('blade-number').textContent=best?'#1 of all 33':'No. '+(c.id+1);
+ $('blade-role').innerHTML=roleMark(c.role)+role.label;$('blade-role').style.color=role.color;$('blade-number').textContent=best?'#1 of all '+ROSTER.length:'No. '+(c.id+1);
  $('blade-stats').innerHTML=statBars(c);
  $('stage-spirit').hidden=!spiritArt(c.id)||live();if(!$('stage-spirit').hidden)$('stage-spirit').src=spiritArt(c.id);
  $('special-name').textContent=c.specialName;$('special-line').textContent=moveLine(c);$('special-chips').innerHTML=moveChips(c);startLabel();
 }
 function selectBlade(id){if(owned.has(id))pick(id);else selected=id;display.select(id);updateInspector();updateRival();frameStage();document.querySelectorAll('.blade-card').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.id===id));}
-const filters=[['mine','My blades'],['all','All 33'],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance']];
-// A tier with one blade shows its card beside a word about it.
+const filters=[['mine','My blades'],['all','All '+ROSTER.length],['attack','Attack'],['defense','Defense'],['stamina','Stamina'],['balance','Balance']];
+// A top tier with one blade shows its card beside a word about it.
 function bladeCard(c){
- const best=isStrongest(c.id),solo=best||c.tier==='UNKNOWN',locked=!owned.has(c.id);
+ const best=isStrongest(c.id),solo=best||['IMMORTAL','UNKNOWN'].includes(c.tier),locked=!owned.has(c.id);
  return `<button class="blade-card ${tierClass(c.tier)} ${solo?'solo':''} ${best?'throne':''} ${locked?'locked':''}" data-id="${c.id}" aria-pressed="${selected===c.id}" aria-label="${title(c.name)}, ${ROLES[c.role].label}, ${tierName(c.tier)}${best?'. The strongest blade in the game':''}${locked?'. Locked. '+howToWin(c.id):''}">${locked?`<span class="card-spot">${beyCard(c.id)}${icon('lock','lock-mark')}</span>`:beyCard(c.id)}${solo?`<span class="solo-words">${best?'The strongest blade in the game':moveLine(c)}${best?`<small>${moveLine(c)}</small>`:''}</span>`:''}</button>`;
 }
 // One line over a group says how to win what is still locked in it.
 function lockLine(list){
- const locked=[...LEAGUE.flatMap(t=>t.prize),STAR_PRIZE].filter(id=>!owned.has(id)&&list.some(c=>c.id===id)),ways=[...new Set(locked.map(howToWin))];if(!ways.length)return '';
+ const locked=[...LEAGUE.flatMap(t=>t.prize),...STAR_PRIZES.map(([id])=>id)].filter(id=>!owned.has(id)&&list.some(c=>c.id===id)),ways=[...new Set(locked.map(howToWin))];if(!ways.length)return '';
  const how=ways.length>1?`Beat ${ways.map(w=>w.replace(/^Beat | tier$/g,'')).join(', ').replace(/, (?=[^,]*$)/,' and ')}`:ways[0];
  return `<p class="lock-line">${icon('lock')}<span>${how} to win ${locked.length>1?'these':'it'}</span></p>`;
 }
 // My blades end with the next ones to win.
 function nextPrize(){
- const next=[LEAGUE[unlockedTier(options.league)].prize,[STAR_PRIZE]].map(ids=>ids.filter(id=>!owned.has(id))).find(ids=>ids.length);if(!next)return '';
+ const next=[LEAGUE[unlockedTier(options.league)].prize,...STAR_PRIZES.map(([id])=>[id])].map(ids=>ids.filter(id=>!owned.has(id))).find(ids=>ids.length);if(!next)return '';
  const list=next.map(id=>ROSTER[id]);
  return `<section class="tier-group next-prize ${tierClass(list[0].tier)}"><h3>Next to win</h3>${lockLine(list)}<div class="cards">${list.map(bladeCard).join('')}</div></section>`;
 }
@@ -380,8 +380,8 @@ function offerLessons(){
 function startFirst(){trained();const go=firstBattle;closeDialogs();go?.();}
 // The scoreboard word while a special has yet to pay off. Shields and the black hole count seconds, the other top-tier moves their own tiles, stars, bites.
 function specialStatus(b){
- const now=SPECIAL_NOW[b.specialType];if(!now.status||b.specialHit)return '';if(b.diving)return 'DIVING';
- return now.timed?`${now.status} ${Math.ceil(b.specialTime)}s`:now.tally?`${now.status} ${b.count}/${MOVES[b.specialType].times}`:now.status;
+ const now=stateOf(b);if(!now.status||b.specialHit)return '';if(b.diving)return 'DIVING';
+ return now.timed?`${now.status} ${Math.ceil(lasting(b))}s`:now.tally?`${now.status} ${b.count}/${MOVES[b.specialType].times}`:now.status;
 }
 // Writing the same words again still makes the page lay itself out again, twelve times a second.
 function say(el,words){words=String(words);if(el.textContent!==words)el.textContent=words;}
@@ -394,19 +394,20 @@ function updateHUD(){
  say($('round-time'),`0:${String(Math.floor(match.time)).padStart(2,'0')}`);
  // The rival's top-tier move and what beats it. When its moment is now, that comes before an ordinary rush.
  const ready=match.state==='playing'&&!paused,move=answer(match,0);
- for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Now!':move?.out?'Escape!':a.high>0?'Downhill!':'Attack'],['guard',a.guardCD,COOLDOWN.guard,'Block']]){
+ for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Now!':move?.out?'Escape!':a.high>0&&!solid(b)?'Downhill!':'Attack'],['guard',a.guardCD,COOLDOWN.guard,'Block']]){
   $(name+'-button').disabled=!ready||cd>0;say($(name+'-status'),cd>0?cd.toFixed(1)+' s':label);$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
  }
  const lap=match.lapping(a),charged=a.energy>=100||lap;   // on the rim, Special means "dive now"
  $('special-button').disabled=!ready||!charged;$('special-button').classList.toggle('ready',charged);say($('special-status'),lap?'Dive!':charged?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%');$('special-button').style.setProperty('--k',lap?1:(a.energy/100).toFixed(3));
- const distance=Math.hypot(a.x-b.x,a.z-b.z),incoming=b.warning>0||b.rush>0,urgent=b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4;
+ const distance=Math.hypot(a.x-b.x,a.z-b.z),road=a.specialType==='road'&&a.specialTime>0,   // no use telling a player who cannot be hurt, or whose guard is locked, to guard
+  incoming=!road&&(b.warning>0||b.rush>0),urgent=!road&&(b.rush>0&&distance<3.5||b.warning>0&&b.warning<.12&&distance<2.4);
  const act=move?.now,rush=urgent&&!act,press=act?move.button:rush?'guard':'';
  if(shared())friends.table.update(launchClock,!paused);
  const warned=(incoming||!!move)&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),rush?'RUSH! · GUARD NOW':move?move.warn:b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:b.high>0?'RIVAL IS ABOVE YOU…':'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',!!press);
- $('guard-button').classList.toggle('incoming',press==='guard'&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('incoming',press==='dash'&&a.dashCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);$('dash-button').classList.toggle('high',a.high>0&&a.dashCD<=0&&!move?.out&&ready);
+ $('guard-button').classList.toggle('incoming',press==='guard'&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('incoming',press==='dash'&&a.dashCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);$('dash-button').classList.toggle('high',a.high>0&&a.dashCD<=0&&!move?.out&&!solid(b)&&ready);
  say($('dash-button').querySelector('b'),a.counterReady>0?'COUNTER':'DASH');
  const danger=x=>x.spin<GATE_SPIN&&match.time<FINAL&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
- say($('battle-hint'),match.lock?'Spin clash! One tap, as the rings meet.':move?move.hint:danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?b.high>0?'Your rival is above you, so this rush hits harder. Guard as it begins!':'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':ruleOf(a)?SPECIAL_NOW[a.specialType].line[0]:a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>FINAL?'Final spin! The safe area is closing in.':a.high>0&&a.dashCD<=0?'You are above your rival! Dash down now for a harder hit.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Hold the rim to climb above your rival. Then dash down!');
+ say($('battle-hint'),match.lock?'Spin clash! One tap, as the rings meet.':move?move.hint:road?stateOf(a).line:danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?b.high>0?'Your rival is above you, so this rush hits harder. Guard as it begins!':'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':ruleOf(a)?stateOf(a).line:a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>FINAL?'Final spin! The safe area is closing in.':a.high>0&&a.dashCD<=0?'You are above your rival! Dash down now for a harder hit.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Hold the rim to climb above your rival. Then dash down!');
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
   setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);
@@ -496,7 +497,7 @@ $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if
 $('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)chooseCard(+button.dataset.id);};
 document.querySelectorAll('.levels').forEach(el=>el.onclick=e=>{const b=e.target.closest('[data-difficulty]');if(b){options.difficulty=b.dataset.difficulty;updateSettings();}});
 $('arena-options').onclick=e=>{const b=e.target.closest('[data-arena]');if(b){arena=b.dataset.arena;updateSettings();}};
-// The arrows on the big card leaf through whatever the collection is showing, or all 33 from home.
+// The arrows on the big card leaf through whatever the collection is showing, or all of them from home.
 const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:id=>!owned.has(id)?show('league'):screen==='home'?keepOnHome(id):selectBlade(id),sound,action:id=>owned.has(id)?'Use this blade':howToWin(id)});
 function seeCard(){cards.open(screen==='home'?featured:selected,{list:screen==='home'?BY_PRESTIGE.map(c=>c.id):[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>+b.dataset.id)});}
 // The first tap picks a blade, the next one picks its card up.
@@ -611,6 +612,8 @@ function present(e){
  case 'tile':if(e.n<MOVES.pattern.times)popups.count(foe,`TILE ${e.n}`,'gold',-46);break;
  case 'star-lost':if(e.lost)popups.word(b,e.lost>1?`${e.lost} STARS LOST!`:'STAR LOST!','blue',-40);break;
  case 'snap':popups.word(foe,'CHAIN SNAPPED!','blue',-40);if(e.i===1&&!shared())announce('YOU BROKE FREE!',.8);break;
+ case 'crack':popups.count(b,'CRACKED!','gold',-46);break;
+ case 'shatter':popups.count(b,'SMASHED!','gold',-46);break;
  case 'rock-miss':popups.word(foe,'DODGED!','blue');break;
  case 'special-impact':if(e.amount>=1)popups.hit(match.blades[e.target],e.amount,(e.target===0&&!shared()?'mine ':'')+(e.blocked?'weak':'big'));break;
  case 'special':if(move)sound.play('sig-'+move.key,{pan,pitch:mine||display.even?1:move.hold/move.rival});sound.play('roar',{pan,pitch:ROAR[b.cfg.motif]??1});break;
@@ -626,7 +629,7 @@ function present(e){
  }
 }
 // How deep each spirit sounds.
-const ROAR={dragon:.6,dino:.55,kraken:.5,bison:.7,shell:.65,titan:.6,meteor:.6,nemesis:.7,shark:.8,serpent:1.25,wolf:1.35,cerberus:1.1,pegasus:1.6,unicorn:1.7,phoenix:1.9,arrow:1.5,scythe:.85,unknown:.42,orion:1.2,eye:1.3,pattern:1.4};
+const ROAR={dragon:.6,dino:.55,kraken:.5,bison:.7,shell:.65,titan:.6,meteor:.6,nemesis:.7,shark:.8,serpent:1.25,wolf:1.35,cerberus:1.1,pegasus:1.6,unicorn:1.7,phoenix:1.9,arrow:1.5,scythe:.85,unknown:.42,tar:.52,orion:1.2,eye:1.3,pattern:1.4};
 const FINISH_WORDS={burst:'BURST FINISH!',over:'OVER FINISH!',spin:'SPIN FINISH!',time:'TIME UP!'};
 let tuned=0;   // 1: tell the player once, after the round, never over a warning
 function frame(ts){

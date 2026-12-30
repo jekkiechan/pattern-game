@@ -24,10 +24,12 @@ export const SIGNATURES = {
   shots:[cut(0, 'self', 1.5, .5, .24, .6), cut(.4, 'mid', 2.8, .9, .3, .8), cut(1, 'foe', 2.7, 1.3, .3, 1.1), cut(1.8, 'mid', 3.4, 1.45, .62, .5)]},
  31: {key:'pattern', hold:2.2, rival:1.3, dim:1, spirit:2.5, face:true, sigil:'⬢',
   shots:[cut(0, 'self', 1.5, .55, .2, .5), cut(.34, 'self', 1.9, .5, .16, .8), cut(1.15, 'self', 4.1, .28, .3, 2.1), cut(1.75, 'self', 4.35, .12, .34, 2.15), cut(2.2, 'self', 4.3, .02, .78, .5)]},
+ 33: {key:'road', hold:1.7, rival:1.2, dim:.85, spirit:1.7, face:true,
+  shots:[cut(0, 'self', 1.5, .5, .2, .6), cut(.34, 'self', 2.7, .62, .14, 1.5), cut(1.05, 'self', 3, .38, .2, 1.5), cut(1.7, 'mid', 3.2, .5, .6, .5)]},
  32: {key:'hole', hold:1.9, rival:1.25, dim:1, spirit:.95, face:true,
   shots:[cut(0, 'self', 1.6, .5, .2, .8), cut(.34, 'self', 2.6, .7, .12, 1.7), cut(.95, 'centre', 3.5, 1.35, .13, 2), cut(1.36, 'centre', 3.9, 1.3, .3, 1.6), cut(1.9, 'centre', 5, 1.1, .85, .3)]},
 };
 // `kind` is what the match calls the running special; each of these moves has its own.
 export const signatureOf = (blade, kind) => { const s = SIGNATURES[blade.id]; return s && (!kind || s.key === kind) ? s : null; };
 // How grand the name card is. Ordinary blades keep the small one.
-export const RANK = {MYTHICAL:1, TRANSCENDENT:2, UNKNOWN:2, GOD:3};
+export const RANK = {MYTHICAL:1, TRANSCENDENT:2, UNKNOWN:2, IMMORTAL:2, GOD:3};

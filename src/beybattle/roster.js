@@ -428,6 +428,19 @@ export const ROSTER = [
     "special": "hole",
     "specialName": "Black Hole",
     "spin": 1
+  },
+  {
+    "id": 33,
+    "name": "THE TAR",
+    "role": "balance",
+    "color": "#1d2026",
+    "accent": "#d2ff3c",
+    "motif": "tar",
+    "wings": 4,
+    "description": "Black road, bright lines. Everyone drives over it. Nothing hurts it.",
+    "special": "road",
+    "specialName": "Roadblock",
+    "spin": 1
   }
 ];
 
@@ -446,7 +459,8 @@ const bar=(value,weak,strong,low)=>Math.max(1,Math.min(10,Math.round(low+(10-low
 export function bladeStats(cfg){const p=combatProfile(cfg);return [bar(p.power,.93,1.1,4),bar(p.resistance,1.03,.87,4),bar(p.decay,1.36,.99,3)];}
 export const SPECIALS = {
  rush:{duration:1.5},wave:{duration:.7},guard:{duration:3},mend:{duration:1.2},drain:{duration:1},counter:{duration:3},
- pattern:{duration:4.5},hole:{duration:2},dragon:{duration:4},orbit:{duration:3.6},drive:{duration:3.6},jaws:{duration:2.5},void:{duration:2.8},thorns:{duration:4}
+ pattern:{duration:4.5},hole:{duration:2},dragon:{duration:4},orbit:{duration:3.6},drive:{duration:3.6},jaws:{duration:2.5},void:{duration:2.8},thorns:{duration:4},
+ road:{duration:4.4,shield:3}   // can't be hurt for `shield`, then cracked open for the rest
 };
 // What the move is doing right now, said at the moment it is used: [yours, the rival's], the
 // Special button's ready word, and the scoreboard word for moves still to pay off: a rush until it
@@ -465,7 +479,8 @@ export const SPECIAL_NOW = {
  orbit:{line:['Keep away until the stars land!','Hit them! It knocks stars loose.'],ready:'Orbit!',status:'STARS',tally:true},
  jaws:{line:['Chained! Three bites coming.','Dash into them to snap it!'],ready:'Chain!',status:'BITE',tally:true},
  void:{line:['No grip! Rocks are falling.','Get out of the shadows!'],ready:'Lift off!',status:'ZERO-G',timed:true},
- thorns:{line:['Let them hit you!','Don\u2019t touch! Guard at the end.'],ready:'Armor!',status:'THORNS',tally:true}
+ thorns:{line:['Let them hit you!','Don\u2019t touch! Guard at the end.'],ready:'Armor!',status:'THORNS',tally:true},
+ road:{line:['Nothing can hurt you! Chase them.','Keep away! Hit when it cracks.'],ready:'Harden!',status:'INVINCIBLE',timed:true,open:{line:'You cracked! Get away from them.',status:'CRACKED'}}
 };
 export const ARENAS = [
  {id:'stadium',name:'Bey Stadium',tag:'PURE COMPETITION',color:'#70baff',description:'The classic stadium. No hazards. Just you, your rival and your timing.'},
@@ -478,17 +493,17 @@ export const ARENAS = [
 
 // One prestige ladder for every screen, strongest first. A tier says how rare and spectacular
 // a blade is; it never multiplies its numbers (see combatProfile for the one open exception).
-export const TIER_ORDER=['GOD','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY','CHAMPION','ELITE','ADVANCED','APPRENTICE','NOVICE'];
+export const TIER_ORDER=['GOD','IMMORTAL','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY','CHAMPION','ELITE','ADVANCED','APPRENTICE','NOVICE'];
 export const BLADE_TIERS = {
  NOVICE:{label:'Novice',color:'#a9bcd6'},APPRENTICE:{label:'Apprentice',color:'#5fe0a2'},
  ADVANCED:{label:'Advanced',color:'#55b9ff'},ELITE:{label:'Elite',color:'#98a2ff'},
  CHAMPION:{label:'Champion',color:'#ff8a66'},LEGENDARY:{label:'Legendary',color:'#ffb52e'},
  MYTHICAL:{label:'Mythical',color:'#ff5fc8'},TRANSCENDENT:{label:'Transcendent',color:'#3fe6ff'},
- GOD:{label:'God',color:'#ffe9a8'},UNKNOWN:{label:'Unknown',color:'#d9d2ff'}
+ GOD:{label:'God',color:'#ffe9a8'},IMMORTAL:{label:'Immortal',color:'#d2ff3c'},UNKNOWN:{label:'Unknown',color:'#d9d2ff'}
 };
-export const tierRank=tier=>TIER_ORDER.length-TIER_ORDER.indexOf(tier);   // 10 God … 1 Novice
+export const tierRank=tier=>TIER_ORDER.length-TIER_ORDER.indexOf(tier);   // 11 God … 1 Novice
 TIER_ORDER.forEach(tier=>BLADE_TIERS[tier].rank=tierRank(tier));
-const originalTiers=['CHAMPION','ELITE','ELITE','CHAMPION','ADVANCED','CHAMPION','ELITE','ADVANCED','ELITE','CHAMPION','ELITE','ADVANCED','ADVANCED','ELITE','LEGENDARY','NOVICE','APPRENTICE','ADVANCED','CHAMPION','MYTHICAL','MYTHICAL','TRANSCENDENT','TRANSCENDENT','LEGENDARY','ELITE','CHAMPION','MYTHICAL','LEGENDARY','LEGENDARY','LEGENDARY','TRANSCENDENT','GOD','UNKNOWN'];
+const originalTiers=['CHAMPION','ELITE','ELITE','CHAMPION','ADVANCED','CHAMPION','ELITE','ADVANCED','ELITE','CHAMPION','ELITE','ADVANCED','ADVANCED','ELITE','LEGENDARY','NOVICE','APPRENTICE','ADVANCED','CHAMPION','MYTHICAL','MYTHICAL','TRANSCENDENT','TRANSCENDENT','LEGENDARY','ELITE','CHAMPION','MYTHICAL','LEGENDARY','LEGENDARY','LEGENDARY','TRANSCENDENT','GOD','UNKNOWN','IMMORTAL'];
 ROSTER.forEach((blade,i)=>blade.tier=originalTiers[i]);
 export const THE_PATTERN=31;
 // The whole collection, strongest tier first. Blades of one tier keep their number order.
@@ -506,7 +521,7 @@ const MOVE_LINES=[
  'Switch off gravity and drop rocks on them.','Five stars circle you and heal you, one by one.','Race round the rim, then dive when you choose.','Fall like a meteor for one huge hit.',
  'Coil around them and squeeze out their spin.','See hits coming. Block them and hit back.','Every hit on you grows thorns. Then they fire!','One scythe sweep takes their spin for you.',
  'Erupt! Lava hits hard and blasts them back.','Drag them down deep and take their spin.','Three fire serpents drink their spin up close.','Each new tile they cross makes your hit bigger.',
- 'A black hole drags them in, then snaps shut.'
+ 'A black hole drags them in, then snaps shut.','Turn to road. Nothing hurts you for a moment.'
 ];
 export function moveLine(cfg){return MOVE_LINES[cfg.id];}
 
@@ -520,10 +535,11 @@ export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg
 // `n` is spin out of 100, or a percentage where `unit` says so. tests/engine.mjs plays every special
 // in a real match and compares.
 export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
-// The eight top-tier moves (rules in signature-rules.js): spin per hit or star, and how many times.
+// The nine top-tier moves (rules in signature-rules.js): spin per hit or star, and how many times.
 export const MOVES={
- pattern:{hit:5.7,times:6}, hole:{hit:17.5}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
- drive:{hit:4,grow:2.3,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6}
+ pattern:{hit:5.7,times:6}, hole:{hit:17}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
+ drive:{hit:4,grow:2.3,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6},
+ road:{hit:6,times:3,open:1.8}   // `open`: how much harder the hit lands that finds the cracks
 };
 export function moveFacts(cfg){
  const p=abilityPower(cfg),hit=n=>({kind:'hit',stat:'attack',word:'Hit',label:'Their spin',n:-n*p}),heal=n=>({kind:'heal',stat:'stamina',word:'Heal',label:'Your spin',n:n*p});
@@ -544,11 +560,12 @@ export function moveFacts(cfg){
   case 'jaws':return [{...hit(own.hit),times:own.times},{kind:'pull',stat:'attack',word:'Chain',label:'They can\u2019t get away'}];
   case 'void':return [{...hit(own.hit),times:own.times},{kind:'pull',stat:'attack',word:'Float',label:'They lose their grip'}];
   case 'thorns':return [block(own.block),most(own.hit+own.grow*own.times)];
+  case 'road':return [block(1),{...hit(own.hit),times:own.times}];
  }
 }
 export const factNumber=f=>f.n===undefined?'':(f.unit?'':f.n<0?'\u2212':'+')+(+Math.abs(f.n).toFixed(f.times?1:0))+(f.unit??'')+(f.times?` \u00d7${f.times}`:'');
 // How long a shield stays up. The other moves are over at once.
-export const moveTime=kind=>['guard','counter','thorns'].includes(kind)?SPECIALS[kind].duration:0;
+export const moveTime=kind=>['guard','counter','thorns','road'].includes(kind)?SPECIALS[kind].shield??SPECIALS[kind].duration:0;
 // The best moment for it. Each one is a rule in engine.js.
 export function moveTip(cfg){
  return {rush:'Wait until their guard is down. Guard stops most of it.',
@@ -564,5 +581,6 @@ export function moveTip(cfg){
   orbit:'Use it when they are far away. Every hit on you costs a star.',
   jaws:'Use it right after they dash, so they can\u2019t snap the chain.',
   void:'Use it when they are moving fast. They can\u2019t turn!',
-  thorns:'Use it as they rush in. Every hit makes your thorns grow.'}[cfg.special];
+  thorns:'Use it as they rush in. Every hit makes your thorns grow.',
+  road:'Use it just before a big hit lands. Then chase them, and get away before it cracks!'}[cfg.special];
 }

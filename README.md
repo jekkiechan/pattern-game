@@ -27,17 +27,17 @@ Story progress, your place on the island and dialogue save on this device, separ
 
 ## Rivals and levels
 
-**Battle!** asks who you want to fight. Pick any of the 33 blades, won or not, or **Surprise me**, and one of five levels. Both choices are remembered, so the next battle is two taps. **Change rival** on the result card opens the same sheet, and a tip suggests a level down after a lost duel, or a level up after winning without dropping a round. The very first battle skips the sheet and offers the lessons.
+**Battle!** asks who you want to fight. Pick any of the 34 blades, won or not, or **Surprise me**, and one of five levels. Both choices are remembered, so the next battle is two taps. **Change rival** on the result card opens the same sheet, and a tip suggests a level down after a lost duel, or a level up after winning without dropping a round. The very first battle skips the sheet and offers the lessons.
 
 A level changes only how the rival thinks: how often it decides, how long it warns you, how often it attacks and guards, how close to the beat it taps in a clash, and, from Expert, how often it climbs above you before it dashes. Spin, damage and cooldowns are the same as yours at every level. `LEVELS` in `engine.js` holds the numbers. The table shows how many rounds three simulated players win, with the starter blades against every rival (`tests/levels.mjs`). They are pretend children, useful for comparing the steps, not a measurement of real ones.
 
 | Level | Presses every 2.4 s | Presses anything | Reads and reacts | Used in |
 | --- | --- | --- | --- | --- |
-| Rookie | 70% | 90% | 98% | Novice, Apprentice, story chapters 1–2 |
-| Challenger | 55% | 84% | 97% | Advanced, Elite, story chapters 3–4 |
-| Pro | 17% | 55% | 90% | Champion, Legendary, story chapters 5–6 |
-| Expert | 8% | 30% | 77% | Mythical, Transcendent |
-| Master | 2% | 3% | 32% | God |
+| Rookie | 67% | 87% | 98% | Novice, Apprentice, story chapters 1–2 |
+| Challenger | 54% | 83% | 97% | Advanced, Elite, story chapters 3–4 |
+| Pro | 15% | 51% | 89% | Champion, Legendary, story chapters 5–6 |
+| Expert | 10% | 33% | 78% | Mythical, Transcendent |
+| Master | 1% | 4% | 31% | God |
 
 ## Winning blades
 
@@ -52,23 +52,25 @@ Everyone starts with one blade of each style: Storm Pegasus (Attack), Draciel Sh
 | Mythical | 3 Mythical blades |
 | Transcendent | 3 Transcendent blades |
 | God | THE PATTERN |
+| 18 stars, from any tiers | THE TAR |
 | All 27 stars | THE UNKNOWN |
 
 Locked blades can be looked at, on the stage and as a full card, and the big button says how to win them. **My blades** shows what you own and the next prize. New blades appear on their cards after the win; tap one to use it next. Rivals and the Wind Road partners can be any blade, locked or not. What you own follows from your league medals, so league wins from before blades had to be won still count. A saved blade that is not won yet is swapped for Storm Pegasus.
 
 ## Tiers and THE PATTERN
 
-Blades are listed strongest tier first: **God, Unknown, Transcendent, Mythical, Legendary, Champion, Elite, Advanced, Apprentice, Novice**. Each tier has its own name plate, badge shape and card frame, and higher tiers get bigger cards with their spirit on them. Tap a tier to jump to it, or search for one.
+Blades are listed strongest tier first: **God, Immortal, Unknown, Transcendent, Mythical, Legendary, Champion, Elite, Advanced, Apprentice, Novice**. Each tier has its own name plate, badge shape and card frame, and higher tiers get bigger cards with their spirit on them. Tap a tier to jump to it, or search for one.
 
 Every blade is a collector card: its tier emblem and role, its picture, its name and special move, and its Attack, Defense and Stamina out of 10, with the best number in its role's colour. The better the tier, the richer the card: from Legendary up the spirit climbs out of a gold-ringed frame, from Mythical up the card is foil with stars, and THE PATTERN alone stands in a golden sunburst. The home screen deals the top cards in a row and keeps your own card beside the podium. A locked card is dimmed with a padlock, and you can still pick it up and spin it. Tap that card, the blade on the stage, or a chosen card a second time to pick it up. Drag to spin it all the way round, flick it to send it whirling, or tap to turn it over, and use the arrows to leaf through the collection. The back shows the special move as numbers: the spin it takes or gives out of 100, the share of a hit it blocks or bounces back, how long a shield lasts and the best time to use it. Effects wear the same marks as the stats: a sword takes spin, a shield blocks, a loop heals. Tap your rival to read their card before a duel. There is no overall score, because blades of one role have equal numbers and a tier is not strength.
 
 A tier says how rare and spectacular a blade is. It does not change its strength, with one open exception: next to other Balance blades, THE PATTERN hits a little harder, takes a little less damage and loses spin a little slower. The gold part of his stat bars is that edge. In automated matches between equal players he wins 56–60% and ranks first in all six arenas; every blade stays between 40% and 60%.
 
-The eight blades of Mythical tier and above have a special move with a rule nobody else has, and one clear way to beat it. The warning, the hint and the lit button always say what that is:
+The nine blades of Mythical tier and above have a special move with a rule nobody else has, and one clear way to beat it. The warning, the hint and the lit button always say what that is:
 
 | Blade | Tier | Signature move | How to beat it |
 | --- | --- | --- | --- |
 | THE PATTERN | God | **Pattern Recognition.** The floor becomes a lattice. Every new tile the rival crosses turns gold and adds to the hit; at six, or when time is up, all the gold strikes at once. | Stay on the gold tiles, then guard as the hexagon closes on you |
+| THE TAR | Immortal | **Roadblock.** The floor turns to road and eight barriers close round it. For three seconds nothing costs it any spin or moves it, and a rival that touches it crashes and is thrown back. Then the wall cracks open: no guard, and the first hit does 1.8 times the damage. | Keep away while the lamps go out, then dash in when it cracks |
 | THE UNKNOWN | Unknown | **Black Hole.** The floor goes dark, hooded figures appear all round the rim, and a hole in the middle drags the rival in and snaps shut. A guard does not help. | Dash out just before it shuts |
 | L-DRAGO DESTROY | Transcendent | **Dragon Emperor.** Three fire serpents coil round the rival and drink its spin, sip after sip, for as long as it stays inside the ring of fire. | Dash clear: one dash gets out |
 | BIG BANG PEGASIS F:D | Transcendent | **Final Drive.** It races round the rim through six star gates, stronger with each, and dives when its player taps again. | Guard as the star closes on you |
@@ -82,6 +84,7 @@ Their spirits play out the same idea as the move:
 | Blade | Its spirit |
 | --- | --- |
 | THE PATTERN | Order. A king in black-violet and gold armour, with wings of honeycomb tiles in every colour. |
+| THE TAR | The road itself. Everyone drives over it and nothing hurts it. A driver in a helmet and an asphalt suit, with four roads rising off the back. |
 | THE UNKNOWN | Nothingness. A hooded void with a black hole for a face, standing in several places at once. |
 | L-DRAGO DESTROY | No end. A dragon of fire bursts out of a burning ring of three serpents that chase each other. |
 | BIG BANG PEGASIS F:D | The first second of everything. A midnight horse full of stars, with a young galaxy turning behind it. |
@@ -261,15 +264,15 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 
 ## Architecture and rendering
 
-`src/beybattle/engine.js` is a deterministic simulation independent of the UI and renderer; `signature-rules.js` adds the eight top-tier special moves and the answer to each; `roster.js` holds blade roles, motifs, normalized special strengths and arena rules. The simulation is flat (x/z). `surface.js` lifts it onto the bowl, so the picture is fully 3D while the rules stay testable in Node. `app.js` owns screens, input and persistence and sends each engine event to the picture, sound and words. The module table in [src/beybattle/AGENTS.md](src/beybattle/AGENTS.md) lists every file.
+`src/beybattle/engine.js` is a deterministic simulation independent of the UI and renderer; `signature-rules.js` adds the nine top-tier special moves and the answer to each; `roster.js` holds blade roles, motifs, normalized special strengths and arena rules. The simulation is flat (x/z). `surface.js` lifts it onto the bowl, so the picture is fully 3D while the rules stay testable in Node. `app.js` owns screens, input and persistence and sends each engine event to the picture, sound and words. The module table in [src/beybattle/AGENTS.md](src/beybattle/AGENTS.md) lists every file.
 
-Everything is generated in code: no downloaded models, textures or sound samples, and no CDN. `models.js` (with `blade-*.js`) sculpts 33 blades of crest, layer, forged disc and tip plus the launcher; `stadium*.js` builds six arenas with crowds, lights and screens; `beast*.js` builds the skinned spirits; `vfx*.js` pools every spark, ring, shell and streak; `audio*.js` synthesizes the sound effects, crowd and an adaptive soundtrack. `camera.js` directs the shots, hit-stop and slow motion. `post.js` renders to a multisampled HDR buffer with bloom, filmic tone mapping and light lens effects. The Three.js bundle is self-hosted; its MIT notice is in `THIRD_PARTY_NOTICES.txt`.
+Everything is generated in code: no downloaded models, textures or sound samples, and no CDN. `models.js` (with `blade-*.js`) sculpts 34 blades of crest, layer, forged disc and tip plus the launcher; `stadium*.js` builds six arenas with crowds, lights and screens; `beast*.js` builds the skinned spirits; `vfx*.js` pools every spark, ring, shell and streak; `audio*.js` synthesizes the sound effects, crowd and an adaptive soundtrack. `camera.js` directs the shots, hit-stop and slow motion. `post.js` renders to a multisampled HDR buffer with bloom, filmic tone mapping and light lens effects. The Three.js bundle is self-hosted; its MIT notice is in `THIRD_PARTY_NOTICES.txt`.
 
 Simulation runs at 120 Hz with interpolated rendering. Three quality tiers scale geometry, shadows, bloom, crowds and particles. Phones start in the middle tier. When one frame in ten comes late the display lowers resolution first, then scenery, then the tier, and says so after the round. It remembers what suited the device and tries one step sharper after a smooth fight. A battery saver that limits the screen to 30 frames a second does not count as slow. Dense screens are capped at 3.2 million pixels a frame, and everything a fight can show is made ready before it starts. Performance mode uses the lowest tier. Add `?quality=0`, `1` or `2` to the address to fix a tier while testing. The live blade cache is limited to eight, spirits to four, and the collection uses pre-rendered images of the actual models (`assets/blades/`). Reduced motion removes shots, shake, slow motion and moving effects and keeps static feedback. `fallback.js` keeps a playable Canvas 2D view with the same rules.
 
-Special moves summon the blade's spirit in a short slowed-down cut-in; name banners identify the player's and rival's moves (`special-effects.js`, which also draws the Canvas fallback's effects). The eight top-tier signature moves are staged by `signatures.js` and built by `vfx-sig-*.js`, which draw the state of the rule itself; only the two blades on stage ever load theirs. Impacts follow actual damage events, including blocked hits and reflected counters; visuals do not change combat timing or balance. Pause freezes effects and new rounds clear them.
+Special moves summon the blade's spirit in a short slowed-down cut-in; name banners identify the player's and rival's moves (`special-effects.js`, which also draws the Canvas fallback's effects). The nine top-tier signature moves are staged by `signatures.js` and built by `vfx-sig-*.js`, which draw the state of the rule itself; only the two blades on stage ever load theirs. Impacts follow actual damage events, including blocked hits and reflected counters; visuals do not change combat timing or balance. Pause freezes effects and new rounds clear them.
 
-`python tests/special_effects_check.py` checks every move type and all eight signature moves in WebGL and Canvas, pause, expiry, simultaneous specials, mobile layouts, reduced motion, performance mode and finishing hits. It runs as a separate browser job in CI, required by the merge gate.
+`python tests/special_effects_check.py` checks every move type and all nine signature moves in WebGL and Canvas, pause, expiry, simultaneous specials, mobile layouts, reduced motion, performance mode and finishing hits. It runs as a separate browser job in CI, required by the merge gate.
 
 Skybound uses classic scripts under `js/climber/`. `engine.js` is a page-free 60 Hz simulation that reports events; `render.js` draws them over the whole screen between steps, and `sound.js` synthesizes every sound and the quiet tune. The platforms, Beys, gems and Hushlings are pictures rendered from 3D models by `scripts/sky-art.py`, with plain shapes standing in until they load. Stage routes are authored, the Storm Run is made as you climb, moving-platform travel is bounded, and crumbled platforms return after three seconds. Wind is telegraphed before it pushes. Medals are stored as earned bits, so replays cannot remove them. If browser storage is blocked, play continues for the current visit. The climb behind the menus is the real game playing itself.
 
@@ -279,7 +282,7 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 `npm test` runs engine, frame-governor and story-state regressions, plays pretend children against all five rival levels, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 55.9–58.9%; every other blade falls between 44.2% and 57.5%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
+The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (125,664 mirrored matches). THE PATTERN ranks first in all seven runs with 56.3–59.6%; every other blade falls between 43.7% and 56.4%. THE TAR wins 51.7–56.0%, above THE UNKNOWN (49.8–53.2%) in every run. The gate also fails if any other blade ranks first, or if those two change places. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
 
 With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 

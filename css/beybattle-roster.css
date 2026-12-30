@@ -19,6 +19,7 @@
 .t-mythical { --tc:#ff7bd2; --tf:linear-gradient(135deg,#fff,#ff5fc8 24%,#8a1fb8 52%,#ffc0ec 72%,#ff5fc8); --tb:radial-gradient(ellipse at 50% 40%,#b0288e,#360b46 74%); --fw:4px; --shape:var(--cut4); --c:16px; --ray:#ffa8e63d; }
 .t-transcendent { --tc:#56e9ff; --tf:linear-gradient(135deg,#fff,#3fe6ff 24%,#1560d8 52%,#d3fcff 72%,#3fe6ff); --tb:radial-gradient(ellipse at 50% 40%,#0f7fae,#06224f 74%); --fw:5px; --shape:var(--cut6); --c:16px; --ray:#a9f6ff42; }
 .t-unknown { --tc:#d9d2ff; --tf:linear-gradient(112deg,#0a0912 0 9%,#f4f1ff 13%,#5a5380 21%,#06050c 32%,#0d0b18 58%,#8d84bd 70%,#fff 76%,#38324f 84%,#06050c 92%); --tb:radial-gradient(ellipse at 50% 38%,#7d74b4,#2a2450 38%,#08070f 72%,#000); --fw:5px; --shape:var(--cut6); --c:16px; --ray:#d9d2ff24; }
+.t-immortal { --tc:#d2ff3c; --tf:repeating-linear-gradient(118deg,#14161a 0 11px,#2b2f37 11px 13px,#14161a 13px 24px,#d2ff3c 24px 31px); --tb:radial-gradient(ellipse at 50% 38%,#6f7d3a,#2c3326 38%,#101214 72%,#050607); --fw:5px; --shape:var(--cut6); --c:16px; --ray:#d2ff3c2b; }
 .t-god { --tc:#ffe9a8; --tf:#ffd24a; --tb:radial-gradient(ellipse at 50% 42%,#7a55c9,#2a1a5e 50%,#0c1230 82%); --fw:6px; --shape:var(--cut4); --c:18px; --ray:#ffeeb04d; }
 
 .tier-frame { position:relative; display:block; overflow:hidden; padding:var(--fw); background:var(--tf); border-radius:9px; -webkit-clip-path:var(--shape); clip-path:var(--shape); }
@@ -31,6 +32,7 @@
 /* The holographic metal is one wide gradient strip that slides behind the card. Only the God tier has it. */
 .tier-frame.t-god { background:#ffd24a var(--tier-god); }
 .tier-frame.t-god::before, .holo-strip::before { content:''; position:absolute; top:0; bottom:0; left:0; width:300%; background:linear-gradient(100deg,#fff6cf,#ffd24a 9%,#ff9be0 17%,#a98bff 24%,#7fe9ff 31%,#fff6cf 33.4%,#ffd24a 42%,#ff9be0 50%,#a98bff 57%,#7fe9ff 64%,#fff6cf 66.7%,#ffd24a 76%,#ff9be0 84%,#a98bff 91%,#7fe9ff 97%,#fff6cf); }
+.tier-frame.t-immortal .spirit { filter:drop-shadow(0 0 1px #d2ff3c) drop-shadow(0 0 4px #d2ff3c80); }
 .tier-frame.t-unknown .spirit { filter:drop-shadow(-4px 0 0 #d9d2ff4d) drop-shadow(4px 0 0 #d9d2ff4d); }
 /* One band of light crosses a card when it is touched, chosen or the best. */
 .tier-frame::after { content:''; position:absolute; z-index:2; top:-20%; bottom:-20%; left:0; width:34%; opacity:0; transform:translateX(-160%) skewX(-18deg); background:linear-gradient(90deg,transparent,#ffffff8c,transparent); pointer-events:none; }
@@ -39,6 +41,7 @@
 .tier-plate { display:inline-flex; align-items:center; gap:7px; padding:6px 14px 6px 10px; font:italic 800 17px/1 var(--font-display); text-transform:uppercase; color:#0a1226; background:var(--tc); -webkit-clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%); clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%); }
 .tier-plate b { font-weight:800; } .tier-plate i { font-style:inherit; }
 .tier-plate.t-god { background:var(--tier-god); }
+.tier-plate.t-immortal { background:linear-gradient(112deg,#a6d416,#ecff9e 42%,#d2ff3c 60%,#a6d416); }
 .tier-plate.t-unknown { background:linear-gradient(112deg,#a79fd6,#f4f1ff 42%,#d9d2ff 60%,#968dc9); }
 .tier-plate.t-legendary, .tier-plate.t-mythical, .tier-plate.t-transcendent { background:linear-gradient(100deg,#fff,var(--tc) 38%); }
 .tier-plate.t-novice, .tier-plate.t-apprentice, .tier-plate.t-advanced { background:none; color:var(--tc); padding-left:0; -webkit-clip-path:none; clip-path:none; }
@@ -78,7 +81,7 @@
 .hero-light { position:absolute; inset:0; z-index:-1; overflow:hidden; background:radial-gradient(ellipse 80% 62% at var(--at,50%) 40%,var(--glow,#235a9c),transparent 74%),linear-gradient(180deg,#0a1430,#070b16); }
 .hero-light i { position:absolute; left:var(--at,50%); top:40%; width:420px; height:420px; margin:-210px; border-radius:50%; background:repeating-conic-gradient(var(--ray) 0 7deg,transparent 7deg 22.5deg); transform:scale(2.6); opacity:.8; }
 .hero-light::after { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 74% 70% at var(--at,50%) 40%,transparent 30%,#070b16 92%),linear-gradient(180deg,transparent 58%,#070b16 98%); }
-.t-legendary > .hero-light { --glow:#8a5a10; } .t-mythical > .hero-light { --glow:#8c2180; } .t-transcendent > .hero-light { --glow:#0f6ea8; } .t-unknown > .hero-light { --glow:#4a4380; } .t-champion > .hero-light { --glow:#7c3420; } .t-apprentice > .hero-light { --glow:#17573f; }
+.t-legendary > .hero-light { --glow:#8a5a10; } .t-mythical > .hero-light { --glow:#8c2180; } .t-transcendent > .hero-light { --glow:#0f6ea8; } .t-unknown > .hero-light { --glow:#4a4380; } .t-immortal > .hero-light { --glow:#4f6212; } .t-champion > .hero-light { --glow:#7c3420; } .t-apprentice > .hero-light { --glow:#17573f; }
 .t-god > .hero-light { background:radial-gradient(ellipse 34% 40% at calc(var(--at,50%) - 16%) 30%,#8a4ad0b0,transparent),radial-gradient(ellipse 36% 42% at calc(var(--at,50%) + 17%) 36%,#1787c4a8,transparent),radial-gradient(ellipse 50% 46% at var(--at,50%) 58%,#c98a24b8,transparent),linear-gradient(180deg,#0d1238,#070b16); }
 .still-spirit { position:absolute; z-index:0; left:var(--at,50%); top:2%; height:60%; max-width:90%; object-fit:contain; transform:translateX(-50%); }
 .studio-view { min-height:0; }
@@ -185,7 +188,7 @@
 .entrance-tier { display:block; margin:0 0 10px; } .entrance .entrance-tier .tier-plate { font-size:clamp(22px,3.4vw,40px); padding:8px 22px 8px 14px; gap:10px; }
 .entrance .tier-plate { -webkit-text-stroke:0; display:inline-flex; margin:0; flex-direction:row; text-shadow:none; } .entrance .tier-plate b { -webkit-text-stroke:0; display:inline; padding:0; max-width:none; font-size:inherit; line-height:1; text-shadow:none; } .entrance .tier-plate i { padding:0; color:inherit; background:none; }
 .entrance .t-novice.tier-plate, .entrance .t-apprentice.tier-plate, .entrance .t-advanced.tier-plate { text-shadow:0 2px 6px #000; }
-.entrance-blader.t-god strong, .entrance-blader.t-unknown strong { color:var(--tc); }
+.entrance-blader.t-god strong, .entrance-blader.t-unknown strong, .entrance-blader.t-immortal strong { color:var(--tc); }
 .entrance-blader.t-god strong { border-image:linear-gradient(90deg,#ffd24a,#ff9be0,#a98bff,#7fe9ff) 1; }
 .versus-half .versus-words { max-width:56%; padding:0 22px; } .versus-half .versus-words b { display:block; max-width:none; padding:0; } .versus-half.rival .versus-words { text-align:right; }
 .entrance .versus-half .tier-plate { margin-bottom:8px; font-size:clamp(18px,2.4vw,30px); }

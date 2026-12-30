@@ -14,7 +14,7 @@ IMAGE = "document.getElementById('special-effects').toDataURL()"
 LIVE = '__bey.display.stats().effects'
 FRAME = "(()=>{const d=__bey.display;d.render(0,1,0);return d.canvas.toDataURL();})()"
 
-SIGNATURE = {19:'jaws',20:'void',21:'orbit',22:'drive',26:'thorns',30:'dragon',31:'pattern',32:'hole'}
+SIGNATURE = {19:'jaws',20:'void',21:'orbit',22:'drive',26:'thorns',30:'dragon',31:'pattern',32:'hole',33:'road'}
 PICK = """(id) => {
  document.getElementById('change-rival').click();const card=document.querySelector(id===null?'#rival-list .any-rival':`#rival-list [data-id="${id}"]`);
  if(card.getAttribute('aria-pressed')!=='true')card.click();   // a second tap would open its card
@@ -56,7 +56,7 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    # Keep AI choices out of screenshot timing; the actual special input is tested.
    page.evaluate('__bey.match.blades[1].decision=100;__bey.match.blades[1].warning=0;__bey.match.blades[0].energy=100')
 
-  for blade,kind in [(0,'rush'),(3,'wave'),(6,'guard'),(9,'mend'),(2,'drain'),(4,'counter'),(32,'hole')]:
+  for blade,kind in [(0,'rush'),(3,'wave'),(6,'guard'),(9,'mend'),(2,'drain'),(4,'counter'),(32,'hole'),(33,'road')]:
    print(f'Special effect: {kind} / {"Canvas" if fallback else "WebGL"}',flush=True)
    begin(blade)
    page.keyboard.press('Space');advance(200)
@@ -74,13 +74,14 @@ def check_special_effects(browser, base, out, backends=(False, True)):
     advance(500);assert page.evaluate(picture)==frozen,'pause must freeze visual time'
     page.click('#resume-button',force=True);advance(100)
     assert page.evaluate(picture)!=frozen
-   advance(3400 if fallback else 5600)   # includes the slow-motion cut-in
+   left=round(page.evaluate('__bey.match.blades[0].specialTime')*1000)
+   advance(max(3400,left+600)+(0 if fallback else 2200))   # as long as the move lasts, and the slow-motion cut-in
    assert page.locator('.special-callout:not([hidden])').count()==0
    assert page.evaluate(PIXELS if fallback else '__bey.display.beastOnStage()?1:0')==0,'expired moves must not leave trails or shields'
 
   # The top tiers own their moves: each must draw its own signature, not the shared
   # kind effect. Two per match also proves that a pair of them can share the arena.
-  for mine,theirs in [(31,20),(32,30),(21,19),(22,26)]:
+  for mine,theirs in [(31,20),(32,30),(21,19),(22,26),(33,31)]:
    print(f'Signatures: {mine} + {theirs} / {"Canvas" if fallback else "WebGL"}',flush=True)
    begin(mine,theirs)
    programs=None if fallback else page.evaluate('__bey.display.renderer.info.programs.length')

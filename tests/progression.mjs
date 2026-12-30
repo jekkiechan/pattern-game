@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {LEAGUE,STARTERS,STAR_PRIZE,ownedBlades,howToWin,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from '../src/beybattle/progression.js';
+import {LEAGUE,STARTERS,STAR_PRIZES,BLADE_COUNT,ownedBlades,howToWin,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from '../src/beybattle/progression.js';
 import {ROSTER,ROLES,ARENAS,BLADE_TIERS,TIER_ORDER,BY_PRESTIGE,THE_PATTERN,tierRank,combatProfile,bladeStats,moveLine} from '../src/beybattle/roster.js';
 
 const fresh=readLeague(null);
@@ -22,26 +22,29 @@ for(let i=0;i<LEAGUE.length;i++){
 }
 assert.equal(totalStars(complete),27);assert.equal(unlockedTier(complete),8);
 assert.deepEqual(readLeague(JSON.parse(JSON.stringify(complete))),complete,'completed save round trips');
-assert(ROSTER.every(c=>BLADE_TIERS[c.tier]));assert.equal(ROSTER[31].tier,'GOD');assert.equal(ROSTER[32].tier,'UNKNOWN');
+assert(ROSTER.every(c=>BLADE_TIERS[c.tier]));assert.equal(ROSTER[31].tier,'GOD');assert.equal(ROSTER[32].tier,'UNKNOWN');assert.equal(ROSTER[33].tier,'IMMORTAL');
+assert.equal(BLADE_COUNT,ROSTER.length,'account saves accept exactly the blades there are');assert(ROSTER.every((c,i)=>c.id===i));
 // The ladder is one order used everywhere, strongest first.
-assert.deepEqual(TIER_ORDER,['GOD','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY','CHAMPION','ELITE','ADVANCED','APPRENTICE','NOVICE']);
-assert(TIER_ORDER.every((t,i)=>tierRank(t)===10-i));assert.equal(BY_PRESTIGE.length,33);assert.equal(BY_PRESTIGE[0].id,THE_PATTERN);
+assert.deepEqual(TIER_ORDER,['GOD','IMMORTAL','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY','CHAMPION','ELITE','ADVANCED','APPRENTICE','NOVICE']);
+assert(TIER_ORDER.every((t,i)=>tierRank(t)===11-i));assert.equal(BY_PRESTIGE.length,34);assert.equal(BY_PRESTIGE[0].id,THE_PATTERN);
 assert(BY_PRESTIGE.every((c,i,all)=>!i||tierRank(all[i-1].tier)>=tierRank(c.tier)));assert.equal(LEAGUE.at(-1).rival,THE_PATTERN);
 // A tier never changes strength: only THE PATTERN has his own numbers, and the bars show them.
 assert.deepEqual(ROSTER.filter(c=>c.profile).map(c=>c.id),[THE_PATTERN]);
 for(const c of ROSTER)if(c.id!==THE_PATTERN)assert.deepEqual(combatProfile(c),{...ROLES[c.role]});
 const total=c=>bladeStats(c).reduce((a,b)=>a+b);
 assert.deepEqual(bladeStats(ROSTER[THE_PATTERN]),[8,7,7]);assert(ROSTER.every(c=>c.id===THE_PATTERN||total(c)<total(ROSTER[THE_PATTERN])));
-assert(ROSTER.every(c=>moveLine(c).length<=48),'one short line explains each special');assert.equal(new Set(ROSTER.map(moveLine)).size,33,'and no two blades share one');
+assert(ROSTER.every(c=>moveLine(c).length<=48),'one short line explains each special');assert.equal(new Set(ROSTER.map(moveLine)).size,34,'and no two blades share one');
 // Blades are won: four starters, one of each style, then every tier brings its own, and THE PATTERN only for beating him.
 assert.deepEqual(new Set(STARTERS.map(id=>ROSTER[id].role)),new Set(Object.keys(ROLES)));assert(STARTERS.every(id=>tierRank(ROSTER[id].tier)<=3&&!howToWin(id)));
 assert.deepEqual(ownedBlades(fresh),new Set(STARTERS));
-assert.deepEqual([...STARTERS,...LEAGUE.flatMap(t=>t.prize),STAR_PRIZE].sort((a,b)=>a-b),ROSTER.map(c=>c.id),'every blade is won exactly one way');
+assert.deepEqual([...STARTERS,...LEAGUE.flatMap(t=>t.prize),...STAR_PRIZES.map(([id])=>id)].sort((a,b)=>a-b),ROSTER.map(c=>c.id),'every blade is won exactly one way');
 LEAGUE.forEach((tier,i)=>{assert(tier.prize.length);if(i>2)assert.deepEqual(tier.prize,ROSTER.filter(c=>c.tier===tier.name.toUpperCase()).map(c=>c.id));});
-const won=n=>ownedBlades(readLeague({medals:Array(n).fill(1)}));for(let n=1;n<=9;n++)assert.equal(won(n).size,won(n-1).size+LEAGUE[n-1].prize.length,'one star is enough');
-assert(!won(8).has(THE_PATTERN)&&won(9).has(THE_PATTERN)&&!won(9).has(STAR_PRIZE));assert.equal(ownedBlades(complete).size,33);
-assert.deepEqual([howToWin(THE_PATTERN),howToWin(STAR_PRIZE)],['Beat God tier','Win all 27 stars']);
-console.log('League checks passed: legacy-safe saves, nine sequential unlocks, skill goals, best stars, loss protection, 33 historical blade tiers.');
+const won=(n,stars=1)=>ownedBlades(readLeague({medals:Array(n).fill(stars)}));for(let n=1;n<=9;n++)assert.equal(won(n).size,won(n-1).size+LEAGUE[n-1].prize.length,'one star is enough');
+assert(!won(8).has(THE_PATTERN)&&won(9).has(THE_PATTERN)&&!won(9).has(32)&&!won(9).has(33));assert.equal(ownedBlades(complete).size,34);
+// Stars win THE TAR at 18 of the 27, and THE UNKNOWN when none is missing.
+assert.deepEqual(STAR_PRIZES,[[33,18],[32,27]]);assert(!won(5,3).has(33)&&won(6,3).has(33)&&won(9,2).has(33)&&!won(9,2).has(32)&&ownedBlades(complete).has(32));
+assert.deepEqual([THE_PATTERN,32,33].map(howToWin),['Beat God tier','Win all 27 stars','Win 18 stars']);
+console.log('League checks passed: legacy-safe saves, nine sequential unlocks, skill goals, best stars, loss protection, 34 historical blade tiers.');
 const {validateProgress}=await import('../src/shared/save-data.js');
 const saved=validateProgress('beybattleLeague',{music:false,intro:false,motion:false}),older=validateProgress('beybattleLeague',{sound:false});
 assert.deepEqual([saved.music,saved.intro,saved.motion],[false,false,false],'music and entrance settings survive account saves');

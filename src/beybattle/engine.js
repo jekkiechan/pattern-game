@@ -1,5 +1,5 @@
 import {ROSTER, SPECIALS, MOVES, MOVE_GUARD, MOVE_COUNTER, MOVE_REFLECT, abilityPower, combatProfile} from './roster.js';
-import {RULES, HOLE_R, ruleOf, lunging} from './signature-rules.js';
+import {RULES, HOLE_R, ruleOf, lunging, solid} from './signature-rules.js';
 import {surfaceSlope} from './surface.js';
 import {sin,cos,atan2,exp,hypot} from './steady-math.js';
 export const STEP=1/120;
@@ -44,6 +44,8 @@ export function rng(seed){
 }
 // A copy that shares nothing with the original. Everything a match holds is a number, a word, a list or a plain object.
 const copy=v=>Array.isArray(v)?v.map(copy):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,copy(x)])):v;
+// Spin lost to anything but a hit: friction, heat, the wall, a bounce.
+const wear=(b,n)=>{if(!solid(b))b.spin=Math.max(0,b.spin-n);};
 const FIXED=new Set(['id','cfg','role','random']);   // of a blade: the same for the whole match, or kept another way
 export function nearGate(x,z,margin=GATE_HALF){
  const a=atan2(z,x);
@@ -121,9 +123,9 @@ export class Match {
   if(type==='guard')b.spin=Math.min(100,b.spin+7*b.specialPower);
   if(type==='counter')b.spin=Math.min(100,b.spin+4*b.specialPower);
   if(type==='mend')b.spin=Math.min(100,b.spin+15*b.specialPower);
-  if(type==='drain'){const taken=this.damage(1-i,8*b.specialPower,i,'special');b.spin=Math.min(100,b.spin+taken);}
+  let gave=true;if(type==='drain'){const taken=this.damage(1-i,8*b.specialPower,i,'special');b.spin=Math.min(100,b.spin+taken);gave=taken>0;}
   // For the eye: the number over the blade. Zero means the spin was already full.
-  if(['guard','counter','mend','drain'].includes(type))this.emit('heal',{i,amount:b.spin-before,kind:type});
+  if(gave&&['guard','counter','mend','drain'].includes(type))this.emit('heal',{i,amount:b.spin-before,kind:type});
   return true;
  }
  // Is blade i further up the bowl than its rival? `high` in the blade remembers it a moment longer.
@@ -135,13 +137,14 @@ export class Match {
  nerve(){return this.wits.nerve;}
  // Knock a blade away from a point. "Thrown" blades can leave through a gate.
  push(i,from,speed){
-  const b=this.blades[i],d=hypot(b.x-from.x,b.z-from.z)||1;
+  const b=this.blades[i],d=hypot(b.x-from.x,b.z-from.z)||1;if(solid(b))return;
   b.vx+=(b.x-from.x)/d*speed;b.vz+=(b.z-from.z)/d*speed;
   if(b.guard<=0){b.thrown=.9;b.recoil=Math.max(b.recoil,.5);}
  }
  damage(i,amount,source,kind='hit') {
   const b=this.blades[i],attacker=this.blades[source];
   let value=amount*b.role.resistance;
+  if(solid(b)){if(value>=.5)this.emit('absorb',{i,amount:Math.min(b.spin,value),source,kind:kind==='special'?attacker.specialType:''});return 0;}
   if(b.guard>0){
    value*=.25;b.stats.guards++;this.emit('block',{i});
    // A freshly timed shield turns an incoming rush into a counter opportunity.
@@ -153,7 +156,7 @@ export class Match {
   const unshielded=value;
   if(kind==='hit'&&value>0){const rule=ruleOf(b);if(rule?.struck)value=rule.struck(this,i,b,value);}
   if(b.specialTime>0&&b.specialType==='guard')value*=1-MOVE_GUARD*b.specialPower;
-  if(b.specialTime>0&&b.specialType==='counter'){value*=1-MOVE_COUNTER*b.specialPower;const reflected=Math.min(attacker.spin,value*MOVE_REFLECT*b.specialPower);attacker.spin=Math.max(0,attacker.spin-value*MOVE_REFLECT*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
+  if(b.specialTime>0&&b.specialType==='counter'){value*=1-MOVE_COUNTER*b.specialPower;const reflected=solid(attacker)?0:Math.min(attacker.spin,value*MOVE_REFLECT*b.specialPower);wear(attacker,value*MOVE_REFLECT*b.specialPower);if(reflected>0)this.emit('special-impact',{i,target:source,kind:'counter',x:attacker.x,z:attacker.z,amount:reflected,blocked:false});}
   const saved=Math.min(b.spin,unshielded)-Math.min(b.spin,value);if(saved>=.5)this.emit('absorb',{i,amount:saved,source,kind:kind==='special'?attacker.specialType:''});
   value=Math.min(b.spin,value);b.spin=Math.max(0,b.spin-value);b.hitFlash=.16;
   if(b.spin<=0&&(kind!=='hit'||attacker.rush>0))b.finishBurst=true;
@@ -240,13 +243,13 @@ export class Match {
   if(mark){   // glide to a drill's mark and wait there
    const go=Math.min(6.5,d*3)/d,k=1-exp(-dt*8);b.vx+=(dx*go-b.vx)*k;b.vz+=(dz*go-b.vz)*k;
   }else this.drive(b,dx/d,dz/d,dt);
-  ruleOf(foe)?.grip?.(this,b,foe,dt);
+  if(!solid(b))ruleOf(foe)?.grip?.(this,b,foe,dt);
   b.x+=b.vx*dt;b.z+=b.vz*dt;
   this.wall(b,i);
-  if(this.arena==='volcano'&&this.time%10>8&&hypot(b.x,b.z)>this.radius*.7)b.spin=Math.max(0,b.spin-dt*2.5);
+  if(this.arena==='volcano'&&this.time%10>8&&hypot(b.x,b.z)>this.radius*.7)wear(b,dt*2.5);
  }
  drive(b,ux,uz,dt){
-  const foe=this.blades[b===this.blades[0]?1:0],lap=this.lapping(b),force=lap?34:(b.rush>0?4:b.thrown>0?3:13)*(ruleOf(foe)?.float??1)*(ruleOf(b)?.drag??1);b.vx+=ux*force*dt;b.vz+=uz*force*dt;
+  const foe=this.blades[b===this.blades[0]?1:0],lap=this.lapping(b),force=lap?34:(b.rush>0?4:b.thrown>0?3:13)*(solid(b)?1:ruleOf(foe)?.float??1)*(ruleOf(b)?.drag??1);b.vx+=ux*force*dt;b.vz+=uz*force*dt;
   // Gravity pulls down the bowl; the spinning tip makes every path curl.
   const r=hypot(b.x,b.z),pull=surfaceSlope(r)*7*dt/(r||1);b.vx-=b.x*pull;b.vz-=b.z*pull;
   const curl=(b.rush>0?.12:.5)*b.cfg.spin*dt,vx=b.vx;b.vx-=b.vz*curl;b.vz+=vx*curl;
@@ -259,7 +262,7 @@ export class Match {
   const nx=b.x/r,nz=b.z/r,out=b.vx*nx+b.vz*nz;
   if(b.thrown>0&&out>4.8&&b.guard<=0&&b.spin<GATE_SPIN&&(!this.practice||this.cue==='gate'&&i===1)&&this.time<=FINAL&&nearGate(b.x,b.z)){b.out=true;return;}
   b.x=nx*limit;b.z=nz*limit;
-  if(out>0){b.vx-=1.7*out*nx;b.vz-=1.7*out*nz;if(out>5){b.spin=Math.max(0,b.spin-WEAR);this.emit('wall',{i,x:b.x,z:b.z,power:out});}}
+  if(out>0){b.vx-=1.7*out*nx;b.vz-=1.7*out*nz;if(out>5){wear(b,WEAR);this.emit('wall',{i,x:b.x,z:b.z,power:out});}}
  }
  collide(){
   const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=hypot(dx,dz),min=1.32;if(dist>=min)return;
@@ -282,6 +285,7 @@ export class Match {
    x.orbit*=-1;x.recoil=.55+x.random()*.5;});
   // A clean rush sends the other blade flying.
   [a,b].forEach((x,i)=>{const foe=this.blades[1-i];if(x.rush>0&&foe.rush<=0)this.push(1-i,x,foe.guard>0?1:4.5);});
+  [a,b].forEach((x,i)=>ruleOf(x)?.touch?.(this,i,x));
   [a,b].forEach(x=>{if(x.rush>0)x.rush=Math.min(x.rush,.12);});
   this.emit('clash',{x:(a.x+b.x)/2,z:(a.z+b.z)/2,power:-rel,taken:[before[0]-a.spin,before[1]-b.spin],downhill});
  }
@@ -349,7 +353,7 @@ export class Match {
     b.angle+=dt*(8+Math.max(0,b.spin)*.075)*b.cfg.spin;
     b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&hypot(b.x,b.z)<1.4?1.8:0)),0,100);
     b.burst=Math.max(0,b.burst-dt*2.5);
-    b.spin=Math.max(0,b.spin-b.role.decay*WEAR*dt*(this.time>FINAL+3?1.9:1));
+    wear(b,b.role.decay*WEAR*dt*(this.time>FINAL+3?1.9:1));
     if(this.auto(i))this.ai(i,dt);
     this.move(b,i,dt);
    });

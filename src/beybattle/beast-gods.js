@@ -1,7 +1,7 @@
 // The spirits of the top tiers. Each is one idea given a body, the same idea its special move plays out:
 // order, nothingness (`unknown`, in beast-arms.js), an endless dragon, the big bang, the night sky,
-// the gate of the underworld, the end of gravity and living glass.
-import {TAU, clamp, lerp, mix3, rnd, smooth, MAT, v3} from './beast-kit.js';
+// the gate of the underworld, the end of gravity, living glass and the road everyone drives over.
+import {TAU, clamp, curve, lerp, mix3, rnd, smooth, MAT, v3} from './beast-kit.js';
 import {locks, claw, horse, featherWing, forequarters, wolfHead} from './beast-animals.js';
 import {dragonHead} from './beast-monsters.js';
 import {warrior, cloak, ngon, star, STAR} from './beast-arms.js';
@@ -323,4 +323,60 @@ export function obsidian(K) {
   for (let i = 0; i < 3; i++) spike(K, [s*(.22+i*.2), 2.3-i*.32, .82-i*.1], v3.norm([s*(.3+i*.25), -.25, .75]), .42, .1, {color:facet, tip:thorn, tipGlow:.8, bone:'chest'});
  });
  return {height:5.4, base:.65, rim:.9, vein:2, tone:{rim:[.12, .025, .42], light:[.95, .7, 1], dark:[.03, .012, .07]}, mouth:['head', [0, 3.4, 2.4]], jaw:.5, pose:(r, s) => { r.size('mane', 1+.03*sin(s.time*2.6)-.22*s.windup+.26*s.roar); }};
+}
+
+// ---- THE TAR: the road ------------------------------------------------------
+// Everyone drives over it and nothing hurts it. A driver in a suit of asphalt, arms folded, wearing the bright
+// bands road crews wear; four roads tear loose behind the shoulders and curl over at their ends.
+export function tar(K) {
+ const pitch = [.03, .033, .04], suit = [.07, .077, .092], slate = [.15, .163, .19], deck = [.045, .049, .058], paint = [.84, .9, .8], lime = [.5, 1, .02], pale = [.72, 1, .16];
+ K.pal = {...K.pal, body:suit, dark:pitch, hot:lime, light:pale, eye:pale, steel:slate, mouth:lime};
+ const J = {L:[[1.5, 1.84, .66], [-.4, 2.06, 1.2]], R:[[-1.5, 1.8, .66], [.62, 1.72, 1.34]]};
+ warrior(K, {skin:suit, arms:J, wide:1.1, fist:.25, cell:.13, waist:.58});
+ const line = (pts, bone, w, color, glow, up=FRONT, h=.05) => K.sweep(pts, {w, h, n:4, seg:9, up, color, glow, bone});
+ K.pair((s, n) => {
+  // The jacket: broken slabs of road, and a stripe over each shoulder.
+  K.at([s*.5, 2.62, .56], [-.1, s*.34, 0], 1, () => K.slab([[-s*.42, .36], [s*.1, .44], [s*.54, .3], [s*.52, -.12], [s*.1, -.5], [-s*.36, -.42]], {depth:.09, bevel:.88, dome:.12, color:slate, rim:pitch, bone:'chest', mat:MAT.rock}));
+  for (const [dx, w, c, g] of [[0, .085, paint, .55], [.125, .03, lime, 1.3], [-.125, .03, lime, 1.3]]) line([[s*(.66+dx), 3.27, 0], [s*(.64+dx), 3.16, .4], [s*(.58+dx), 2.86, .78], [s*(.5+dx), 2.5, .84], [s*(.4+dx), 2.1, .74]], 'chest', w, c, g);
+  const el = J[n][0], hand = J[n][1], sh = [s*1.3, 2.88, 0], d = v3.norm(v3.add(el, sh, -1)), f = v3.norm(v3.add(hand, el, -1));
+  for (const [x, y, k] of [[.2, .72, 1], [.62, .3, .92], [.8, -.18, .78]]) { const z = Math.sqrt(1-x*x-y*y), ry = Math.asin(s*x); K.at(v3.add(sh, [s*x, y, z], .47), [-Math.asin(y/cos(ry)), ry, 0], k, () => K.slab([[-s*.4, .2], [-s*.06, .38], [s*.4, .26], [s*.44, -.14], [s*.08, -.34], [-s*.36, -.24]], {depth:.08, bevel:.86, dome:.15, color:slate, rim:pitch, bone:'arm'+n, mat:MAT.rock})); }
+  for (const [at, r, w, c, g] of [[.66, .315, .075, paint, .55], [.54, .325, .028, lime, 1.3], [.78, .305, .028, lime, 1.3]]) K.hoop(mix3(sh, el, at), r, d, {w:.05, h:w, n:5, seg:18, color:c, glow:g, bone:'arm'+n});
+  K.hoop(mix3(el, hand, .72), .2, f, {w:.045, h:.1, n:5, seg:16, color:slate, bone:'arm'+n, mat:M}); K.hoop(mix3(el, hand, .56), .225, f, {w:.03, h:.026, n:5, seg:16, color:lime, glow:1.3, bone:'arm'+n});
+  K.at([s*1.55, 1.8, .74], [-.2, s*.55, 0], 1, () => K.slab(ngon(6, .27), {depth:.08, bevel:.7, dome:.14, color:slate, rim:pitch, bone:'arm'+n, mat:MAT.rock}));
+  // Tar never quite lets go: it hangs off the elbows in strings.
+  for (const [x, y, z, l] of [[1.42, 1.62, .66, .62], [1.2, 1.66, .84, .36], [1.62, 1.72, .5, .32]]) K.sweep([[s*x, y, z], [s*x, y-l*.35, z], [s*x, y-l*.7, z], [s*x, y-l, z]], {w:[.12, .045, .05, .085], n:7, seg:8, up:FRONT, color:pitch, bone:'arm'+n, flex:.03, mat:M});
+ });
+ // Belt, collar, and a coat that runs down into a pool.
+ K.hoop([0, 1.5, -.04], .66, [0, 1, 0], {w:.06, h:.1, n:4, seg:26, color:paint, glow:.55, bone:'chest'}); for (const y of [1.36, 1.64]) K.hoop([0, y, -.04], .67, [0, 1, 0], {w:.05, h:.03, n:4, seg:26, color:lime, glow:1.3, bone:'chest'});
+ K.sheet((u, v) => { const a = lerp(.42, TAU-.42, u), r = lerp(.4, .6, v)*(1+.1*Math.abs(cos(a/2))); return [sin(a)*r*1.12, 3.16+v*(.36+.2*(1-cos(a))/2), .06+cos(a)*r*.95]; }, 30, 4, {color:pitch, tip:slate, bone:'chest', edge:(u, v) => smooth(.8, 1, v)});
+ K.sheet((u, v) => { const a = lerp(.3, TAU-.3, u), fold = sin(u*TAU*8), r = lerp(.62, 1.7, v**1.4)*(1+.09*fold*v); return [sin(a)*r*1.1, lerp(1.4, .5, v)-.5*(.5+.5*fold)*smooth(.45, 1, v), cos(a)*r*.85]; }, 60, 10, {color:[.012, .013, .016], tip:pitch, glow:.7, tipGlow:.62, bone:'chest', flex:.06, edge:(u, v) => smooth(.86, 1, v)});
+ // The helmet. One wide visor, and the road runs straight over the top.
+ K.at([0, 4.02, .14], [.05, 0, 0], 1.32, () => {
+  const on = (a, b, k=1) => [sin(a)*cos(b)*.5*k, .08+sin(b)*.53*k, cos(a)*cos(b)*.55*k];
+  K.clay(.085, c => { c.ball([0, .08, 0], [.5, .53, .55], {bone:'head', color:slate}); c.ball([0, -.2, .2], [.37, .26, .4], {bone:'head', color:slate, k:.12}); c.limb([.3, -.26, .16], [.14, -.32, .5], .14, .1, {bone:'head', pair:true, color:slate, k:.1}); }, {mat:M});
+  K.sheet((u, v) => { const a = lerp(-1.28, 1.28, u), low = lerp(-.02, -.3, 1-Math.abs(a)/1.28), top = .36-.16*(a/1.28)**2; return on(a, lerp(top, low, v)*.9, 1.035); }, 26, 5, {color:pale, tip:lime, glow:1.9, tipGlow:.9, bone:'head'});
+  line(Array.from({length:7}, (_, i) => { const a = lerp(-1.3, 1.3, i/6); return on(a, (.4-.16*(a/1.28)**2)*.9, 1.05); }), 'head', .05, pitch, 0, t => on(lerp(-1.3, 1.3, t), .3), .05);
+  const strip = (x0, x1, b0, b1, k, color, glow=0) => K.sheet((q, v) => { const b = lerp(b0, b1, v), over = b > PI/2, p = on(over ? PI : 0, over ? PI-b : b, k); return [lerp(x0, x1, q), p[1], p[2]]; }, 1, b1-b0 > 1 ? 16 : 3, {color, glow, bone:'head'});
+  strip(-.17, .17, .66, 2.9, 1.05, pitch); for (const s of [-1, 1]) strip(s*.135-.016, s*.135+.016, .66, 2.9, 1.06, paint, .6); for (let i = 0; i < 6; i++) strip(-.035, .035, .72+i*.36, .92+i*.36, 1.065, lime, 1.3);
+  K.pair(s => K.at(on(s*1.52, .02, 1.02), [0, s*1.52, 0], 1, () => K.slab(ngon(6, .15), {depth:.05, bevel:.7, dome:.05, color:pitch, rim:lime, rimGlow:.6, bone:'head', mat:M})));
+ });
+ // The roads.
+ const road = (pts, w, bone, n) => {
+  const at = v => curve(pts, v), side = v => v3.norm(v3.cross(FRONT, v3.add(at(Math.min(1, v+.02)), at(Math.max(0, v-.02)), -1)));
+  const on = (u, v, z=0) => { const p = v3.add(at(v), side(v), (u-.5)*2*curve(w, v)); return [p[0], p[1], p[2]+z]; };
+  K.sheet((u, v) => on(u, v, -.07*Math.abs(u-.5)), 4, 34, {color:deck, bone, flex:.03});
+  K.sheet((u, v) => on(u, v, -.2+.24*Math.abs(u-.5)), 2, 24, {color:pitch, bone, flex:.03, mat:M});
+  for (const u of [.08, .92]) K.sheet((q, v) => on(u+(q-.5)*.07, v*.985, .012), 1, 34, {color:paint, glow:.6, bone, flex:.03});
+  for (let i = 0; i < n; i++) { const a = (i+.22)/n, b = (i+.74)/n; K.sheet((q, v) => on(.5+(q-.5)*.17, lerp(a, b, v), .03), 1, 3, {color:lime, tip:pale, glow:1.3, tipGlow:1.3, bone, flex:.03}); }
+  // Torn off at the end, still dripping.
+  for (let i = 0; i < 4; i++) { const p = on(.14+i*.24, .985, -.05), l = [.3, .62, .22, .44][i]; K.sweep([p, v3.add(p, [0, -l*.4, 0]), v3.add(p, [0, -l*.75, 0]), v3.add(p, [0, -l, 0])], {w:[.13, .05, .045, .085], n:6, seg:7, up:FRONT, color:pitch, bone, flex:.05, mat:M}); }
+ };
+ K.pair((s, n) => {
+  K.bone('high'+n, 'chest', [s*.45, 2.6, -.6]); K.bone('low'+n, 'chest', [s*.55, 2.0, -.6]);
+  road([[s*.3, .9, -.75], [s*.72, 2.5, -.85], [s*1.05, 4.1, -.8], [s*1.68, 5.12, -.65], [s*2.62, 5.42, -.45], [s*3.38, 4.92, -.25], [s*3.6, 4.05, -.1]], [.44, .5, .52, .5, .45, .39, .32], 'high'+n, 10);
+  road([[s*.4, .8, -.95], [s*1.4, 1.9, -1.0], [s*2.28, 2.95, -.95], [s*3.2, 3.38, -.75], [s*3.98, 3.0, -.55], [s*4.22, 2.2, -.4]], [.4, .46, .46, .42, .36, .29], 'low'+n, 8);
+ });
+ return {height:5.8, base:.35, rim:.7, vein:0, tone:{rim:[.085, .16, .006], light:pale, dark:[.02, .023, .024]}, mouth:['head', [0, 3.8, .9]], jaw:0, lift:.03, pose:(r, s) => {
+  for (const [n, k] of [['L', 1], ['R', -1]]) { r.turn('high'+n, 0, k*.12*s.roar, k*(sin(s.time*1.1)*.03+.2*s.windup-.13*s.roar)); r.turn('low'+n, 0, k*.12*s.roar, k*(sin(s.time*1.1-.8)*.04+.3*s.windup-.1*s.roar)); }
+ }};
 }

@@ -1,4 +1,4 @@
-// Public entry for the 33 battle tops, the launcher that fires them and the showroom lighting.
+// Public entry for the 34 battle tops, the launcher that fires them and the showroom lighting.
 // blade-sculpt.js holds the geometry kit, blade-motifs.js the designs, blade-crests.js the badge art,
 // blade-finish.js the shared materials and spin blur.
 import * as T from 'three';

@@ -35,7 +35,7 @@ const rate=(player,level)=>{let won=0,n=0;for(const mine of STARTERS)for(const c
 assert.deepEqual(Object.keys(LEVELS),LEVEL_ORDER,'the engine and the menus name the same levels');
 for(const key of ['think','wind','eager','nerve','beat'])LEVEL_ORDER.slice(1).forEach((id,i)=>{const a=LEVELS[LEVEL_ORDER[i]][key],b=LEVELS[id][key];assert(['think','wind','beat'].includes(key)?b<a:b>a,`${id} must be sharper than the level below in ${key}`);});
 // A trainer's save keeps the level and the rival they picked; an older save has neither.
-for(const [value,want] of [[{difficulty:'master',rival:31},['master',31]],[{difficulty:'pro',rival:0},['pro',0]],[{difficulty:'expert'},['expert',null]],[{difficulty:'boss',rival:33},['rookie',null]]]){
+for(const [value,want] of [[{difficulty:'master',rival:31},['master',31]],[{difficulty:'pro',rival:0},['pro',0]],[{difficulty:'expert'},['expert',null]],[{difficulty:'boss',rival:34},['rookie',null]]]){
  const save=validateProgress('beybattleLeague',value);assert.deepEqual([save.difficulty,save.rival],want);
 }
 // The League and the story never step back down, and never skip a step.

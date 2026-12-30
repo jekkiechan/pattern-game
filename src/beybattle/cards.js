@@ -38,7 +38,7 @@ function meter(f,time){
 function back(id){
  const c=ROSTER[id],role=ROLES[c.role],rich=!!spiritArt(id),facts=moveFacts(c),time=moveTime(c.special),tags=facts.filter(f=>f.n===undefined);
  return `<div class="bey-card bc-back ${richness(c.tier)}">${rich?'<span class="bc-burst"></span>':''}${metal(c.tier,'')}<div class="bc-info">
-  <p class="bc-kind"><span>${c.name}</span><span>${isStrongest(id)?'#1 of all 33':'No. '+(id+1)}</span></p>
+  <p class="bc-kind"><span>${c.name}</span><span>${isStrongest(id)?'#1 of all '+ROSTER.length:'No. '+(id+1)}</span></p>
   <h3 data-long="${c.specialName.length>15}">${icon('special')}<span>${c.specialName}</span></h3><p id="special-desc">${moveLine(c)}</p>
   <div class="move-meters">${facts.filter(f=>f.n!==undefined).map(f=>meter(f,time)).join('')}</div>
   ${tags.length?`<p class="move-tags">${tags.map(f=>`<span>${icon(f.kind==='push'?'dash':'special')}${f.label}</span>`).join('')}</p>`:''}

@@ -58,8 +58,8 @@ import {tileOf} from '../src/beybattle/signature-rules.js';
 }
 
 // --- going back in time: a battle saved and loaded goes on exactly as it did, with every blade and arena
-for (let id = 0; id < 33; id++) {
- const m = new Match(id, 32-id, {seed:id*7+1, bots:true, arena:['stadium', 'void', 'volcano', 'rail'][id%4]}), objects = [...m.blades]; m.launch(.9, .3);
+for (let id = 0; id < 34; id++) {
+ const m = new Match(id, 33-id, {seed:id*7+1, bots:true, arena:['stadium', 'void', 'volcano', 'rail'][id%4]}), objects = [...m.blades]; m.launch(.9, .3);
  while (m.state === 'playing') { const at = m.save(), now = digest(m); for (let k = 0; k < 40; k++) m.step(STEP); const later = digest(m), all = JSON.stringify(m.save()); m.load(at); assert.equal(digest(m), now); for (let k = 0; k < 40; k++) m.step(STEP); assert.equal(digest(m), later); assert.equal(JSON.stringify(m.save()), all); }
  assert.deepEqual([...m.blades], objects, 'the blades on screen stay the same objects');
 }
@@ -120,14 +120,14 @@ for (const [name, net] of Object.entries(NETS)) for (let seed = 1; seed <= 3; se
  assert.equal(d.a.log.starts, rounds); assert.equal(d.b.log.launches, rounds); assert.deepEqual(d.a.m.tally, d.b.m.tally); assert.equal(d.a.m.tally[0]+d.a.m.tally[1], 1); assert.deepEqual(d.a.m.mine(d.a.m.tally), d.b.m.mine(d.b.m.tally).reverse());
  d.start(); assert.deepEqual(d.b.m.game.score, [0, 0], 'a rematch starts level'); assert.equal(d.b.m.game.round, 1);
 }
-// All eight top-tier moves over a bad line: tiles, rocks, chains and gates come out the same on both devices.
+// All nine top-tier moves over a bad line: tiles, rocks, chains and gates come out the same on both devices.
 {
  const used = new Set();
- for (const [j, blades] of [[31, 32], [30, 22], [21, 19], [20, 26]].entries()) {
+ for (const [j, blades] of [[31, 32], [30, 22], [21, 19], [20, 26], [33, 31]].entries()) {
   const d = devices({...NETS['busy mobile'], seed:20+j, blades}); d.join(); d.run(2500); d.start();
   assert(d.run(200000, () => { d.sides.forEach(s => s.m.raw.blades.forEach(b => b.specialTime > 0 && used.add(b.specialType))); return d.over(); }), 'top-tier battle finishes'); same(d);
  }
- assert.deepEqual([...used].sort(), ['dragon', 'drive', 'hole', 'jaws', 'orbit', 'pattern', 'thorns', 'void'], 'every top-tier move was used');
+ assert.deepEqual([...used].sort(), ['dragon', 'drive', 'hole', 'jaws', 'orbit', 'pattern', 'road', 'thorns', 'void'], 'every top-tier move was used');
 }
 const mean = list => list.reduce((n, v) => n+v, 0)/list.length;
 const summary = Object.fromEntries(Object.entries(seen).map(([k, v]) => { const feel = v.flatMap(r => r.feel ?? []), secs = v.reduce((n, r) => n+r.secs, 0)*2; return [k, {pressMs:Math.round(mean(feel.flatMap(f => f.waits))), freezesPerMinute:+(feel.reduce((n, f) => n+f.froze, 0)/secs*60).toFixed(1), longestMs:Math.round(Math.max(...feel.map(f => f.longest))), waiting:(mean(v.map(r => r.stall))*100).toFixed(1)+'%'}]; }));
