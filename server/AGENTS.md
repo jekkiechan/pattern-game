@@ -8,3 +8,7 @@ the account API/browser tests exercising that rewritten path. A Next.js-style
 
 Never log credentials or include server files in `public/`. The database chooses
 the user from the session; preserve expected-trainer and save-revision checks.
+
+Keep the function in the same region as the database (`regions` in `vercel.json`: Singapore, near the players). It used
+to run in Washington, where every query took 0.22 s, two to four per call. That time is what points to a database in
+Singapore; check the region in the database's own settings before you change either one.

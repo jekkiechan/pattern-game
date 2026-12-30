@@ -1,7 +1,7 @@
 """Playing a friend, in real browsers: two devices over WebRTC, then two seats on one screen.
 Run node tests/account-server.mjs first (rooms live in its database); set GAME_URL if it is not on port 8000.
-Give `online` or `table` to run one half."""
-import os, shutil, sys
+Give `online`, `versions` or `table` to run one part."""
+import os, shutil, sys, time
 from playwright.sync_api import sync_playwright
 from browser_common import BASE, OUT, TOUCH, errors, bad, observe, load, screen, inside, fits, flick
 part=sys.argv[1] if len(sys.argv)>1 else ''
@@ -29,7 +29,8 @@ def online(b):
  code=a.evaluate('__bey.friends.code');assert a.locator('#code-tiles').inner_text().split()==list(code);inside(a,['#send-link','#friend-screen .back-button'],48,'code')
  # Wrong letters say so and keep the box; the right ones, typed small, get in.
  load(g);g.tap('#play-friend');g.fill('#friend-code','bbbb' if code!='BBBB' else 'cccc');g.tap('#friend-join');g.wait_for_selector('#friend-note:has-text("Check the letters")')
- g.fill('#friend-code',code.lower());g.tap('#friend-join');both(pages,"__bey.friends.page==='lobby'")
+ g.fill('#friend-code',code.lower());g.wait_for_timeout(2600);asked=[];g.on('request',lambda r:asked.append(r.url) if '/api/room/' in r.url else None)
+ g.tap('#friend-join');both(pages,"__bey.friends.page==='lobby'");assert len(asked)<=3,('one note there, one back',asked)
  assert 'Nephew' in a.locator('#friend-theirs').inner_text().title() and 'Uncle' in g.locator('#friend-theirs').inner_text().title()
  # The host picks the arena, each player their own blade.
  a.tap('[data-arena=glacier]');g.wait_for_selector('#friend-arena:has-text("Frost Circuit")');assert not g.locator('[data-arena]').count()
@@ -39,8 +40,9 @@ def online(b):
  # Nobody drops before both have pulled.
  skip(a);a.tap('#auto-launch');a.wait_for_selector('#friend-wait:has-text("Nephew to launch")');assert a.evaluate('__bey.match.state')=='ready';skip(g);g.tap('#auto-launch');both(pages,"__bey.match.time>.6")
  assert g.locator('#opponent-who').inner_text()=='UNCLE' and a.locator('#foe-label').inner_text()=='NEPHEW'
- # What one player presses happens on both devices, in the mirror.
- g.dispatch_event('#dash-button','pointerdown',{'button':0});both(pages,duel+'.raw.blades[1].stats.dashes===1');assert g.evaluate('__bey.match.blades[0].stats.dashes')==1
+ # What one player presses happens on both devices, in the mirror. Their own blade does not wait for the other device.
+ g.evaluate("()=>{const w=__bey.friends.duel.wire,send=w.fast.bind(w);w.fast=()=>{};window.speak=()=>{w.fast=send;};}");g.dispatch_event('#dash-button','pointerdown',{'button':0});g.wait_for_function(duel+'.raw.blades[1].stats.dashes===1');assert a.evaluate(duel+'.raw.blades[1].stats.dashes')==0
+ g.evaluate('speak()');a.wait_for_function(duel+'.raw.blades[1].stats.dashes===1');assert g.evaluate('__bey.match.blades[0].stats.dashes')==1
  g.mouse.move(600,250);g.mouse.down();a.wait_for_function(duel+'.raw.blades[1].steer!==null');at=a.evaluate(duel+'.raw.blades[1].steer');mine=g.evaluate('__bey.display.point(600,250)');assert abs(at['x']+mine['x'])<.02 and abs(at['z']-mine['z'])<.02,(at,mine);g.mouse.up()
  # A pause holds both, and says who.
  a.tap('#pause-button');g.wait_for_selector('#friend-wait:has-text("Uncle paused")');assert not a.locator('#pause-help').is_visible();g.wait_for_timeout(300);t=g.evaluate('__bey.match.time');g.wait_for_timeout(500);assert g.evaluate('__bey.match.time')==t
@@ -66,6 +68,24 @@ def online(b):
  g.route('**/api/room**',lambda r:r.abort());g.tap('[data-do=host]');g.wait_for_selector('#friend-note:has-text("Check the internet")')
  for p in pages:p.context.close()
  print('Online: codes, lobby, both launches, mirrored play, pause, broken line, leaving, link, results and rematch passed.')
+def versions(b):
+ a=device(b,'Uncle');g=device(b,'Nephew');pages=[a,g];words=lambda p:p.locator('#friend-note').inner_text()
+ # A newer game is out when the screen opens: get it first, once, and come straight back.
+ g.add_init_script("window.patternOutdated=async()=>!sessionStorage.friendRenewed");load(g)
+ with g.expect_navigation():g.tap('#play-friend')
+ g.wait_for_function("window.__bey&&__bey.friends.page==='choose'&&__bey.screen==='friend'");assert '#' not in g.url and g.locator('#friend-code').is_visible()
+ load(a);a.tap('#play-friend');a.tap('[data-do=host]');a.wait_for_selector('#send-link:enabled');code=a.evaluate('__bey.friends.code')
+ # The host puts the game away to send the code. The guest is told, keeps trying, and gets in when the host is back.
+ a.evaluate("()=>{const l=__bey.friends.link;l.napping=l.api;l.api=()=>new Promise(()=>{});}");a.wait_for_timeout(16500)
+ g.fill('#friend-code',code);g.tap('#friend-join');g.wait_for_selector('#friend-note:has-text("not open")');assert g.evaluate('__bey.friends.page')=='join'
+ a.evaluate("()=>{const l=__bey.friends.link;l.api=l.napping;l.listen();}");both(pages,"__bey.friends.page==='lobby'");assert g.locator('#friend-note').is_hidden()
+ # Two versions meet. The old one, here the host, fetches the new one and keeps its room; the other waits for it.
+ a.evaluate("window.patternOutdated=async()=>true")
+ with a.expect_navigation():a.evaluate(duel+".set({v:'old'})")
+ g.wait_for_selector('#friend-go:disabled:has-text("Updating")');a.wait_for_function("window.__bey&&__bey.friends.page==='lobby'");assert a.evaluate('__bey.friends.code')==code and '#' not in a.url
+ g.wait_for_function(duel+'?.fits');g.wait_for_selector('#friend-note:has-text("Uncle is back")');assert g.locator('#friend-go').is_enabled()
+ for p in pages:p.tap('#friend-go')
+ rip(pages);both(pages,"__bey.match.time>.6");a.context.close();g.wait_for_selector('#friend-note:has-text("Uncle left")');g.context.close();print('Versions: a newer game first, a host who was away, and an old copy that updates itself passed.')
 SEAT=['.seat-pad .dash','.seat-pad .guard','.seat-pad .special']
 def table(b):
  for size in TOUCH:
@@ -111,9 +131,10 @@ def table(b):
  print('One screen: seats at',len(TOUCH),'sizes, four thumbs, flick, clash, results, keyboard and the copy without a server passed.')
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--disable-webgl','--disable-features=WebRtcHideLocalIpsWithMdns'])   # a CI machine may not answer .local names
- if part!='table':online(b)
+ if part in ('','online'):online(b)
+ if part in ('','versions'):versions(b)
  # The guest typed a wrong code and lost its server on purpose; nothing else may fail.
  assert not [u for u in bad if '/api/room/' not in u],bad
- if part!='online':table(b)
+ if part in ('','table'):table(b)
  b.close()
 assert not errors,errors

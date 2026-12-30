@@ -77,11 +77,18 @@ def climb(browser,base):
  context,page,errors=visit(browser,base,'beyblade-climber.html',start);page.wait_for_timeout(3000);assert page.loads==1,'reloaded in the middle of a climb'
  page.evaluate("paused=false;showHome('climb')");renewed(page);assert not errors,errors;context.close();print('Climb left alone, home updated',flush=True)
 
+def friends(browser,base):
+ # Two players need one version at once: the page can ask, and get the new one without waiting for the whole offline copy.
+ Site.release='old';context=browser.new_context(viewport={'width':390,'height':844});page=context.new_page();page.goto(base+'beybattle.html?offline');ready(page)
+ assert page.evaluate('patternOutdated()')==False;Site.release='new';assert page.evaluate('patternOutdated()')==True and page.evaluate(release)=='old'
+ with page.expect_navigation():page.evaluate("patternRenew().then(()=>{location.reload()})")
+ page.wait_for_function(fresh);arrived(page);assert page.evaluate('patternOutdated()')==False;context.close();print('A player about to meet a friend gets the new version at once',flush=True)
+
 with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  second_release(Path(folder));server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Site,directory=folder))
  threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}/'
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader'])
- for part in [menus,reading,climb,battle]:
+ for part in [menus,reading,climb,battle,friends]:
   if len(sys.argv)<2 or part.__name__ in sys.argv[1:]:part(browser,base)
  browser.close()
 print('Update checks passed: new versions arrive at rest, never during play.')

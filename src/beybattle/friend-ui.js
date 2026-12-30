@@ -5,10 +5,9 @@ import {ROSTER, ARENAS, BY_PRESTIGE} from './roster.js';
 import {title, beyCard} from './cards.js';
 import {tierClass, tierName} from './tiers.js';
 import {icon} from '../shared/icons.js';
-import {FriendLink} from './friend-link.js';
-import {FriendMatch} from './friend-match.js';
+import {FriendLink, warm, prepare} from './friend-link.js';
+import {FriendMatch, rules} from './friend-match.js';
 import {FriendTable, SEATS} from './friend-table.js';
-import {mirrorEvent} from './friend-view.js';
 
 export const LIVE = 'https://pattern-games.vercel.app/beybattle.html';
 const SORRY = {
@@ -27,13 +26,20 @@ export class FriendPlay {
   this.table = new FriendTable(this.$('seats'), this.$('battle-view'), {display:app.display, on:{ready:() => app.usable(), aim:(...a) => app.aim(...a), press:() => app.sound.start(), launch:q => app.launch(q)}});
   root.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) this[b.dataset.do](b); });
   root.addEventListener('submit', e => { e.preventDefault(); this.join(letters(this.$('friend-code').value)); });
-  root.addEventListener('input', e => { if (e.target.id !== 'friend-code') return; e.target.value = letters(e.target.value); this.$('friend-join').disabled = e.target.value.length < 4; });
+  // The connection gets itself ready while they type.
+  root.addEventListener('focusin', e => { if (e.target.id === 'friend-code') prepare(); });
+  root.addEventListener('input', e => { if (e.target.id !== 'friend-code') return; prepare(); e.target.value = letters(e.target.value); this.$('friend-join').disabled = e.target.value.length < 4; });
   this.$('friend-blades').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; this.$('friend-blades').close(); this.picked(+b.dataset.id); });
   // Leaving the page says goodbye. Should the browser bring this very page back, start it afresh.
-  addEventListener('pagehide', () => { this.left = !!(this.kind || this.link); this.leave(); }); addEventListener('pageshow', e => { if (e.persisted && this.left) window.location.reload(); });
+  addEventListener('pagehide', () => { this.left = !!(this.kind || this.link); if (this.renewing) this.link?.close(); else this.leave(); }); addEventListener('pageshow', e => { if (e.persisted && this.left) window.location.reload(); });
  }
  // --- where we are
- open(code) { this.leave(); this.show('choose'); if (code) this.join(code); }
+ // A code joins at once; `back` is a host whose page went to get a newer version and still has its room.
+ open(code, back) {
+  this.leave(); this.show('choose');
+  if (this.app.accounts.enabled) { warm(); setTimeout(rules, 400); this.fresh(); }
+  const room = back && this.kept(); if (room) this.begin(true, room); else if (code) this.join(code);
+ }
  show(page, note='') { this.page = page; this.note = note; this.root.dataset.page = page; this.root.innerHTML = this[page+'View'](); this.update(); this.awake(); this.root.querySelector('h2').focus({preventScroll:true}); }
  top(words) { return `<div class="screen-top"><button class="back-button" data-do="${this.page === 'choose' ? 'home' : 'back'}" aria-label="Back">${icon('back')}</button><div><p class="mode-tag">2 players</p><h2 tabindex="-1">${words}</h2></div></div><p id="friend-note" class="friend-note" role="status" ${this.note ? '' : 'hidden'}>${plain(this.note)}</p>`; }
  chooseView() {
@@ -70,11 +76,29 @@ export class FriendPlay {
   put($('friend-tally'), tally[0]+tally[1] ? `${tally[0]} – ${tally[1]}` : '');
   const place = table ? this.table.arena : d.place;
   put($('friend-arena'), table || d.host ? ARENAS.map(a => `<button class="arena-option" data-do="place" data-arena="${a.id}" aria-pressed="${a.id === place}"><i style="--arena-color:${a.color}"></i>${a.name}</button>`).join('') : `<p>${plain(you)} picks the arena: <b>${ARENAS.find(a => a.id === place).name}</b></p>`);
-  const go = $('friend-go'), old = !table && !d.fits, wait = !table && d.iAmReady;
-  go.classList.toggle('navy', wait && !old); put(go, old ? '<b>Update</b>' : wait ? `<b>Waiting for ${plain(you)}…</b>` : `<b>${table ? 'Battle!' : 'Ready!'}</b>`);
-  if (old) this.say('One of you has an older game. Tap Update on both devices.');
+  const go = $('friend-go'), old = !table && !d.fits, mending = old && !this.stuck, wait = !table && d.iAmReady;
+  go.disabled = mending; go.classList.toggle('navy', wait && !old); put(go, mending ? '<b>Updating…</b>' : old ? '<b>Update</b>' : wait ? `<b>Waiting for ${plain(you)}…</b>` : `<b>${table ? 'Battle!' : 'Ready!'}</b>`);
+  if (mending) { this.say('Getting the newest game. This takes a few seconds.'); this.mend(d); } else if (old) this.say('One of you has an older game. Tap Update on both devices.');
  }
  say(words) { this.note = words; const el = this.$('friend-note'); if (el) { el.textContent = words; el.hidden = !words; } }
+
+ // --- the same version on both devices
+ // Nobody has met anyone yet: the best moment to fetch a newer game, if there is one.
+ async fresh() { if (await window.patternOutdated?.().catch(() => false) && ['choose', 'wait', 'join'].includes(this.page) && !this.duel?.friend) this.renew(); }
+ // Two versions met. The older one goes and gets the new one, the other waits for it to come back.
+ async mend(duel) {
+  if (this.mended === duel) return; this.mended = duel; this.stuck = false;
+  if (await window.patternOutdated?.().catch(() => false) && await this.renew()) return;
+  setTimeout(() => { if (duel === this.duel && !duel.fits) { this.stuck = true; this.update(); } }, 25000);
+ }
+ // Reload into the newest version and come straight back here. Without `force` only once a minute, so it can never go round in circles.
+ async renew(force) {
+  const {link} = this, host = this.hosting && link?.key;
+  try { if (!force && Date.now()-(+sessionStorage.friendRenewed || 0) < 60000) return false; sessionStorage.friendRenewed = Date.now(); if (host) sessionStorage.friendRoom = JSON.stringify({code:link.code, key:link.key, last:link.last}); } catch { if (!force) return false; }
+  this.renewing = true; this.say('Getting the newest game. This takes a few seconds.'); await window.patternRenew?.().catch(() => {});
+  window.history.replaceState(null, '', window.location.pathname+window.location.search+(host ? '#host' : this.kind === 'online' && !this.hosting ? '#join-'+this.code : '#friend')); window.location.reload(); return true;
+ }
+ kept() { try { const room = JSON.parse(sessionStorage.friendRoom); delete sessionStorage.friendRoom; return typeof room.code === 'string' && room.key ? room : null; } catch { return null; } }
 
  // --- buttons
  home() { this.app.home(); }
@@ -99,7 +123,7 @@ export class FriendPlay {
  go() {
   this.app.sound.start();
   if (this.kind === 'table') return this.ready();
-  if (!this.duel.fits) { if (!this.duel.host) window.location.hash = 'join-'+this.code; return window.location.reload(); }
+  if (!this.duel.fits) return this.renew(true);
   this.duel.ready(!this.duel.iAmReady);
  }
  async send() {
@@ -109,17 +133,18 @@ export class FriendPlay {
  }
 
  // --- two devices
- begin(host) {
-  this.leave(); this.app.sound.start(); this.kind = 'online'; this.hosting = host;
+ begin(host, room) {
+  this.leave(); this.app.sound.start(); this.kind = 'online'; this.hosting = host; this.stuck = false;
   const link = this.link = new FriendLink({
    open:() => { if (link !== this.link) return; this.duel ??= this.meet(host); this.duel.attach(link); },
    down:() => { if (link === this.link) this.duel?.detach(); },
+   away:yes => { if (link === this.link && this.page === 'join') this.say(yes ? SORRY.away : ''); },
    sure:m => { if (link === this.link) this.duel?.heard(m); }, fast:p => { if (link === this.link) this.duel?.fast(p); },
    error:why => { if (link === this.link) this.fail(why); },
   });
-  if (!host) { this.show('join'); link.join(this.code).catch(error => { if (link === this.link) this.fail(error.why); }); return; }
+  if (!host) { this.show('join'); link.join(this.code); return; }
   this.show('wait');
-  link.host().then(code => { if (link !== this.link) return; this.code = code; const tiles = this.$('code-tiles'); tiles.innerHTML = [...code].map(l => `<i>${l}</i>`).join(''); tiles.setAttribute('aria-label', 'Your code: '+[...code].join(' ')); this.$('send-link').disabled = false; }, error => { if (link === this.link) this.fail(error.why); });
+  link.host(room).then(code => { if (link !== this.link) return; this.code = code; const tiles = this.$('code-tiles'); tiles.innerHTML = [...code].map(l => `<i>${l}</i>`).join(''); tiles.setAttribute('aria-label', 'Your code: '+[...code].join(' ')); this.$('send-link').disabled = false; }, error => { if (link === this.link) this.fail(error.why); });
  }
  meet(host) {
   const duel = new FriendMatch({host, name:this.app.name(), blade:this.app.blade(), on:{
@@ -156,15 +181,16 @@ export class FriendPlay {
  get score() { return this.shared ? [...this.table.score] : this.duel.mine(this.duel.score); }
  get tally() { return this.shared ? this.table.tally : this.duel.mine(this.duel.tally); }
  get round() { return this.shared ? this.table.round : this.duel.game.round; }
- get pace() { return this.shared ? 1 : this.duel.sync.pace; }
+ // How fast this moment runs: slow motion, and a little more or less to stay level with the friend.
+ get rate() { return this.shared ? null : this.duel.rate; }
  step() { return this.game.step(); }
- // Both devices see the same events; the guest sees them in the mirror, like everything else.
- events() { const list = this.game.raw.events.splice(0); return this.shared || this.duel.host ? list : list.map(mirrorEvent); }
+ events() { return this.shared ? this.game.raw.events.splice(0) : this.duel.events(); }
  ready() { if (!this.shared) return this.duel.ready(); this.table.deal(); this.app.start(); }
  finish() { this.game.finish(); }
  paused(on) { if (this.duel && this.duel.me.paused !== on) this.duel.set({paused:on}); }
  lobby() { this.show('lobby'); }
  pump(dt) { this.duel?.pump(dt); }
+ flush() { this.duel?.flush(); }
  // What to tell the player while nothing moves.
  get holdup() {
   const d = this.duel; if (!d?.raw) return ''; const name = d.friend.name, why = d.waiting;

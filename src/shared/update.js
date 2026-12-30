@@ -16,6 +16,13 @@ export function keepUpdated(){
  };
  // The first copy ever saved also takes over; that one is no update.
  worker.addEventListener('controllerchange',()=>{if(known&&!watch)watch=setInterval(reload,500);known=true;});
+ // Two players on two devices need the same version, at once (friend-ui.js). The first call says whether a newer one
+ // than this page is out; after the second, a reload gets it straight from the network instead of the saved copy.
+ window.patternOutdated=async()=>{
+  if(watch)return true;const saved=worker.controller&&await worker.getRegistration();if(!saved)return false;
+  await saved.update();return !!(watch||saved.installing||saved.waiting);
+ };
+ window.patternRenew=async()=>{if(!watch)await (await worker.getRegistration())?.unregister();};
  // A home-screen app is woken rather than opened again, so ask for news then too.
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden||Date.now()-checked<CHECK)return;checked=Date.now();

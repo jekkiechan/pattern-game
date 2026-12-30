@@ -89,6 +89,15 @@ try{
   assert.deepEqual((await guest.request(room+'/answer?id='+id)).data,{here:true,sdp:null});
   assert.equal((await host.request(room+'/answer',{id,sdp:sdp+'a=1'},'POST',mine)).status,200);
   assert.equal((await guest.request(room+'/answer?id='+id)).data.sdp,sdp+'a=1');assert.equal((await guest.request(room+'/answer?id=somebodyelse')).data.sdp,null);
+  // A call that waits ends the moment the other player's note is there, not at the next question.
+  {
+   const timed=async call=>{const at=performance.now(),{data}=await call;return {data,ms:performance.now()-at};},soon=ms=>new Promise(r=>setTimeout(r,ms)),next=id.replace('a','b');
+   const heard=timed(host.request(room+'/offer?wait=1&after='+id,null,'GET',mine));await soon(150);await guest.request(room+'/offer',{id:next,sdp});let r=await heard;assert.deepEqual(r.data,{id:next,sdp});assert(r.ms>140&&r.ms<1200,'the host hears of a guest at once '+r.ms);
+   const reply=timed(guest.request(room+'/answer?wait=1&id='+next));await soon(150);await host.request(room+'/answer',{id:next,sdp},'POST',mine);r=await reply;assert.equal(r.data.sdp,sdp);assert(r.ms>140&&r.ms<1200,'and the guest of the answer '+r.ms);
+   await guest.request(room+'/offer',{id,sdp});await database.query("UPDATE friend_room SET host_seen=now()-interval '1 minute'");
+   for(const path of ['/answer?wait=1&id='+id,'/answer?wait=1&id=somebodyelse']){r=await timed(guest.request(room+path));assert.deepEqual(r.data,{here:false,sdp:null});assert(r.ms<1200,'nobody there is said at once, and a wrong note looks the same');}
+   assert.equal((await guest.request('room/ice')).data.ice.length,1,'the helper servers can be asked for early');
+  }
   assert.equal((await host.request('room',{},'POST',{origin:'https://elsewhere.example'})).status,403);
   await database.query("UPDATE friend_room SET host_seen=now()-interval '1 minute'");assert.equal((await guest.request(room)).data.here,false,'the host has put the game away');
   await database.query("UPDATE friend_room SET expires_at=now()-interval '1 second'");assert.equal((await guest.request(room)).status,404);

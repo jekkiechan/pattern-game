@@ -4,8 +4,10 @@
 const flip = v => v === undefined ? v : -v;
 const side = i => i === 0 ? 1 : i === 1 ? 0 : i;
 const spots = list => list.map(o => ({...o, x:-o.x}));   // gold tiles and falling rocks
-const mirrorBlade = b => Object.create(b, {
- ...Object.fromEntries(['x', 'px', 'vx', 'lap'].map(k => [k, {get:() => -b[k]}])),
+// `n` is how far off the blade is still drawn after a correction (`nudge` in friend-sync.js).
+const REST = {x:0, z:0}, glide = (b, n, sign) => ({...Object.fromEntries(['x', 'px'].map(k => [k, {get:() => sign*(b[k]+n.x)}])), ...Object.fromEntries(['z', 'pz'].map(k => [k, {get:() => b[k]+n.z}]))});
+const mirrorBlade = (b, n) => Object.create(b, {
+ ...glide(b, n, -1), ...Object.fromEntries(['vx', 'lap'].map(k => [k, {get:() => -b[k]}])),
  turn:{get:() => Math.PI-b.turn}, tiles:{get:() => spots(b.tiles)}, rocks:{get:() => spots(b.rocks)},
 });
 
@@ -17,12 +19,14 @@ export function mirrorEvent(e) {
  return out;
 }
 // A live, read-only picture of the match. Never call step() or a move on it.
-export function mirrorMatch(match) {
- const blades = [mirrorBlade(match.blades[1]), mirrorBlade(match.blades[0])];
+export function mirrorMatch(match, nudge=[REST, REST]) {
+ const blades = [mirrorBlade(match.blades[1], nudge[1]), mirrorBlade(match.blades[0], nudge[0])];
  return Object.create(match, {
   blades:{value:blades}, winner:{get:() => side(match.winner)}, events:{get:() => match.events.map(mirrorEvent)},
   lock:{get:() => match.lock && {...match.lock, x:-match.lock.x, angle:Math.PI-match.lock.angle, push:[match.lock.push[1], match.lock.push[0]]}},
   lockLead:{value:() => -match.lockLead()},
  });
 }
+// The host sees it the way it is played, with the same gliding.
+export const plainMatch = (match, nudge) => Object.create(match, {blades:{value:match.blades.map((b, i) => Object.create(b, glide(b, nudge[i], 1)))}});
 export const mirrorPoint = p => p && {x:-p.x, z:p.z};
