@@ -140,7 +140,7 @@ export const CHAPTERS = [
   loss:L('yuki','You slipped. So does everybody. That’s what second goes are for.','calm'),
   rematch:[L('yuki','A rematch? How nice. I’ll put the kettle on for after.','happy'),L('yuki','You’re getting good at sliding. It’s mostly falling, but slower.','happy')]
  },
- {place:'Ember Pass',title:'Third time lucky',subtitle:'Hot vents. Hotter soup.',seal:'Ember',rival:28,character:'kaede',arena:'volcano',difficulty:'expert',color:'#ff8a4a',
+ {place:'Ember Pass',title:'Third time lucky',subtitle:'Hot vents. Hotter soup.',seal:'Ember',rival:28,character:'kaede',arena:'volcano',difficulty:'pro',color:'#ff8a4a',
   objective:'Win Pepper’s duel. When the edge glows red, get to the middle!',
   recap:'Tally lost twice and said “Never again.” You sat down next to a rock and didn’t leave. Then you both won.',
   talks:{
@@ -171,7 +171,7 @@ export const CHAPTERS = [
   loss:L('kaede','HA! Tally lost to me twice, too. One spoon of soup. Then AGAIN!','happy'),
   rematch:[L('kaede','You came back! HA! The soup can wait. No. The soup can WATCH.','happy'),L('kaede','What a match! Sit. Eat. Then AGAIN!','happy')]
  },
- {place:'The Sky Spire',title:'Never say never',subtitle:'Nothing moves up here. Not even the clouds.',seal:'Sky',rival:31,character:'echo',arena:'cyber',difficulty:'expert',color:'#c6a2ff',
+ {place:'The Sky Spire',title:'Never say never',subtitle:'Nothing moves up here. Not even the clouds.',seal:'Sky',rival:31,character:'echo',arena:'cyber',difficulty:'pro',color:'#c6a2ff',
   objective:'Echo launches THE PATTERN! Hold the glowing middle to charge your special.',
   recap:'The wind came home. Next day, Fern brought a letter. It had a name on it this time. “Again? From Echo.”',
   talks:{

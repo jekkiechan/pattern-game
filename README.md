@@ -25,6 +25,20 @@ On a touch screen, one thumb walks (or tap where you want to go) and the other l
 
 Story progress, your place on the island and dialogue save on this device, separately from League Run and Skybound. Losses and replays keep earned seals. Starting over asks first and resets only the story. If storage is unavailable, a notice says that progress lasts for the visit. Battles use the normal rules; opponents become more tactical along the route. In the Canvas view without 3D graphics the islands are skipped and the story goes from talk to battle.
 
+## Rivals and levels
+
+**Battle!** asks who you want to fight. Pick any of the 33 blades, won or not, or **Surprise me**, and one of five levels. Both choices are remembered, so the next battle is two taps. **Change rival** on the result card opens the same sheet, and a tip suggests a level down after a lost duel, or a level up after winning without dropping a round. The very first battle skips the sheet and offers the lessons.
+
+A level changes only how the rival thinks: how often it decides, how long it warns you, how often it attacks and guards, and how fast it taps in a clash. Spin, damage and cooldowns are the same as yours at every level. `LEVELS` in `engine.js` holds the numbers. The table shows how many rounds three simulated players win, with the starter blades against every rival (`tests/levels.mjs`). They are pretend children, useful for comparing the steps, not a measurement of real ones.
+
+| Level | Presses every 2.4 s | Presses anything | Reads and reacts | Used in |
+| --- | --- | --- | --- | --- |
+| Rookie | 82% | 95% | 99% | Novice, Apprentice, story chapters 1–2 |
+| Challenger | 31% | 94% | 96% | Advanced, Elite, story chapters 3–4 |
+| Pro | 2% | 66% | 96% | Champion, Legendary, story chapters 5–6 |
+| Expert | 1% | 18% | 85% | Mythical, Transcendent |
+| Master | 0% | 4% | 39% | God |
+
 ## Winning blades
 
 Everyone starts with one blade of each style: Storm Pegasus (Attack), Draciel Shell (Defense), Wizard Arrow (Stamina) and Phoenix Blaze (Balance). Beating a League Run tier wins its blades, and one star is enough:
@@ -254,7 +268,7 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 ## Validation
 
-`npm test` runs engine, frame-governor and story-state regressions, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
+`npm test` runs engine, frame-governor and story-state regressions, plays pretend children against all five rival levels, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
 The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (118,272 mirrored matches). THE PATTERN ranks first in all seven runs with 56.4–59.5%; every other blade falls between 42.9% and 56.2%. The gate also fails if any other blade ranks first. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
 

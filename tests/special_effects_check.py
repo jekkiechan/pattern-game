@@ -16,9 +16,10 @@ FRAME = "(()=>{const d=__bey.display;d.render(0,1,0);return d.canvas.toDataURL()
 
 SIGNATURE = {19:'jaws',20:'void',21:'orbit',22:'drive',26:'thorns',30:'dragon',31:'pattern',32:'hole'}
 PICK = """(id) => {
- const next=document.getElementById('change-rival'),name=document.getElementById('rival-name');
- for(let i=0;i<4000&&name.textContent!==__bey.roster[id].name;i++)next.click();
- if(name.textContent!==__bey.roster[id].name)throw Error('rival not found');
+ document.getElementById('change-rival').click();const card=document.querySelector(id===null?'#rival-list .any-rival':`#rival-list [data-id="${id}"]`);
+ if(card.getAttribute('aria-pressed')!=='true')card.click();   // a second tap would open its card
+ document.querySelector('#rival-dialog .dialog-close').click();
+ if(id!==null&&document.getElementById('rival-name').textContent!==__bey.roster[id].name)throw Error('rival not picked');
 }"""
 
 
@@ -49,7 +50,7 @@ def check_special_effects(browser, base, out, backends=(False, True)):
    page.click('[data-filter="all"]',force=True)
    page.fill('#blade-search',page.evaluate('(id)=>__bey.roster[id].name',blade))
    if page.evaluate('__bey.selected')!=blade:page.click(f'#blade-grid [data-id="{blade}"]',force=True)   # a second tap would open its card
-   if rival is not None:page.evaluate(PICK,rival)
+   page.evaluate(PICK,rival)   # none: a surprise again, whoever was picked before
    page.click('#start-match',force=True);page.click('#auto-launch',force=True)
    advance(1000)
    # Keep AI choices out of screenshot timing; the actual special input is tested.

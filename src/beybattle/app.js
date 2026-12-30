@@ -2,7 +2,7 @@ import {ROSTER,ROLES,ARENAS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,moveLine,SPECIAL
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,moveChips,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
-import {LEAGUE,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
+import {LEAGUE,LEVEL_ORDER,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
 import {answer,ruleOf} from './signature-rules.js';
 import {Display} from './renderer.js';
@@ -17,6 +17,7 @@ import {signatureOf} from './signatures.js';
 import {VisualTutorial} from './tutorial.js';
 import {Practice} from './practice.js';
 import {FriendPlay} from './friend-ui.js';
+import {RivalPicker,showLevel,levelName} from './rivals.js';
 import {LESSONS,LessonClip,lesson} from '../../js/lessons.js';
 async function main(){
 const accounts=await window.patternAccountsReady;
@@ -26,7 +27,7 @@ const still=()=>!options.motion||options.low,tutorial=new VisualTutorial($('help
 function read(key,fallback){return accounts.read(key,fallback);}
 const saved=read('beybattleLeague',{}),old=read('beybattleSave',{}),oldSettings=read('patternSettings',{});
 const options={sound:saved.sound??oldSettings.sound??true,music:saved.music??true,intro:saved.intro??true,motion:saved.motion??!matchMedia('(prefers-reduced-motion: reduce)').matches,
- low:saved.low??false,difficulty:['rookie','challenger','expert'].includes(saved.difficulty)?saved.difficulty:'rookie',
+ low:saved.low??false,difficulty:LEVEL_ORDER.includes(saved.difficulty)?saved.difficulty:LEVEL_ORDER[0],rival:Number.isInteger(saved.rival)&&ROSTER[saved.rival]?saved.rival:null,
  player:Number.isInteger(saved.player)&&ROSTER[saved.player]?saved.player:STARTERS[0],arena:ARENAS.some(a=>a.id===saved.arena)?saved.arena:'stadium',
  wins:Number(saved.wins)||0,trophies:Math.max(Number(saved.trophies)||0,Number(old.wins)||0),league:readLeague(saved.league),trained:!!saved.trained};
 function save(){accounts.write('beybattleLeague',options);}
@@ -90,8 +91,10 @@ function toast(message,seconds=2.7){$('toast').textContent=message;$('toast').hi
 // css/beybattle-roster.css uses the same query.
 const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(orientation:landscape) and (pointer:coarse), (orientation:landscape) and (max-height:540px)');
 const live=()=>!!display.spiritOn;   // a real 3D spirit is on stage, so the still one steps aside
-function chooseRival(){if(mode==='league'){rival=LEAGUE[leagueTier].rival;}else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
-function updateRival(){if(rival===selected&&mode!=='league')rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
+// The rival the player picked, which may be the same blade as theirs, or a surprise.
+const canPickRival=()=>['duel','practice'].includes(mode),picked=()=>canPickRival()?options.rival:null;
+function chooseRival(){if(mode==='league')rival=LEAGUE[leagueTier].rival;else if(picked()!==null)rival=picked();else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
+function updateRival(){if(rival===selected&&mode!=='league'&&picked()===null)rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
 function show(next){
  if(next!=='friend'&&(mode!=='friend'||!['battle','result'].includes(next)))friends.leave();
  const table=next==='battle'&&shared();document.body.classList.toggle('table',table);document.body.classList.toggle('with-friend',next==='battle'&&mode==='friend');$('seats').hidden=!table;
@@ -194,7 +197,7 @@ function useOwned(){if(!owned.has(selected))selected=options.player;}
 function setup(nextMode){
  mode=nextMode;session=null;match=null;useOwned();closeDialogs();setPaused(false);arena=mode==='league'?LEAGUE[leagueTier].arena:options.arena;
  $('setup-mode').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER':{duel:'QUICK DUEL',practice:'PRACTICE',championship:'CHAMPIONSHIP'}[nextMode];
- $('change-rival').hidden=['championship','league'].includes(mode);$('match-settings').hidden=mode==='league';$('league-context').hidden=mode!=='league';
+ $('change-rival').hidden=!canPickRival();$('match-settings').hidden=mode==='league';$('league-context').hidden=mode!=='league';
  if(mode==='league'){const tier=LEAGUE[leagueTier];$('league-context-title').textContent=tier.theme;$('league-context-copy').textContent=tier.tip;$('league-goals').innerHTML=challengeGoals(leagueTier).map(g=>`<span>${icon('star')}${g.label}</span>`).join('');}
  chooseRival();show('setup');
 }
@@ -256,16 +259,15 @@ function jumpTo(tier){
  group.scrollIntoView({block:'start',behavior:options.motion?'smooth':'auto'});group.querySelector('.blade-card').focus({preventScroll:true});
 }
 function updateSettings(){
- const desc={rookie:'Longer warnings and a forgiving rival. A good place to learn.',challenger:'A reactive rival with the same stats and cooldowns as you.',expert:'A quicker rival that guards more often. No extra damage or health.'};
- document.querySelectorAll('[data-difficulty]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.difficulty===options.difficulty));$('difficulty-desc').textContent=desc[options.difficulty];
+ showLevel(options.difficulty);
  $('arena-options').innerHTML=ARENAS.map(a=>`<button class="arena-option" data-arena="${a.id}" aria-pressed="${arena===a.id}"><i style="--arena-color:${a.color}"></i>${a.name}</button>`).join('');
- const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;$('settings-summary').innerHTML=`<b>${ar.name}</b> ${title(options.difficulty)}`;if(mode!=='league')options.arena=arena;save();
+ const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;$('settings-summary').innerHTML=`<b>${ar.name}</b> ${levelName(options.difficulty)}`;if(mode!=='league')options.arena=arena;save();
 }
 function startSession(){
  sound.start();useOwned();if(mode!=='practice')pick(selected);session={mode,player:selected,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},tier:leagueTier,arena,difficulty:mode==='league'?LEAGUE[leagueTier].difficulty:options.difficulty};
  if(mode==='championship'){
-  const pool=ROSTER.filter(c=>c.id!==selected);session.rivals=[];
-  for(let i=0;i<3;i++){const at=Math.floor(Math.random()*pool.length);session.rivals.push(pool.splice(at,1)[0].id);}
+  const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);   // blade select has already shown the first one
+  while(session.rivals.length<3){const at=Math.floor(Math.random()*pool.length);session.rivals.push(pool.splice(at,1)[0].id);}
   showBracket();
  }else newRound();
 }
@@ -412,7 +414,7 @@ function setLine(id,art,words){if($(id).dataset.words===words)return;$(id).datas
 function faceOff(label=''){return `<span class="duo-frame">${framed(match.blades[0].id)}</span><div class="duo-words">${label?`<small>${label}</small>`:''}<div class="duo-score" role="img" aria-label="${mode==='friend'?`${friends.names[0]} ${session.score[0]}, ${friends.names[1]}`:`You ${session.score[0]}, rival`} ${session.score[1]}"><b>${session.score[0]}</b><i></i><b>${session.score[1]}</b></div></div><span class="duo-frame">${framed(match.blades[1].id)}</span>`;}
 function finishRound(){
  $('result-reward').hidden=true;let prize=[];$('result-next').disabled=false;$('result-tip').parentElement.hidden=false;
- $('result-loadout').hidden=mode==='journey';$('result-loadout').onclick=()=>setup(mode);
+ $('result-rival').hidden=mode!=='duel';$('result-loadout').hidden=mode==='journey';$('result-loadout').onclick=()=>setup(mode);
  const resultBack=$('result-screen').querySelector('.back-home');$('result-back').textContent=mode==='journey'?'Island':'Home';resultBack.onclick=mode==='journey'?openJourney:home;
  if(mode==='friend')friendResult();
  else if(mode==='practice'){
@@ -428,6 +430,9 @@ function finishRound(){
   $('result-description').textContent=done?(session.won?mode==='championship'?session.stage<2?'One step closer to the trophy.':'The trophy is yours!':'':(session.score[0]?'So close':'Shake it off')+'. You can win the next one!'):winner===null?'Both blades stopped together. Play it again.':winner===0?'One more win takes the duel.':session.score[0]?'Next round decides it!':'Win the next round to stay in.';
   $('result-score').innerHTML=faceOff();
   const stats=match.blades[0].stats;$('result-tip').textContent=stats.guards===0?'See “Guard now”? Tap Guard. It blocks 75% of the hit.':stats.specials===0?'When Special turns all gold, tap it!':stats.perfects===0?'Guard at the last moment for a perfect block. Then counter!':ROLES[ROSTER[selected].role].tip;
+  // A battle that was much too hard or too easy: say where to change that.
+  const level=LEVEL_ORDER.indexOf(session.difficulty);
+  if(mode==='duel'&&done){if(!session.won&&level>0)$('result-tip').textContent=`Too hard? Tap Change rival and try ${levelName(LEVEL_ORDER[level-1])}.`;else if(!session.score[1]&&level<LEVEL_ORDER.length-1)$('result-tip').textContent=`Too easy? Tap Change rival and try ${levelName(LEVEL_ORDER[level+1])}.`;}
   !done?nextStep('Next round','next'):mode==='championship'&&session.won&&session.stage<2?nextStep('Next rival','next'):mode==='championship'&&!session.won?nextStep('Try again','retry'):nextStep('Rematch','retry');
   $('result-next').onclick=()=>{if(!done){session.round++;newRound();}else if(mode==='championship'&&session.won&&session.stage<2){session.stage++;session.score=[0,0];session.round=1;showBracket();}else{session.score=[0,0];session.round=1;if(mode==='championship'&&session.won)session.stage=0;newRound();}};
   if(done){
@@ -479,20 +484,22 @@ $('play-league').onclick=()=>show('league');$('league-map').onclick=e=>{const b=
 $('play-journey').onclick=openJourney;$('play-friend').onclick=()=>playFriend();
 $('dock').onclick=e=>{const place=e.target.closest('[data-place]')?.dataset.place;if(place==='home')home();if(place==='league')show('league');if(place==='journey')openJourney();};
 $('tier-jump').onclick=e=>{const b=e.target.closest('[data-jump]');if(b)jumpTo(b.dataset.jump);};
-$('play-now').onclick=()=>{if(!owned.has(featured))return show('league');pick(featured);mode='duel';arena=options.arena;chooseRival();startSession();};
+$('play-now').onclick=()=>{if(!owned.has(featured))return show('league');pick(featured);mode='duel';arena=options.arena;chooseRival();options.trained?openRivals():startSession();};   // the very first battle offers the lessons instead
 $('home-link').onclick=()=>screen==='battle'?pause():home();document.querySelectorAll('.back-home').forEach(b=>b.onclick=home);
 $('blade-filters').onclick=e=>{const button=e.target.closest('[data-filter]');if(button){filter=button.dataset.filter;renderCollection();}};
 $('blade-search').oninput=renderCollection;$('blade-grid').onclick=e=>{const button=e.target.closest('[data-id]');if(button)chooseCard(+button.dataset.id);};
-$('difficulty-options').onclick=e=>{const b=e.target.closest('[data-difficulty]');if(b){options.difficulty=b.dataset.difficulty;updateSettings();}};
+document.querySelectorAll('.levels').forEach(el=>el.onclick=e=>{const b=e.target.closest('[data-difficulty]');if(b){options.difficulty=b.dataset.difficulty;updateSettings();}});
 $('arena-options').onclick=e=>{const b=e.target.closest('[data-arena]');if(b){arena=b.dataset.arena;updateSettings();}};
-$('change-rival').onclick=chooseRival;
 // The arrows on the big card leaf through whatever the collection is showing, or all 33 from home.
 const cards=new CardViewer($('card-dialog'),{motion:()=>options.motion,pick:id=>!owned.has(id)?show('league'):screen==='home'?keepOnHome(id):selectBlade(id),sound,action:id=>owned.has(id)?'Use this blade':howToWin(id)});
 function seeCard(){cards.open(screen==='home'?featured:selected,{list:screen==='home'?BY_PRESTIGE.map(c=>c.id):[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>+b.dataset.id)});}
 // The first tap picks a blade, the next one picks its card up.
 function chooseCard(id){if(id===selected)seeCard();else selectBlade(id);}
 $('see-card').onclick=$('home-card').onclick=seeCard;
-$('rival-card').onclick=()=>cards.open(rival,{rival:true});
+const rivals=new RivalPicker($('rival-dialog'),{chosen:()=>options.rival,choose(id){options.rival=id;save();chooseRival();},see:id=>cards.open(id,{rival:true}),
+ go(){chooseRival();startSession();}});
+function openRivals(){showLevel(options.difficulty);rivals.fill(mode==='practice'?'Start practice':'Battle!');openDialog('rival-dialog');rivals.settle();}
+$('change-rival').onclick=$('result-rival').onclick=openRivals;$('rival-card').onclick=()=>canPickRival()?openRivals():cards.open(rival,{rival:true});
 $('start-match').onclick=()=>owned.has(selected)?startSession():show('league');
 $('unlock-done').onclick=()=>$('unlock-dialog').close();
 $('unlock-cards').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;pick(+b.dataset.id);for(const x of $('unlock-cards').children)x.setAttribute('aria-pressed',x===b);$('unlock-note').textContent=title(ROSTER[selected].name)+' is your blade now!';};
