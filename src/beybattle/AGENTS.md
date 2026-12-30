@@ -20,11 +20,11 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `shading.js` | Two patches to three.js lighting: skip dark lights and unshadowed pixels |
 | `podium.js` | The champion's podium under the blade in the menus |
 | `camera.js`, `post.js` | Shots, shake, hit-stop and slow motion; HDR, bloom and tone mapping |
-| `models.js`, `blade-*.js` | 33 sculpted blades, launcher, spin blur, showroom light |
+| `models.js`, `blade-*.js` | 34 sculpted blades, launcher, spin blur, showroom light |
 | `stadium.js`, `stadium-*.js` | Six arenas: bowl, gates, crowd, lights, screens |
 | `beasts.js`, `beast-*.js` | Skinned spirits for the entrance and specials; the top tiers live in `beast-gods.js` |
 | `vfx.js`, `vfx-*.js` | Pooled sparks, rings, shells, debris and confetti |
-| `signature-rules.js` | The rules of the eight top-tier special moves, and `answer()`: what to tell the player facing one |
+| `signature-rules.js` | The rules of the nine top-tier special moves, and `answer()`: what to tell the player facing one |
 | `signatures.js` | One table of how those moves are staged: length, camera, banner |
 | `vfx-signatures.js`, `vfx-sig-*.js`, `signatures-canvas.js` | Those moves in 3D and in the Canvas view |
 | `rivals.js` | The sheet that picks a rival and its level; the words for each level |
@@ -60,7 +60,7 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 
 ## Mechanics and progression
 
-- Preserve all 33 playable blades and historical collection tiers. The nine-tier
+- Preserve all 34 playable blades and historical collection tiers. The nine-tier
   League Run progresses through rivals, stadiums and tactics, with optional skill
   stars. Practice, first-to-two Duel and three-duel Championship remain available.
 - What a card says a special does is `moveFacts` (numbers), `moveTip` (best moment) and one `MOVE_LINES`
@@ -76,6 +76,11 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - The Unknown is nothingness, everywhere at once: black, one ring of light, no face, never colourful or random.
   Its Black Hole (`hole`) is the only move a guard cannot stop. The answer is a dash out just before it shuts
   (`HOLE_EXIT`), so the bright ring must sit exactly on `HOLE_R` and the prompts must say dash, never guard.
+- The Tar (33) must stay stronger than The Unknown and weaker than THE PATTERN in every arena
+  (`tests/balance.mjs` checks the order). It is a Balance blade with no numbers of its own, so tune only its special.
+  Roadblock (`road`) is true invincibility: every loss of spin and every push asks `solid()` first, so any new one must too.
+  Its price is the crack after it, with no guard; never remove that. It is drawn as a driver in helmet and suit:
+  a shiny black figure with a face would recall a racist caricature.
 - Difficulty is `LEVELS` in `engine.js`, five steps named in `LEVEL_ORDER`, and only changes AI choices/reaction time. Keep
   the bottom step winnable for a child who presses slowly, and every step a step, not a wall: `tests/levels.mjs` plays
   pretend children up the ladder. `BOT` is what balance runs use; it is not a level, so never tune it for difficulty.
@@ -173,7 +178,7 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   banners, sound, words. Add new events there, then in `vfx.js` and `audio-sfx.js`.
 - Mythical tier and above own a signature move. A new one must not reuse another's
   shapes, and spectacle rises with the tier. It draws the state of the rule (tiles, gates, stars,
-  bites, rocks, thorns), in every view and with reduced motion too, and never changes it. Keep solids opaque; see-through layers cost phones.
+  bites, rocks, thorns, lamps), in every view and with reduced motion too, and never changes it. Keep solids opaque; see-through layers cost phones.
 - The name card and the summoned figure share the strip between scoreboard and buttons.
   On short phones the card shrinks first (`place()`), then the camera backs off (`nameBand`).
 - A top-tier spirit is one idea given a body, the same idea its special plays out (nothingness, order, an endless
@@ -184,7 +189,7 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - Battle clones share materials with every live blade of the tier: never tint a
   mesh material in place. Dispose clones before originals.
 - `assets/blades/*.webp` are pictures of the real models. After changing models,
-  regenerate all 33 with `display.snapshot(id, 768, 640)`, trimmed to 336×280. Then
+  regenerate all 34 with `display.snapshot(id, 768, 640)`, trimmed to 336×280. Then
   rerun `scripts/render-spirits.py`, `scripts/arcade-art.py` and
   `scripts/capture-lessons.py`, whose pictures and clips show the same models and HUD.
 - Reduced motion is one still, wide shot: no easing camera, crowd glow, light pulse

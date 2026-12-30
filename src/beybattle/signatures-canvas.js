@@ -2,7 +2,7 @@
 // ones, told with projected lines: `draw` runs while the move lasts, `hit` for .5 s after
 // a reported impact, `still` is the picture without movement used with reduced motion. All of
 // them show what the rule is counting: tiles, gates, stars, bites, rocks, thorns.
-import {closing, HOLE_R, HOLE_EXIT, LAP, REACH, ROCK_FALL, ROCK_R, TILE, TURN} from './signature-rules.js';
+import {closing, solid, CRACKED, HOLE_R, HOLE_EXIT, LAP, REACH, ROCK_FALL, ROCK_R, TILE, TURN} from './signature-rules.js';
 import {MOVES, SPECIALS} from './roster.js';
 const TAU = Math.PI*2, clamp = (n, a=0, b=1) => Math.max(a, Math.min(b, n)), hash = n => { const s = Math.sin(n*127.1)*43758.5453; return s-Math.floor(s); };
 const out = t => 1-(1-clamp(t))**3, hue = (h, l=72) => `hsl(${Math.round(h*360)%360} 90% ${l}%)`;
@@ -133,5 +133,21 @@ export const FLAT = {
   },
   hit(fx, h, t) { const n = 18; for (let j = 0; j < n; j++) { const a = h.angle+j*TAU/n, r = 1.2+out(t)*3.6, x = h.from.x+Math.cos(a)*r, z = h.from.z+Math.sin(a)*r; if (inside(x, z)) fx.path([[x, z, .5], [x+Math.cos(a)*.9*(1-t), z+Math.sin(a)*.9*(1-t), .45]], j%2 ? '#b983ff' : '#fff', 7*(1-t)+1, 1-t); } },
   still(fx, s, b) { this.coat(fx, b, 0, 1, 1); },
+ },
+ road:{
+  // Eight barriers round it with a lamp each. The lamps go out as the time does; then the wall gapes and burns.
+  wall(fx, b, turn, r, up, k) {
+   const held = solid(b), left = held ? (b.specialTime-CRACKED)/SPECIALS.road.shield*8 : 0, c = held ? '#d2ff3c' : '#ff8a2e';
+   for (let j = 0; j < 8; j++) {
+    const a = j*TAU/8+turn, d = r+(held ? 0 : .22), out = [Math.cos(a), Math.sin(a)], w = held ? .47 : .38, tilt = held ? 0 : .3*(hash(j)-.5), at = (s, h) => [b.x+out[0]*(d+(held ? 0 : h*.3))-out[1]*s, b.z+out[1]*(d+(held ? 0 : h*.3))+out[0]*s, .05+h*up], tall = .62;
+    const face = [at(-w, 0), at(w, 0), at(w, tall-tilt), at(-w, tall+tilt)]; fx.path(face, '#22252c', 1, .95*k, true, true); fx.path(face, held ? '#eef4e6' : c, 2, k, true);
+    for (const s of [-.24, .02]) fx.path([at(s, .16), at(s+.22, tall-.16)], c, 4, k);
+    if (left > j) fx.mote(...at(0, tall+.14), 4, '#f4ffd0', k); else if (!held) fx.path([at(-.1, 0), at(.08, .25), at(-.06, .4), at(.05, tall)], '#fff1d6', 2, k);
+   }
+  },
+  road(fx, k, turn) { for (const r of [2.7, 4.5]) fx.ring(0, 0, r, '#eef4e6', .5*k, .05, 0, TAU, 2.5); for (let j = 0; j < 14; j++) fx.ring(0, 0, 3.6, '#d2ff3c', .75*k, .05, j*TAU/14+turn, .24, 4); },
+  draw(fx, s, b, foe, fade) { dim(fx, fade*.6); this.road(fx, fade*out(s.age*3), s.age*.12); if (b.specialTime > 0) this.wall(fx, b, s.age*.45, 2.4-1.2*out((s.age-.35)*3), out(s.age*5), fade); },
+  hit(fx, h, t) { const n = 12, u = out(t); for (let j = 0; j < n; j++) { const a = h.angle+(j-n/2)*.16, r = .3+u*2.4, x = h.x+Math.cos(a)*r, z = h.z+Math.sin(a)*r; if (inside(x, z)) fx.path([[x, z, .4], [x+Math.cos(a)*.7*(1-t), z+Math.sin(a)*.7*(1-t), .5]], j%2 ? '#d2ff3c' : '#fff', 6*(1-t)+1, 1-t); } fx.ring(h.x, h.z, .3+u*1.8, '#eef4e6', 1-t, .1, 0, TAU, 4); },
+  still(fx, s, b) { this.road(fx, 1, 0); this.wall(fx, b, 0, 1.2, 1, 1); },
  },
 };

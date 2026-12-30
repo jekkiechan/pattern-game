@@ -68,7 +68,7 @@ def touch_layouts(browser):
   page.tap('#see-card');inside(page,['#card-pick','#card-flip','#card-prev','#card-next','#card-dialog .dialog-close'],48,at+' card');inside(page,['.card-space'],190,at+' card')
   page.tap('.card-turn');assert page.locator('.card-turn.over').count()==1,(at,'a tap turns the card')
   page.evaluate("document.getAnimations().forEach(a=>a.effect.getComputedTiming().endTime===Infinity||a.finish())")
-  for _ in range(33):
+  for _ in range(34):
    # The front: name, move, chips and the three plates never touch, and each word stays on its plate.
    crowd=page.evaluate('''()=>{const f=document.querySelector('.card-front'),words=f.querySelector('.bc-words'),stats=f.querySelector('.bc-stats'),bad=[];
     if(words.offsetTop+words.offsetHeight>stats.offsetTop+1)bad.push('words over numbers');if(words.scrollWidth>words.clientWidth+1)bad.push('words too wide');
@@ -109,14 +109,14 @@ def prestige(browser):
  context,page=saved_blade(browser,None)
  assert page.evaluate('[__bey.selected,__bey.featured]')==[16,16] and 'STORM PEGASUS' in page.locator('#play-now').inner_text().upper()
  rail=page.locator('.rail-tile');assert rail.first.get_attribute('aria-label')=='The Pattern, God tier. The strongest blade. Locked. Beat God tier'
- assert page.evaluate("[...document.querySelectorAll('.rail-tile')].map(b=>+b.dataset.id)")[:3]==[31,16,32]
+ assert page.evaluate("[...document.querySelectorAll('.rail-tile')].map(b=>+b.dataset.id)")[:3]==[31,16,33]
  rail.first.click();assert page.evaluate('[__bey.selected,__bey.featured]')==[16,31]
  assert page.locator('#featured-name').inner_text()=='THE PATTERN' and 'STRONGEST BLADE' in page.locator('#featured-claim').inner_text().upper() and 'GOD TIER' in page.locator('#featured-tier').inner_text().upper()
  assert page.locator('#play-now').inner_text().upper().split()==['WIN','IT!','BEAT','GOD','TIER'];page.click('#play-now');assert page.evaluate('[__bey.screen,__bey.match]')==['league',None]
  # My blades: the four starters, then the next prize. A tier chip opens the whole collection.
  page.locator('#league-screen .back-home').click();page.click('#play-duel');mine="[...document.querySelectorAll('#blade-grid .blade-card')].map(b=>[+b.dataset.id,b.classList.contains('locked')])"
  assert page.evaluate(mine)==[[11,False],[17,False],[16,False],[15,False],[4,True]] and 'BEAT NOVICE TIER' in page.locator('.next-prize .lock-line').inner_text().upper()
- page.click('[data-jump="GOD"]');assert page.locator('.blade-card').count()==33 and page.locator('.blade-card.locked').count()==29
+ page.click('[data-jump="GOD"]');assert page.locator('.blade-card').count()==34 and page.locator('.blade-card.locked').count()==30
  page.locator('.blade-card').first.click();page.click('#see-card');assert page.locator('#card-pick').inner_text().upper()=='BEAT GOD TIER';page.click('#card-pick');assert page.evaluate('__bey.screen')=='league'
  assert page.evaluate("JSON.parse(localStorage.getItem('beybattleLeague')).player")==16
  # Links to practice never lend a locked blade either.
@@ -138,14 +138,14 @@ def prestige(browser):
  page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({player:4,trained:true,league:%s}))}"%json.dumps(ALL_WON))
  load(page,'beybattle.html#blade-30');stored="JSON.parse(localStorage.getItem('beybattleLeague')).player"
  assert page.evaluate('[__bey.screen,__bey.selected,__bey.featured]')==['home',30,30] and page.evaluate(stored)==4 and 'L-DRAGO' in page.locator('#play-now').inner_text().upper()
- for link,blade in [('blade-7',7),('blade-33',7),('blade-x',7),('blade-31',31)]:
+ for link,blade in [('blade-7',7),('blade-34',7),('blade-x',7),('blade-31',31)]:
   page.evaluate('(h)=>{location.hash=h}',link);page.wait_for_timeout(80);assert page.evaluate('[__bey.selected,__bey.featured]')==[blade]*2,link
  assert page.evaluate(stored)==4;page.click('#play-now');page.click('#rival-go');assert page.evaluate(stored)==31 and page.evaluate('__bey.match.blades[0].id')==31 and '#' not in page.url;context.close()
  # Blade select: strongest tier first, in labelled groups that say the tier in words.
  context,page=saved_blade(browser,{'league':ALL_WON});page.click('#play-duel');page.click('[data-filter="all"]')
  order=page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.TIER_ORDER.map(t=>[t,r.ROSTER.filter(c=>c.tier===t).length])}")
  assert page.evaluate("[...document.querySelectorAll('.tier-group')].map(g=>[g.dataset.group,g.querySelectorAll('.blade-card').length])")==order
- cards=page.locator('.blade-card');assert cards.count()==33 and cards.first.get_attribute('data-id')=='31' and cards.first.get_attribute('aria-label')=='The Pattern, Balance, God tier. The strongest blade in the game'
+ cards=page.locator('.blade-card');assert cards.count()==34 and cards.first.get_attribute('data-id')=='31' and cards.first.get_attribute('aria-label')=='The Pattern, Balance, God tier. The strongest blade in the game'
  assert page.evaluate("[...document.querySelectorAll('.blade-card')].every(c=>/ tier/.test(c.getAttribute('aria-label')))")
  area=[b['width']*b['height'] for b in [page.locator(f'#tier-{t} .blade-card').first.bounding_box() for t in ['god','transcendent','elite']]];assert area[0]>area[1]*2>area[2]*2,'higher tiers get bigger cards'
  page.locator('[data-jump="LEGENDARY"]').focus();page.keyboard.press('Enter');page.wait_for_function("document.querySelector('[data-jump=LEGENDARY]').hasAttribute('aria-current')")
@@ -157,14 +157,14 @@ def prestige(browser):
  printed=page.evaluate("()=>[...document.querySelectorAll('.blade-card')].map(c=>[+c.dataset.id,[...c.querySelectorAll('.bc-stats b')].map(b=>+b.textContent)])")
  assert printed==page.evaluate("async()=>{const r=await import('./src/beybattle/roster.js');return r.BY_PRESTIGE.map(c=>[c.id,r.bladeStats(c)])}")
  page.click('[data-filter="attack"]');assert page.evaluate("[...document.querySelectorAll('.blade-card')].every(c=>c.getAttribute('aria-label').includes('Attack'))")
- page.click('[data-filter="mine"]');assert cards.count()==33 and page.locator('.next-prize').count()==0;page.click('[data-filter="all"]')
+ page.click('[data-filter="mine"]');assert cards.count()==34 and page.locator('.next-prize').count()==0;page.click('[data-filter="all"]')
  # Prestige holds still, and stays distinct, when motion or graphics are turned down.
  moving="()=>[...document.querySelectorAll('#blade-stage .hero-light i,#blade-grid .tier-frame,#blade-grid .bc-star,#blade-grid .bc-foil')].some(e=>[null,'::before','::after'].some(p=>getComputedStyle(e,p).animationName!=='none'))"
  assert page.evaluate(moving)
  for setting in ['motion-setting','quality-setting']:
   page.click('#settings-button');page.locator('#'+setting).check();page.locator('#settings-dialog .dialog-close').click();assert not page.evaluate(moving),setting
   page.click('#settings-button');page.locator('#'+setting).uncheck();page.locator('#settings-dialog .dialog-close').click()
- frames=page.evaluate("()=>new Set([...document.querySelectorAll('.tier-group')].map(g=>{const s=getComputedStyle(g.querySelector('.tier-frame'));return s.backgroundImage+s.backgroundColor+s.paddingTop+s.clipPath})).size");assert frames==10,('ten different frames',frames)
+ frames=page.evaluate("()=>new Set([...document.querySelectorAll('.tier-group')].map(g=>{const s=getComputedStyle(g.querySelector('.tier-frame'));return s.backgroundImage+s.backgroundColor+s.paddingTop+s.clipPath})).size");assert frames==11,('eleven different frames',frames)
  context.close()
 def rivals(browser):
  """Battle! asks who to fight and how tough they are, and remembers both."""

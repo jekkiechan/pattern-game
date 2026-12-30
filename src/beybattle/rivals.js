@@ -1,5 +1,5 @@
 // Choosing who to fight and how well they play: the sheet behind Battle! on the home screen, behind the rival
-// in blade select, and behind "Change rival" after a duel. Any of the 33 blades can be a rival, won or not.
+// in blade select, and behind "Change rival" after a duel. Any of the 34 blades can be a rival, won or not.
 import {ROSTER, BY_PRESTIGE} from './roster.js';
 import {LEVEL_ORDER} from './progression.js';
 import {title, beyCard} from './cards.js';
@@ -39,7 +39,7 @@ export class RivalPicker {
    this.choose(id); this.mark();
   };
   this.button.onclick = () => { dialog.close(); go(); };
-  dialog.addEventListener('close', () => { this.list.innerHTML = ''; });   // 33 moving cards cost a phone something even unseen
+  dialog.addEventListener('close', () => { this.list.innerHTML = ''; });   // 34 moving cards cost a phone something even unseen
  }
  fill(word) {
   this.word = word;

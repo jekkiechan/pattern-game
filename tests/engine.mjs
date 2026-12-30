@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {Match,STEP,LOCK_TIME,LOCK_HIT,BEATS,PERFECT,GOOD,HIGH,HIGH_HOLD,DOWNHILL,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
-import {HOLE_R,HOLE_EXIT,LEASH,REACH,ROCK_R,RULES,answer,tileOf} from '../src/beybattle/signature-rules.js';
-import {MOVES,ROSTER,ARENAS,SPECIALS,moveFacts,moveTime} from '../src/beybattle/roster.js';
+import {CRACKED,HOLE_R,HOLE_EXIT,LEASH,REACH,ROCK_R,RULES,answer,solid,tileOf} from '../src/beybattle/signature-rules.js';
+import {MOVES,ROLES,ROSTER,ARENAS,SPECIALS,moveFacts,moveTime} from '../src/beybattle/roster.js';
 import {frameDrawn,tapOffset} from '../src/beybattle/clash-ring.js';
 import {LEVEL_ORDER} from '../src/beybattle/progression.js';
 import './progression.mjs';
@@ -14,7 +14,7 @@ const fresh=()=>{const m=new Match(0,1);m.launch();return m;};
  const spin=m.blades[0].spin;run(m,.1);assert(m.blades[0].spin<spin);assert(m.blades[0].dashCD>3);
 }
 for(const c of ROSTER){
- const m=new Match(c.id,(c.id+1)%33);m.launch();m.blades[0].spin=50;m.blades[0].energy=100;
+ const m=new Match(c.id,(c.id+1)%ROSTER.length);m.launch();m.blades[0].spin=50;m.blades[0].energy=100;
  assert(m.special(0));assert.equal(m.special(0),c.special==='drive','only Final Drive has a second tap: the dive');assert(!m.special(0));assert.equal(m.blades[0].stats.specials,1);assert(m.blades[0].spin<=100);
  run(m,2);assert(m.blades.every(b=>[b.spin,b.energy,b.x,b.z].every(Number.isFinite)));
 }
@@ -58,7 +58,7 @@ for(const a of ARENAS){
  }
  const m=new Match(0,1,{practice:true});m.launch();run(m,34);assert.equal(m.events.filter(e=>e.type==='finalspin').length,1);
 }
-console.log('Engine checks passed: cooldowns, 33 specials, 6 arenas, deterministic simulation, practice, collision, rail, launch energy, perfect guards, counters, fair AI tiers.');
+console.log('Engine checks passed: cooldowns, 34 specials, 6 arenas, deterministic simulation, practice, collision, rail, launch energy, perfect guards, counters, fair AI tiers.');
 
 // Animation cues must describe real hits, without inventing hits on activation.
 {
@@ -97,7 +97,7 @@ for(const {id:arena} of ARENAS){
  }
  assert(n>1000&&out/n>.9,`a tap on the lit button gets out: ${out} of ${n}`);
 }
-// The other seven top-tier moves: what each one does, and that its answer beats it. Both seats are steered by the test.
+// The other eight top-tier moves: what each one does, and that its answer beats it. Both seats are steered by the test.
 {
  const D=Math.hypot,only=(m,type)=>m.events.filter(e=>e.type===type),bites=m=>only(m,'special-impact').filter(e=>e.target===1);
  const set=(kind,arena,seed=1)=>{
@@ -138,6 +138,19 @@ for(const {id:arena} of ARENAS){
   const prick=(n,guard)=>{let k=0;return cast(set('thorns',arena),(a,b,m)=>{if(k<n&&a.specialTime<3.8-k*.2){k++;m.damage(0,4,1);}if(guard&&a.specialTime<.4)m.guard(1);});};
   m=prick(0);const bare=bites(m)[0].amount;assert.equal(bites(m).length,1);m=prick(9);assert.equal(only(m,'thorn').at(-1).n,5,'five is the most');assert(Math.abs(bites(m)[0].amount/bare-(MOVES.thorns.hit+MOVES.thorns.grow*5)/MOVES.thorns.hit)<1e-6);
   assert(prick(0,true).events.find(o=>o.type==='special-impact').blocked,'a guard works');
+  // Roadblock: for three seconds nothing costs it any spin or moves it; then it cracks, with no guard, and the first hit goes right through.
+  let asked=0;m=cast(set('road',arena),(a,b,m)=>{
+   hold(a,4.6,0);hold(b,-3,0);m.time=38;if(!solid(a))return;assert.equal(a.spin,70,'friction, heat and wall included');
+   if(asked++%30===0){assert.equal(m.damage(0,9,1),0);assert.equal(m.damage(0,9,1,'special'),0);m.push(0,b,7);assert.equal(D(a.vx,a.vz),0,'and it will not budge');}
+  });
+  assert(asked>=360&&only(m,'absorb').length>20);assert.equal(only(m,'crack').length,1);assert.equal(bites(m).length,0,'keeping away costs nothing');assert.equal(only(m,'shatter').length,0);
+  // Every touch throws the rival back, and the first three hurt.
+  let hardest=0;m=cast(set('road',arena),(a,b)=>{hold(a,0,0);if(!solid(a))hold(b,3,0);else if(D(b.x,b.z)>2)Object.assign(b,{vx:-b.x*4,vz:-b.z*4,thrown:0});else hardest=Math.max(hardest,b.vx*b.x+b.vz*b.z);},true);
+  assert.equal(bites(m).length,3,'three crashes hurt');assert(hardest>4,'and throw the rival back');assert(bites(m).every(o=>o.amount===bites(m)[0].amount&&o.kind==='road'));
+  const swing=when=>{let done=null;m=cast(set('road',arena),(a,b,m)=>{hold(a,-2,0);hold(b,2,0);if(!done&&a.specialTime<when){const was=a.spin;if(!solid(a))assert(!m.guard(0),'no guard while it is cracked');m.damage(0,6,1);done={lost:was-a.spin,over:a.specialTime<=0,smashed:only(m,'shatter').length};}});return done;};
+  assert.deepEqual(swing(CRACKED+.1),{lost:0,over:false,smashed:0});const cracked=swing(CRACKED-.1);assert(Math.abs(cracked.lost/(6*ROLES.balance.resistance)-MOVES.road.open)<1e-6&&cracked.over&&cracked.smashed===1,'one hit through the crack ends it');
+  // A move that takes nothing from it gives nothing back either.
+  m=set('road',arena);assert(m.special(0));const thief=m.blades[1];thief.cfg=ROSTER.find(c=>c.special==='drain');thief.energy=100;m.special(1);assert.equal(thief.spin,70);assert.equal(only(m,'heal').length,0);
   // Nobody can start a struggle in the middle of one, and it is over when the round is.
   for(const kind of kinds)for(let seed=0;seed<3;seed++){const m=new Match(ROSTER.find(c=>c.special===kind).id,(seed*7+3)%31,{arena,seed,bots:true});m.launch();m.blades[0].energy=100;m.special(0);while(m.state==='playing'){const before=!!m.lock;m.step();if(!before&&m.lock)assert(m.blades.every(b=>!RULES[b.specialType]||b.specialTime<=0),kind+' and a clash lock');}}
  }
@@ -148,16 +161,16 @@ for(const {id:arena} of ARENAS){
   assert(lit>0,kind+' lights the button that beats it');
  }
  // The answer has to work in a real fight, not just on paper: a player who presses the lit button a slow .4 s after it
- // lights loses clearly less than one who does nothing. (For the healing move: the rival gains less.)
+ // lights loses clearly less than one who does nothing. (For the healing move: the rival gains less. For Roadblock: the rival comes out of it less far ahead.)
  const paid={};for(const kind of kinds)for(const reads of [false,true]){
-  const id=ROSTER.find(c=>c.special===kind).id;let n=0,lost=0,healed=0;
+  const id=ROSTER.find(c=>c.special===kind).id;let n=0,lost=0,healed=0,hurt=0;
   for(const {id:arena} of ARENAS)for(let s=0;s<40;s++){
    const m=new Match(s%30,id,{arena,seed:s+1,versus:true});m.launch(.5,.5);run(m,(1+s%7)*.6);const [b,a]=m.blades;if(m.state!=='playing'||m.lock||RULES[kind].ready&&!RULES[kind].ready(a,b))continue;
    a.energy=100;a.spin=60;b.spin=90;b.dashCD=b.guardCD=0;m.events=[];m.special(1);n++;let lit=0;
    while(a.specialTime>0&&m.state==='playing'){if(kind==='drive'&&!a.diving&&a.count>=2+s%4)m.special(1);const say=answer(m,0);if(reads&&say?.now&&(lit+=STEP)>.4)m[say.button](0);m.step();}
-   lost+=90-b.spin;healed+=m.events.filter(e=>e.type==='heal').reduce((t,e)=>t+e.amount,0);
+   lost+=90-b.spin;healed+=m.events.filter(e=>e.type==='heal').reduce((t,e)=>t+e.amount,0);hurt+=60-a.spin;
   }
-  assert(n>=60,kind+' is tried often enough');(paid[kind]??=[]).push(+((kind==='orbit'?healed:lost)/n).toFixed(1));
+  assert(n>=60,kind+' is tried often enough');(paid[kind]??=[]).push(+((kind==='orbit'?healed:kind==='road'?lost-hurt:lost)/n).toFixed(1));
  }
  for(const [kind,[idle,reads]] of Object.entries(paid))assert(reads<idle*.87,kind+' can be answered in time: '+idle+' to '+reads);
  console.log('Answers pay off, spin lost by doing nothing and by following the lit button .4 s late:',JSON.stringify(paid));
@@ -261,7 +274,7 @@ console.log('Clash, high ground, gate and finish checks passed: three beats, ham
  const play=(poke)=>{const n=new Match(4,32,{seed:543});n.launch();for(let i=0;i<12/STEP;i++){if(poke&&i%97===0)assert.equal(n.drill('gate'),false);n.step();}return [n.cue,...n.blades.flatMap(x=>[x.x,x.z,x.spin,x.energy])];};
  assert.deepEqual(play(true),play(false));
 }
-console.log('Guided practice checks passed: every drill with 33 blades in 6 arenas; real matches ignore drills.');
+console.log('Guided practice checks passed: every drill with 34 blades in 6 arenas; real matches ignore drills.');
 // The numbers printed on a card are what the special really does, for every blade.
 {
  for(const c of ROSTER){
@@ -271,10 +284,10 @@ console.log('Guided practice checks passed: every drill with 33 blades in 6 aren
   if(kind==='rush'){for(let i=0;i<1.5/STEP&&!me.specialHit;i++)m.step();assert(me.specialHit,at+' lands');}
   if(RULES[kind]){
    // Played out at full strength, with nobody dodging: the card promises exactly this much.
-   const lost=[],won=[];let k=0;m.collide=()=>{const {x,z}=me;if(kind==='drive'&&me.diving&&!me.specialHit){Match.prototype.collide.call(m);}else if(kind==='thorns'&&k<MOVES.thorns.times){k++;const before=me.spin;m.damage(0,10,1);near(1-(before-me.spin)/(10*me.role.resistance),facts.block.n/100);}return x+z;};
+   const lost=[],won=[];let k=0;m.collide=()=>{const {x,z}=me;if(kind==='drive'&&me.diving&&!me.specialHit){Match.prototype.collide.call(m);}else if(kind==='thorns'&&k<MOVES.thorns.times){k++;const before=me.spin;m.damage(0,10,1);near(1-(before-me.spin)/(10*me.role.resistance),facts.block.n/100);}else if(kind==='road'&&k<MOVES.road.times){k++;const before=me.spin;m.damage(0,10,1);near(1-(before-me.spin)/(10*me.role.resistance),facts.block.n/100);RULES.road.touch(m,0,me);}return x+z;};
    while(me.specialTime>0&&!me.specialHit){me.spin=50;foe.spin=100;if(kind==='pattern'){const t=m.time*3;foe.x=3.4*Math.cos(t);foe.z=3.4*Math.sin(t);}else if(kind==='dragon'){foe.x=me.x+1;foe.z=me.z;}else if(kind!=='hole'){foe.x=foe.z=foe.vx=foe.vz=0;if(kind==='thorns'||kind==='jaws')me.x=2;}m.events=[];m.step();for(const e of m.events){if(e.type==='special-impact'&&e.target===1)lost.push(e.amount/foe.role.resistance);if(e.type==='heal')won.push(e.amount);}}
    const f=facts.hit,h=facts.heal;assert.equal(lost.length,f?f.times??1:0,at+' hits');for(const v of lost)near(v,-f.n);assert.equal(won.length,h?h.times??1:0,at+' heals');for(const v of won)near(v,kind==='dragon'?h.n*foe.role.resistance:h.n);
-   assert.equal(moveTime(kind),facts.block?SPECIALS[kind].duration:0,at+' lasts as long as it says');continue;
+   assert.equal(moveTime(kind),facts.block?SPECIALS[kind].shield??SPECIALS[kind].duration:0,at+' lasts as long as it says');continue;
   }
   assert(!facts.pull,at+' does not pull');
   const hit=m.events.find(e=>e.type==='special-impact'&&e.target===1);assert.equal(!!facts.hit,!!hit,at);if(hit)near(hit.amount/foe.role.resistance,-facts.hit.n);
@@ -285,4 +298,4 @@ console.log('Guided practice checks passed: every drill with 33 blades in 6 aren
   assert.equal(moveTime(kind),facts.block?me.specialTime:0,at+' lasts as long as it says');
  }
 }
-console.log('Card checks passed: every number on 33 cards matches a real match.');
+console.log('Card checks passed: every number on 34 cards matches a real match.');

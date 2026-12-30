@@ -21,5 +21,7 @@ if(process.argv.includes('--gate')){
  assert(rates.every(c=>c.winRate>=40&&c.winRate<=60),'Roster win rates outside 40–60%');
  // The game says THE PATTERN is the strongest blade, so he has to be, in every arena.
  const [first,second]=[...rates].sort((a,b)=>b.winRate-a.winRate);
+ // The two ranked next to him are ranked by strength too: THE TAR above THE UNKNOWN.
+ assert(rates[33].winRate>rates[32].winRate,`THE TAR (${rates[33].winRate}%) must rank above THE UNKNOWN (${rates[32].winRate}%)`);
  assert(first.id===THE_PATTERN&&first.winRate>second.winRate,`THE PATTERN must rank first, not ${first.name} (${first.winRate}% to ${second.winRate}%)`);
 }
