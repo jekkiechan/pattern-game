@@ -17,13 +17,15 @@ New trainers start with the first of `STARTERS`. Beybattle, not this layer, swap
 that is not won yet.
 
 `server/rooms.js` introduces two devices for a Beybattle duel: a four-letter code, no account, one offer and one
-answer, gone after a while. The battle never passes through the server. `server/ice.js` hands out STUN, plus a
+answer, gone after a while. With `wait=1` a call is held for up to 8 s until the other side's note arrives, so nobody polls.
+The battle never passes through the server. `server/ice.js` hands out STUN, plus a
 relay when `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set; the token never reaches the browser.
 
 `update.js` (called by `entry.js` on all four pages) installs new versions. `sw.js` takes over as soon as it has saved
 the whole release, and the open page reloads once when it is at rest: no open dialog, no recent tap, and
 `window.patternAtRest()` true where a page defines it (Beybattle and Skybound: only on their home screens). Without
 one, the page must be hidden or near its top. A page that keeps unsaved work anywhere else must define it.
+`patternOutdated()` and `patternRenew()` are for two players who need the same version now: ask, then reload past the saved copy.
 
 `save-data.js` validates League, story and Skybound slots on client and server, and
 drops any field it does not know. Skybound saves without `best` are from before Storm Run.

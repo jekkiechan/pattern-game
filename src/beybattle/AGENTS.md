@@ -32,8 +32,9 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `tutorial.js`, `practice.js` | Lesson dialog; the coach for hands-on practice |
 | `../../js/lessons.js` | Lesson words and clip player, shared with the picture guide |
 | `friend-ui.js` | Two-player screens: choose, code, join, lobby; what `app.js` asks about a shared battle |
-| `friend-match.js`, `friend-lockstep.js` | Online duel: who deals a round, input exchange, pause, broken line, repair |
-| `friend-link.js`, `friend-view.js` | The line between two devices (WebRTC); the guest's mirrored view |
+| `friend-match.js`, `friend-sync.js` | Online duel: who deals a round, input exchange, guessing and going back, pause, broken line, repair |
+| `friend-link.js`, `friend-view.js` | The line between two devices (WebRTC); how each side sees the battle, the guest in a mirror |
+| `tempo.js` | When a battle stops or slows for a moment, for the 3D view and for two devices alike |
 | `friend-table.js` | Two seats on one screen: touches, keys, launch and clash for each player |
 | `steady-math.js` | Sines and roots that give the same bits on every browser |
 | `audio.js`, `audio-*.js` | Synthesized effects, crowd and adaptive music |
@@ -117,11 +118,19 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 
 ## Playing a friend
 
-- Online is lockstep: only button presses and steering travel, 30 turns a second, and each device runs the whole
+- Online, only button presses and steering travel, 30 turns a second, and each device runs the whole
   battle. So `engine.js` must give the same bits everywhere: use `steady-math.js`, never `Math.sin`, `cos`,
   `atan2`, `hypot` or `pow`, and never read anything but the match in it. `tests/friend.mjs` fails otherwise.
-- Both devices must run the same rules. `fingerprint()` in `friend-lockstep.js` notices a changed rule, blade or
-  arena by itself and asks both players to update. It cannot see a changed message: mix a number into it for that.
+- Never wait for the network. A turn whose news is late is played on a guess, then `Sync.rewind()` goes back and plays it
+  again. So everything that decides a battle must be a plain value on the match or its blades, or `Match.save()` misses it.
+- Read online events from `friends.events()`, never from `match.events`: `Sync.news()` shows each once. An event with
+  words, a camera shot or a score waits until it is certain; only sparks and clinks (`QUICK`) may rest on a guess.
+- Slow motion online comes from `tempo.js`, not the display: a device that drew none would run ahead and have to stop.
+- Joining is quick because everything that can be done before the tap is (`warm`, `prepare`, `Line` in `friend-link.js`).
+  Do not add a call or a fixed wait between the tap and the lobby; `friend_check.py` counts the calls.
+- Both devices must run the same rules. `fingerprint()` in `friend-sync.js` notices a changed rule, blade or
+  arena by itself, and the older device fetches the new version and comes back (`mend`, `renew`; a host keeps its room).
+  It cannot see a changed message or a change in `friend-sync.js`: raise `RULES` there for that.
 - The host is blade 0. The guest sees the arena mirrored in x (`friend-view.js`), which the gates allow; a new rule
   or arena must keep that mirror. `app.js` reads `match` (the view) for pictures and sends moves through `friends`.
 - `match.versus` turns the AI off. Neither player gets a warning, a longer cut-in or a slower rival: seats stay equal.

@@ -13,6 +13,7 @@ import {Director, INTRO} from './camera.js';
 import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
 import {ROSTER, ARENAS} from './roster.js';
 import {signatureOf} from './signatures.js';
+import {breath, cutIn} from './tempo.js';
 const {lerp, clamp, smoothstep, damp} = T.MathUtils;
 const UP = new T.Vector3(0, 1, 0);
 const TEAM = ['#82caff', '#ff9b75'];
@@ -90,7 +91,7 @@ export class Display {
  // A new fight or map is the moment to try for a sharper picture.
  retune() { if (!this.fixed && !this.low && this.governor.begin()) this.tune(); }
  // Two people see each other's specials for the same time; the AI rival's are shorter than yours.
- holdOf(i, spec) { return i && !this.even ? spec.rival : spec.hold; }
+ holdOf(i, spec) { return cutIn(spec, !i || this.even); }
  // even: two people are playing. above: they sit at the two ends of this one screen.
  players({even=false, above=false}={}) { this.even = even; this.above = this.director.above = above; }
  insets(top, bottom) { this.director.insets = {top, bottom}; if (this.mode === 'battle') this.resize(); }
@@ -322,25 +323,26 @@ export class Display {
   if (e.type === 'launch') { this.pendingLaunch = e; return; }   // plays at touchdown
   if (e.type === 'finish' && e.kind === 'burst') setSpinBlur(this.fighters[e.loser].model, 0);   // debris copies the parts as they are
   fx.event(e);
+  const pause = breath(e, m, this.even); if (pause?.stop) d.hitStop(pause.stop); if (pause?.slow) d.slowMotion(...pause.slow);
   switch (e.type) {
   case 'clash':
    this.excitement = Math.min(1, this.excitement+e.power*.02);
    d.shake(clamp(e.power/34, .05, .5)); this.stadium.flash('#ffd9a0', clamp(e.power/30, 0, .6));
-   if (e.power > 9) { d.hitStop(.05+Math.min(.05, e.power*.003)); this.aberration = .7; this.stadium.cheer(.4); }
+   if (e.power > 9) { this.aberration = .7; this.stadium.cheer(.4); }
    break;
-  case 'perfect': d.shake(.25); d.hitStop(.09); this.stadium.flash('#ffe39a', .8); this.stadium.cheer(.7); break;
-  case 'counter': d.shake(.4); d.hitStop(.08); this.stadium.cheer(.7); break;
+  case 'perfect': d.shake(.25); this.stadium.flash('#ffe39a', .8); this.stadium.cheer(.7); break;
+  case 'counter': d.shake(.4); this.stadium.cheer(.7); break;
   case 'special': this.summonBeast(e.i, e.kind); break;
   case 'special-impact': this.bang(e); break;
   case 'lock': d.play('lock', {x:e.x, z:e.z}, .35); this.stadium.cheer(1); this.excitement = 1; break;
   case 'lock-tap': d.shake(.035); break;
-  case 'lock-end': d.follow(.55); d.shake(.8); d.hitStop(.1); this.aberration = 1; this.stadium.flash('#ffffff', 1); this.stadium.cheer(1); break;
+  case 'lock-end': d.follow(.55); d.shake(.8); this.aberration = 1; this.stadium.flash('#ffffff', 1); this.stadium.cheer(1); break;
   case 'finalspin': this.excitement = 1; this.stadium.cheer(.8); break;
   case 'finish': this.beginFinish(e); break;
   }
  }
  bang(e) {
-  const d = this.director; const light = e.blocked || e.amount < 8; d.shake(e.blocked ? .15 : light ? .3 : .55); if (!e.blocked) { d.hitStop(light ? .04 : .08); this.aberration = light ? .5 : 1; }
+  const d = this.director; const light = e.blocked || e.amount < 8; d.shake(e.blocked ? .15 : light ? .3 : .55); if (!e.blocked) this.aberration = light ? .5 : 1;
   this.stadium.flash(this.match.blades[e.i].cfg.accent, light ? .3 : 1);
  }
  summonBeast(i, kind) {
@@ -349,15 +351,15 @@ export class Display {
   this.summon = {i, beast, t:0, spec, life:spec ? spec.spirit*hold/spec.hold : BEAST_TIME}; const g = beast.group; g.position.copy(f.pos); g.rotation.set(0, Math.atan2(foe.pos.x-f.pos.x, foe.pos.z-f.pos.z), 0); g.scale.setScalar(this.director.portrait ? .74 : .82); this.world.add(g);
   this.stadium.flash(f.accent, 1); this.stadium.cheer(1); this.excitement = 1;
   if (this.match.lock) return;
-  if (spec) { this.director.play('signature', {i, shots:spec.shots, rate:spec.hold/hold}, .22); this.director.slowMotion(hold-.12, .04); this.cutIn = hold; return; }
-  this.director.play('special', {i}, .28); const brief = i && !this.even; this.director.slowMotion(brief ? .95 : 1.25, .13); this.cutIn = brief ? 1.15 : 1.5;
+  if (spec) { this.director.play('signature', {i, shots:spec.shots, rate:spec.hold/hold}, .22); this.cutIn = hold; return; }
+  this.director.play('special', {i}, .28); this.cutIn = cutIn(null, !i || this.even);
  }
  beginFinish(e) {
   const d = this.director, loser = e.loser, f = loser === null ? null : this.fighters[loser];
   this.finish = {...e, t:0};
   if (this.summon) this.summon.t = Math.max(this.summon.t, this.summon.life*.72);
   const at = f ? f.pos : this.vec.set(0, 0, 0);
-  d.play('finish', {winner:e.winner, loser, x:at.x, z:at.z}, .4); d.shake(.9); d.hitStop(.12); d.slowMotion(.85, .2); this.aberration = 1; this.cutIn = 0;
+  d.play('finish', {winner:e.winner, loser, x:at.x, z:at.z}, .4); d.shake(.9); this.aberration = 1; this.cutIn = 0;
   this.stadium.cheer(1); this.excitement = 1;
   if (e.kind === 'burst' && f) f.burst = true;
   if (e.kind === 'over' && f) { const r = Math.hypot(f.pos.x, f.pos.z) || 1, k = Math.max(8, f.speed); f.gone = true; f.vel.set(f.pos.x/r*k, 5.2, f.pos.z/r*k); }

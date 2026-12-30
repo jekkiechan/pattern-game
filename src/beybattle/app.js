@@ -57,7 +57,7 @@ const friends=new FriendPlay($('friend-screen'),{accounts,display,sound,home,aim
  enter:openFriends,start:friendRound,launch:friendLaunch,status:friendStatus});
 const shared=()=>mode==='friend'&&friends.shared;   // both players look at this one screen
 function openFriends(){closeDialogs();mode='friend';setPaused(false);match=null;session=null;show('friend');}
-function playFriend(code){openFriends();friends.open(code);}
+function playFriend(code,back){openFriends();friends.open(code,back);}
 // Both sides said yes: the next round, or a new battle.
 function friendRound(){
  const [left,right]=friends.view.blades,score=friends.score;mode='friend';
@@ -629,12 +629,13 @@ function frame(ts){
  if(mode==='friend'){friends.pump(dt);if(screen==='battle')friendStatus();}
  if(!document.hidden){
   if(screen==='battle'&&!paused){
-   const slow=display.timeScale??1,live=dt*slow*(mode==='practice'?drill.pace:mode==='friend'&&match.state==='playing'?friends.pace:1);
+   const rate=mode==='friend'?friends.rate:null,live=dt*(rate??(display.timeScale??1)*(mode==='practice'?drill.pace:1));
    if(entrance.playing)entrance.update(Math.min(elapsed,.25));
    else if(match.state==='ready'){launchClock+=mode==='practice'?dt*.6:dt;if(mode==='friend'&&!shared()&&launchClock>20)launch(true);$('launch-marker').style.left=`${(Math.sin(launchClock*2.7)+1)*49}%`;}
    if(match.state==='playing'){steer();acc+=live;let n=0;
-    // Online, a step waits until the friend's part of it has arrived.
+    // Online, a step may have to wait for a friend who has fallen silent.
     while(acc>=STEP&&n<10){if(mode!=='friend')match.step(STEP);else if(!friends.step()){acc=STEP;break;}acc-=STEP;n++;}if(n===10)acc=0;
+    if(mode==='friend')friends.flush();
     for(const e of mode==='friend'?friends.events():match.events.splice(0)){present(e);if(mode==='practice')drill.event(e);}
    }
    if(mode==='practice'){drill.update(dt);if(drill.single&&match.state==='over')finishHandled=true;}
@@ -682,7 +683,7 @@ new ResizeObserver(()=>{if(screen==='home')frameLobby();}).observe($('hero-space
 $('loading-note').classList.add('gone');setTimeout(()=>$('loading-note').hidden=true,options.motion?380:0);
 // beybattle.html#story opens the Wind Road, #learn the lessons, #learn-guard one lesson, #try or #try-guard goes straight to practice.
 window.patternAtRest=()=>screen==='home';   // a new version may reload the page here (update.js)
-function followLink(){if(location.hash==='#story'&&screen==='home'){history.replaceState(null,'',location.pathname+location.search);return openJourney();}const join=/^#(?:join-([a-z]{4})|friend)$/i.exec(location.hash);if(join){if(screen==='battle')return;history.replaceState(null,'',location.pathname+location.search);return playFriend(join[1]?.toUpperCase());}const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
+function followLink(){if(location.hash==='#story'&&screen==='home'){history.replaceState(null,'',location.pathname+location.search);return openJourney();}const join=/^#(?:join-([a-z]{4})|friend|(host))$/i.exec(location.hash);if(join){if(screen==='battle')return;history.replaceState(null,'',location.pathname+location.search);return playFriend(join[1]?.toUpperCase(),!!join[2]);}const [,verb,move]=/^#(learn|try)(?:-(\w+))?$/.exec(location.hash)||[];if(!verb||screen!=='home')return;history.replaceState(null,'',location.pathname+location.search);if(verb==='learn')openDialog('help-dialog',move);else warmup(lesson(move)?.drill?move:null);}
 followLink();window.addEventListener('hashchange',followLink);
 document.addEventListener('click',e=>{const b=e.target.closest('button,a,summary');if(b&&!b.disabled&&!b.closest('.action-bar,.clash-panel,.seat,.field-act,.talk')&&b.id!=='launch-button')sound.play(b.matches('.blade-card,[data-difficulty],[data-arena],[data-tier],[data-filter],[data-jump],.rail-tile')?'select':'click');});
 // Inspection surface for reproducible browser regression tests.

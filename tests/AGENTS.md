@@ -65,8 +65,9 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 - `tests/field.mjs` plays all six islands to the end with thumb inputs. The browser check
   covers two real touches, keys, focus loss, saved steps and performance mode.
 - `tests/friend.mjs` plays whole battles between two simulated devices over bad networks and demands the same
-  battle on both. `friend_check.py` does it with two real browsers over WebRTC, then two seats on one screen;
-  `online` or `table` runs one half. Two different phones on two networks still need a person.
+  battle on both, a quick answer to every press and next to no freezes. `friend_check.py` does it with two real browsers
+  over WebRTC, then lets two versions meet, then two seats on one screen; `online`, `versions` or `table` runs one part.
+  Two different phones on two networks still need a person.
 - Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
   physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving
   rescues, medals/tiers, gems, old saves, touch burst and blocked storage.

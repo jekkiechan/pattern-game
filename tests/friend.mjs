@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import * as steady from '../src/beybattle/steady-math.js';
 import {Match, STEP, GATES, rng} from '../src/beybattle/engine.js';
-import {Lockstep, encode, decode, digest, fingerprint, delayFor, TURN} from '../src/beybattle/friend-lockstep.js';
-import {mirrorMatch, mirrorEvent} from '../src/beybattle/friend-view.js';
+import {Sync, encode, decode, digest, fingerprint, delayFor, TURN, AHEAD} from '../src/beybattle/friend-sync.js';
+import {mirrorMatch, mirrorEvent, plainMatch} from '../src/beybattle/friend-view.js';
 import {FriendMatch} from '../src/beybattle/friend-match.js';
 import {tileOf} from '../src/beybattle/signature-rules.js';
 
@@ -16,7 +16,7 @@ import {tileOf} from '../src/beybattle/signature-rules.js';
  }
  // The engine must never go back to the browser's own versions.
  const {readFile} = await import('node:fs/promises');
- for (const file of ['engine', 'roster', 'steady-math', 'friend-lockstep']) assert(!/Math\.(sin|cos|tan|atan2?|asin|acos|exp|expm1|log\w*|pow|hypot|cbrt|sinh|cosh|tanh)\b|\*\*/.test((await readFile(new URL(`../src/beybattle/${file}.js`, import.meta.url), 'utf8')).replace(/\/\/.*/g, '')), file+' uses arithmetic that differs between browsers');
+ for (const file of ['engine', 'roster', 'steady-math', 'friend-sync']) assert(!/Math\.(sin|cos|tan|atan2?|asin|acos|exp|expm1|log\w*|pow|hypot|cbrt|sinh|cosh|tanh)\b|\*\*/.test((await readFile(new URL(`../src/beybattle/${file}.js`, import.meta.url), 'utf8')).replace(/\/\/.*/g, '')), file+' uses arithmetic that differs between browsers');
  assert.equal(fingerprint(), fingerprint());
 }
 
@@ -50,17 +50,35 @@ import {tileOf} from '../src/beybattle/signature-rules.js';
   const d = decode(raw); assert(d.presses.length <= 4 && d.taps >= 0 && d.taps <= 4); if (d.steer) assert(Math.abs(d.steer.x) <= 20 && Math.abs(d.steer.z) <= 20);
  }
  assert.equal(encode({}), 0); assert.deepEqual(decode(encode({steer:{x:1.239, z:-2}, presses:[{kind:'dash', at:null}, {kind:'guard', at:null}], taps:2})), {steer:{x:1.24, z:-2}, presses:[{kind:'dash', at:null}, {kind:'guard', at:null}], taps:2});
- const l = new Lockstep(new Match(0, 1, {versus:true}), 0, 3);
+ const l = new Sync(new Match(0, 1, {versus:true}), 0, 3);
  for (const junk of [null, [], [1, 2, 3], ['a', 0, 0, []], [-1, 0, 0, []], [0, 0, 1.5, [1]], [1e9, 1, 900, [0, 0]], [0, NaN, 0, []]]) l.receive(junk);
  assert.equal(l.got, 3); assert.equal(l.acked, 3, 'they cannot confirm what was never sent');
- assert(delayFor(10) === 2 && delayFor(60) === 3 && delayFor(300) <= 7);
+ assert(delayFor(10) === 1 && delayFor(60) === 1 && delayFor(180) === 2 && delayFor(2000) <= 3);
+}
+
+// --- going back in time: a battle saved and loaded goes on exactly as it did, with every blade and arena
+for (let id = 0; id < 33; id++) {
+ const m = new Match(id, 32-id, {seed:id*7+1, bots:true, arena:['stadium', 'void', 'volcano', 'rail'][id%4]}), objects = [...m.blades]; m.launch(.9, .3);
+ while (m.state === 'playing') { const at = m.save(), now = digest(m); for (let k = 0; k < 40; k++) m.step(STEP); const later = digest(m), all = JSON.stringify(m.save()); m.load(at); assert.equal(digest(m), now); for (let k = 0; k < 40; k++) m.step(STEP); assert.equal(digest(m), later); assert.equal(JSON.stringify(m.save()), all); }
+ assert.deepEqual([...m.blades], objects, 'the blades on screen stay the same objects');
+}
+// A wrong guess is put right, shown once, and never jumps on screen.
+{
+ const m = new Match(4, 9, {seed:3, versus:true}), s = new Sync(m, 0, 1), truth = new Match(4, 9, {seed:3, versus:true}), view = plainMatch(m, s.nudge); m.launch(.5, .5); truth.launch(.5, .5); const shown = [];
+ for (let t = 0; t < 20; t++) for (let n = 0; n < TURN; n++) { if (t === 5 && !n) truth.dash(1, null); truth.step(STEP); }
+ for (let k = 0; k < (AHEAD+1)*TURN; k++) { assert(s.step()); shown.push(...s.news()); } assert(!s.step() && s.starved, 'it stops guessing after a third of a second'); assert.equal(m.blades[1].stats.dashes, 0);
+ const at = view.blades.map(b => [b.x, b.z]); s.receive([0, 11, 1, [0, 0, 0, 0, encode({presses:[{kind:'dash', at:null}]}), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], null, 0]); s.settle();
+ assert.equal(m.blades[1].stats.dashes, 1, 'the late dash happened when it was pressed'); view.blades.forEach((b, i) => { assert(Math.abs(b.x-at[i][0]) < 1e-9 && Math.abs(b.z-at[i][1]) < 1e-9, 'what is on screen does not jump'); });
+ while (s.turn < 20) { assert(s.step()); shown.push(...s.news()); } assert.equal(digest(m), digest(truth)); shown.push(...s.news());
+ for (let k = 0; k < 60; k++) s.relax(1/60); assert(s.nudge.every(n => Math.hypot(n.x, n.z) < 1e-3), 'and glides to the right place');
+ assert.equal(shown.filter(e => e.type === 'dash').length, 1); assert.equal(shown.filter(e => e.type === 'launch').length, 1);
 }
 
 // --- two whole devices. Virtual time; every packet may be late, lost, doubled or overtaken.
 function devices({trip=60, jitter=20, loss=.05, seed=1, fps=[60, 60], blades=[4, 31], drag=[1, 1]}={}) {
  const luck = rng(seed); let clock = 0; const mail = [], late = () => trip/2+luck()*jitter;
  const sides = [0, 1].map(i => {
-  const log = {starts:0, launches:0, resets:0, left:0}, m = new FriendMatch({host:i === 0, name:['Uncle', 'Nephew'][i], blade:blades[i], now:() => clock+i*5e6, random:rng(seed*7+i), on:{change() {}, start() { log.starts++; }, launch() { log.launches++; }, reset() { log.resets++; }, left() { log.left++; }}});
+  const log = {starts:0, launches:0, resets:0, left:0, waits:[], events:[], froze:0, longest:0}, m = new FriendMatch({host:i === 0, name:['Uncle', 'Nephew'][i], blade:blades[i], now:() => clock+i*5e6, random:rng(seed*7+i), on:{change() {}, start() { log.starts++; }, launch() { log.launches++; }, reset() { log.resets++; }, left() { log.left++; }}});
   return {m, log, acc:0, due:0, last:0, frames:0, dt:1000/fps[i], drag:drag[i], paused:false, auto:true, luck:rng(seed*31+i)};
  });
  const wire = i => ({sure(msg) { const copy = JSON.stringify(msg); sides[i].order = Math.max(sides[i].order || 0, clock+late()); mail.push({at:sides[i].order, to:1-i, copy, sure:true}); }, fast(msg) { const copy = JSON.stringify(msg); for (let n = luck() < .02 ? 2 : 1; n--;) if (luck() >= loss) mail.push({at:clock+late(), to:1-i, copy}); }});
@@ -68,10 +86,13 @@ function devices({trip=60, jitter=20, loss=.05, seed=1, fps=[60, 60], blades=[4,
  function frame(s) {
   const {m} = s, dt = Math.min(.08, (clock-s.last)/1000); s.last = clock; s.frames++;
   if (m.raw?.state === 'playing' && !s.paused) {
-   if (s.auto && s.luck() < .12) m.press(['dash', 'guard', 'special'][Math.floor(s.luck()*3)], s.luck() < .5 ? {x:s.luck()*8-4, z:s.luck()*8-4} : null);
+   if (s.auto && s.luck() < .12) { const kind = ['dash', 'guard', 'special'][Math.floor(s.luck()*3)], b = m.raw.blades[m.side]; if (kind === 'guard' && !b.guardCD && !m.raw.lock && !s.asked) s.asked = {at:clock, n:m.game.n}; m.press(kind, s.luck() < .5 ? {x:s.luck()*8-4, z:s.luck()*8-4} : null); }
    if (s.auto) { m.steer(s.luck() < .5 ? {x:s.luck()*9-4.5, z:s.luck()*9-4.5} : null); if (m.raw.lock && s.luck() < .15) m.tap(); }
-   s.acc += dt*m.sync.pace*s.drag; for (let n = 0; s.acc >= STEP && n < 10; n++) { if (!m.step()) { s.acc = 0; break; } s.acc -= STEP; }
+   const t = m.raw.time; s.acc += dt*m.sync.pace*s.drag; for (let n = 0; s.acc >= STEP && n < 10; n++) { if (!m.step()) { s.acc = 0; break; } s.acc -= STEP; } m.flush();
+   if (m.raw.time === t && m.raw.state === 'playing') s.still = (s.still || 0)+dt*1000; else { if (s.still > 25) s.log.froze++; s.log.longest = Math.max(s.log.longest, s.still || 0); s.still = 0; }
+   if (s.asked) { if (s.asked.n !== m.game.n || m.raw.lock) s.asked = null; else if (m.raw.blades[m.side].guardCD) { s.log.waits.push(clock-s.asked.at); s.asked = null; } }
   }
+  if (m.raw && m.raw.state !== 'ready') { const n = m.game.n; for (const e of m.events()) (s.log.events[n] ??= []).push(e); }
   m.pump(dt); if (m.raw?.state === 'over') m.finish();
  }
  const run = (ms, until) => { for (const end = clock+ms; clock < end;) {
@@ -82,15 +103,19 @@ function devices({trip=60, jitter=20, loss=.05, seed=1, fps=[60, 60], blades=[4,
  return {sides, a:sides[0], b:sides[1], run, join, cut, all, over, start() { sides.forEach(s => s.m.ready()); assert(run(3000, () => all(m => m.raw?.state === 'ready' && m.iAmReady === false)), 'a round is dealt'); sides[0].m.rip(.97); sides[1].m.rip(.4); assert(run(3000, () => all(m => m.raw.state !== 'ready')), 'both have launched'); }, now:() => clock};
 }
 const same = d => { const [x, y] = d.sides.map(s => s.m.raw); assert.equal(digest(x), digest(y), 'both devices hold the same battle'); assert.equal(x.winner, y.winner); assert.deepEqual(x.blades.map(b => b.stats), y.blades.map(b => b.stats)); };
-const NETS = {'same Wi-Fi':{trip:8, jitter:4, loss:0}, 'two homes':{trip:50, jitter:20, loss:.02}, 'busy mobile':{trip:120, jitter:90, loss:.12, fps:[60, 30]}, 'across the world':{trip:260, jitter:40, loss:.03, fps:[120, 60]}, 'slow phone':{trip:40, jitter:15, loss:.02, fps:[60, 17], drag:[1, .93]}};
+const NETS = {'same Wi-Fi':{trip:8, jitter:4, loss:0}, 'two homes':{trip:50, jitter:20, loss:.02}, 'busy mobile':{trip:120, jitter:90, loss:.12, fps:[60, 30]}, 'across the world':{trip:260, jitter:40, loss:.03, fps:[120, 60]}, 'jumpy Wi-Fi':{trip:20, jitter:90, loss:.05}, 'slow phone':{trip:40, jitter:15, loss:.02, fps:[60, 17], drag:[1, .93]}};
 const seen = {};
+// Each side hears of everything that counts exactly once, in the same order, the guest in the mirror.
+const WORDS = ['special', 'special-impact', 'special-miss', 'perfect', 'counter', 'heal', 'lock', 'lock-end', 'finish'];
+const agree = (d, n) => { const told = d.sides.map((s, i) => s.log.events[n].filter(e => WORDS.includes(e.type)).map(e => JSON.stringify(i ? mirrorEvent(e) : {...e}))); assert.deepEqual(told[0].map(x => JSON.parse(x)), told[1].map(x => JSON.parse(x))); assert.equal(told[0].filter(x => x.includes('"finish"')).length, 1); };
 for (const [name, net] of Object.entries(NETS)) for (let seed = 1; seed <= 3; seed++) {
  const d = devices({...net, seed, blades:[seed*5, 31-seed]}); d.join(); d.run(2500); assert(d.all(m => m.friend && m.fits), 'they met'); assert.equal(d.b.m.friend.name, 'Uncle');
  let rounds = 0; while (!d.a.m.score.some(s => s >= 2) && rounds < 8) {
-  const was = [...d.a.m.score], began = d.now(); d.start(); rounds++; assert(d.run(200000, d.over), name+' finishes'); same(d); d.run(300);
+  const was = [...d.a.m.score], began = d.now(); d.start(); rounds++; assert(d.run(200000, d.over), name+' finishes'); same(d); d.run(300); agree(d, d.a.m.game.n);
   assert.deepEqual(d.a.m.score, d.b.m.score); const w = d.a.m.raw.winner; if (w !== null) was[w]++; assert.deepEqual(d.a.m.score, was);
-  const played = d.now()-began, held = d.sides.map(s => s.m.me.held); (seen[name] ??= []).push({delay:d.a.m.game.delay, stall:Math.max(...held)/played});
+  const played = d.now()-began, held = d.sides.map(s => s.m.me.held); (seen[name] ??= []).push({stall:Math.max(...held)/played, secs:played/1000});
  }
+ seen[name].at(-1).feel = d.sides.map(s => ({froze:s.log.froze, longest:s.log.longest, waits:s.log.waits, rewinds:s.m.sync.rewinds}));
  assert.equal(d.a.log.starts, rounds); assert.equal(d.b.log.launches, rounds); assert.deepEqual(d.a.m.tally, d.b.m.tally); assert.equal(d.a.m.tally[0]+d.a.m.tally[1], 1); assert.deepEqual(d.a.m.mine(d.a.m.tally), d.b.m.mine(d.b.m.tally).reverse());
  d.start(); assert.deepEqual(d.b.m.game.score, [0, 0], 'a rematch starts level'); assert.equal(d.b.m.game.round, 1);
 }
@@ -103,9 +128,10 @@ for (const [name, net] of Object.entries(NETS)) for (let seed = 1; seed <= 3; se
  }
  assert.deepEqual([...used].sort(), ['dragon', 'drive', 'hole', 'jaws', 'orbit', 'pattern', 'thorns', 'void'], 'every top-tier move was used');
 }
-const summary = Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, {inputDelayMs:Math.round(v.reduce((n, r) => n+r.delay, 0)/v.length*TURN*STEP*1000), waiting:(v.reduce((n, r) => n+r.stall, 0)/v.length*100).toFixed(1)+'%'}]));
+const mean = list => list.reduce((n, v) => n+v, 0)/list.length;
+const summary = Object.fromEntries(Object.entries(seen).map(([k, v]) => { const feel = v.flatMap(r => r.feel ?? []), secs = v.reduce((n, r) => n+r.secs, 0)*2; return [k, {pressMs:Math.round(mean(feel.flatMap(f => f.waits))), freezesPerMinute:+(feel.reduce((n, f) => n+f.froze, 0)/secs*60).toFixed(1), longestMs:Math.round(Math.max(...feel.map(f => f.longest))), waiting:(mean(v.map(r => r.stall))*100).toFixed(1)+'%'}]; }));
 // A phone that cannot keep up holds the other one back by that much; a slow network alone must not.
-for (const k of Object.keys(NETS)) assert(parseFloat(summary[k].waiting) < (k === 'slow phone' ? 7 : 4), k+' should run smoothly '+JSON.stringify(summary));
+for (const k of Object.keys(NETS)) { const r = summary[k], late = {'across the world':110, 'busy mobile':90}[k] ?? 70; assert(r.pressMs < late, k+' answers a press at once '+JSON.stringify(summary)); if (k !== 'slow phone') assert(parseFloat(r.waiting) < 1 && r.freezesPerMinute < 4, k+' should run smoothly '+JSON.stringify(summary)); }
 
 // --- pausing stops both, and the other one knows why
 {
@@ -130,9 +156,9 @@ for (const k of Object.keys(NETS)) assert(parseFloat(summary[k].waiting) < (k ==
 // --- an old copy of the game never starts a battle; two battles that part are played again
 {
  const d = devices({seed:15}); d.b.m.me.v = 'old'; d.join(); d.run(500); d.sides.forEach(s => s.m.ready()); d.run(1500); assert(!d.a.m.fits && !d.b.m.fits); assert.equal(d.a.m.game, null);
- const e = devices({seed:16}); e.join(); e.run(500); e.start(); e.run(2000); e.b.m.raw.blades[0].spin -= 1; const before = e.a.m.game.n; assert(e.run(4000, () => e.all(m => m.game.n > before))); assert.deepEqual(e.a.m.game.score, [0, 0]); assert.equal(e.a.m.game.round, 1); e.a.m.rip(.5); e.b.m.rip(.5); assert(e.run(200000, e.over)); same(e);
+ const e = devices({seed:16}); e.join(); e.run(500); e.start(); e.run(2000); const before = e.a.m.game.n, step = e.b.m.sync.match.step; e.b.m.raw.step = function(dt) { step.call(this, dt); this.blades[0].spin *= .9999; }; assert(e.run(6000, () => e.all(m => m.game.n > before))); assert.deepEqual(e.a.m.game.score, [0, 0]); assert.equal(e.a.m.game.round, 1); e.a.m.rip(.5); e.b.m.rip(.5); assert(e.run(200000, e.over)); same(e);
 }
 // Names are shown on the other device, so markup never gets through.
 { const d = devices({seed:17}); d.b.m.me.name = '" onx=`<img&'; d.b.m.me.blade = 999; d.join(); d.run(300); assert(!/[<>&"`]/.test(d.a.m.friend.name) && d.a.m.friend.name.length <= 20); assert.equal(d.a.m.friend.blade, 0);
  for (const odd of ['map', '5', 'length', 1.5, -1, null]) { d.b.m.set({blade:odd, rip:[1, 1e999]}); d.run(300); assert.equal(d.a.m.friend.blade, 0); assert(d.a.m.friend.rip[1] <= 1); } }
-console.log('Friend battles passed: same result on both devices over 5 networks, pause, lost line, sleep, reload, old copies, hostile packets, mirror and steady arithmetic.', JSON.stringify(summary));
+console.log('Friend battles passed: same result on both devices over 6 networks, pause, lost line, sleep, reload, old copies, hostile packets, mirror and steady arithmetic.', JSON.stringify(summary));

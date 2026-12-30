@@ -25,7 +25,13 @@ export const LEVELS={
 };
 // Both sides of a balance run. Not a level: changing it changes what every balance result means.
 const BOT={think:.4,wind:.65,eager:.8,nerve:.65,tap:5};
-export function rng(seed){let n=seed>>>0;return ()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};}
+export function rng(seed){
+ let n=seed>>>0;const next=()=>{n+=0x6D2B79F5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};
+ next.mark=()=>n;next.back=to=>{n=to;};return next;   // where the stream stands, for save() and load()
+}
+// A copy that shares nothing with the original. Everything a match holds is a number, a word, a list or a plain object.
+const copy=v=>Array.isArray(v)?v.map(copy):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,copy(x)])):v;
+const FIXED=new Set(['id','cfg','role','random']);   // of a blade: the same for the whole match, or kept another way
 export function nearGate(x,z,margin=GATE_HALF){
  const a=atan2(z,x);
  return GATES.some(g=>Math.abs(atan2(sin(a-g),cos(a-g)))<margin);
@@ -42,9 +48,19 @@ export class Match {
    return {id,cfg,role,x:(i?1:-1)*3.7,z:i?-.8:.8,px:(i?1:-1)*3.7,pz:i?-.8:.8,vx:0,vz:0,angle:0,prevAngle:0,
     spin:100,energy:0,burst:0,dashCD:0,guardCD:0,guard:0,rush:0,specialTime:0,specialType:'',specialHit:false,specialPower:abilityPower(cfg),
     warning:0,reaction:0,decision:1+i*.1,random:rng(seed+i*7919),count:0,beat:0,turn:0,lap:1,wind:0,diving:false,caught:false,wary:false,tiles:[],rocks:[],orbit:i?1:-1,hitFlash:0,railCD:0,recoil:0,thrown:0,out:false,
-    counterReady:0,counterRush:0,counterHit:false,perfectUsed:false,
+    counterReady:0,counterRush:0,counterHit:false,perfectUsed:false,finishBurst:false,
     stats:{hits:0,guards:0,dashes:0,specials:0,damage:0,perfects:0,counters:0,rushHits:0,rails:0,cleanLaunches:0,locks:0},steer:null};
   });
+ }
+ // The whole battle as it stands, and back to it. Blades stay the same objects, so whoever draws them needs no telling.
+ // `events` are news, not state: whoever goes back decides what to do with them.
+ save(){
+  const {events,blades,...rest}=this,own={};for(const k in rest)own[k]=k==='wits'?rest[k]:copy(rest[k]);
+  own.blades=blades.map(b=>{const o={};for(const k in b)if(!FIXED.has(k))o[k]=copy(b[k]);o.stream=b.random.mark();return o;});return own;
+ }
+ load(at){
+  for(const k in at)if(k!=='blades')this[k]=k==='wits'?at[k]:copy(at[k]);
+  at.blades.forEach((o,i)=>{const b=this.blades[i];for(const k in o)if(k!=='stream')b[k]=copy(o[k]);b.random.back(o.stream);});
  }
  // Does the computer press the buttons for blade i?
  auto(i){return this.bots||i===1&&!this.versus;}
