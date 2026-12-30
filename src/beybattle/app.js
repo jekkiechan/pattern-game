@@ -3,7 +3,7 @@ import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,moveChips,spirit
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
 import {LEAGUE,LEVEL_ORDER,STARTERS,STAR_PRIZE,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
-import {Match,STEP,COOLDOWN,GATE_SPIN,nearGate} from './engine.js';
+import {Match,STEP,COOLDOWN,GATE_SPIN,FINAL,nearGate} from './engine.js';
 import {answer,ruleOf} from './signature-rules.js';
 import {Display} from './renderer.js';
 import {Sound} from './audio.js';
@@ -13,7 +13,7 @@ import {CHAPTERS,CHARACTERS} from './journey.js';
 import {SpecialEffects} from './special-effects.js';
 import {Entrance} from './entrance.js';
 import {Popups} from './popups.js';
-import {ClashRing,beatPips,tapWord,frameDrawn,tapOffset} from './clash-ring.js';
+import {ClashRing,MARKS,clashWord,tapWord,frameDrawn,tapOffset} from './clash-ring.js';
 import {signatureOf} from './signatures.js';
 import {VisualTutorial} from './tutorial.js';
 import {Practice} from './practice.js';
@@ -327,10 +327,11 @@ function placeHUD(){
 }
 function setLock(on){document.body.classList.toggle('clashing',on);$('clash-panel').hidden=!on||shared();if(on&&shared())return $('rival-warning').hidden=true;if(on){$('rival-warning').hidden=true;$('clash-button').focus({preventScroll:true});}placeHUD();}
 function tapClash(e){if(paused||!match?.lock)return false;if(mode==='practice'&&!drill.allows('clash'))return true;mode==='friend'?friends.duel.tap(tapOffset(e)):match.tap(0,match.lockClock+tapOffset(e));const b=$('clash-button');b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');return true;}
-// The rings move every frame; the beats already won or lost sit in the panel.
+// The rings move every frame; the button says when, and both taps stand side by side above it.
 function showClash(){
  const hot=clashRing.update(match,shared()?[0,1]:[0]),l=match.lock;if(!l||shared())return;
- $('clash-button').classList.toggle('now',hot);beatPips($('clash-you-beats'),l.marks[0],match.lockClock);beatPips($('clash-foe-beats'),l.marks[1],match.lockClock);
+ $('clash-button').classList.toggle('now',hot);$('clash-button').classList.toggle('navy',!hot);say($('clash-word'),clashWord(l,0,match.lockClock));
+ ['you','foe'].forEach((side,i)=>{const el=$(`clash-${side}-mark`),mark=l.marks[i];el.dataset.mark=MARKS[mark]??'';say(el,mark<0?'':tapWord({mark,off:l.offs[i]}));});
 }
 function action(type,e){if(screen!=='battle'||!match||paused||match.state!=='playing'||shared())return;sound.start();if(match.lock)return tapClash(e);if(mode==='practice'&&!drill.allows(type))return;
  if(mode==='friend')friends.duel.press(type,type==='dash'?steerAt:null);else if(type==='dash')match.dash(0,steerAt);else match[type](0);updateHUD();
@@ -404,8 +405,8 @@ function updateHUD(){
  const warned=(incoming||!!move)&&!shared()&&match.state==='playing'&&!match.lock&&!display.cutInOn?.();$('rival-warning').hidden=!warned;document.body.classList.toggle('warned',warned);document.body.classList.toggle('decided',match.state==='over');say($('rival-warning'),rush?'RUSH! · GUARD NOW':move?move.warn:b.rush>0?`${mode==='friend'?friends.names[1].toUpperCase():'RIVAL'} RUSHING · GET READY`:b.high>0?'RIVAL IS ABOVE YOU…':'RIVAL WINDING UP…');$('rival-warning').classList.toggle('urgent',!!press);
  $('guard-button').classList.toggle('incoming',press==='guard'&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('incoming',press==='dash'&&a.dashCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);$('dash-button').classList.toggle('high',a.high>0&&a.dashCD<=0&&!move?.out&&ready);
  say($('dash-button').querySelector('b'),a.counterReady>0?'COUNTER':'DASH');
- const danger=x=>x.spin<GATE_SPIN&&match.time<32&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
- say($('battle-hint'),match.lock?'Spin clash! Tap each time the ring closes.':move?move.hint:danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?b.high>0?'Your rival is above you, so this rush hits harder. Guard as it begins!':'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':ruleOf(a)?SPECIAL_NOW[a.specialType].line[0]:a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>32?'Final spin! The safe area is closing in.':a.high>0&&a.dashCD<=0?'You are above your rival! Dash down now for a harder hit.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Hold the rim to climb above your rival. Then dash down!');
+ const danger=x=>x.spin<GATE_SPIN&&match.time<FINAL&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
+ say($('battle-hint'),match.lock?'Spin clash! One tap, as the rings meet.':move?move.hint:danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?b.high>0?'Your rival is above you, so this rush hits harder. Guard as it begins!':'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':ruleOf(a)?SPECIAL_NOW[a.specialType].line[0]:a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>FINAL?'Final spin! The safe area is closing in.':a.high>0&&a.dashCD<=0?'You are above your rival! Dash down now for a harder hit.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Hold the rim to climb above your rival. Then dash down!');
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
   setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);

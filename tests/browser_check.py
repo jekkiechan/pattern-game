@@ -9,7 +9,7 @@ def body(browser):
  assert not page.locator('#special-desc').is_visible()
  # The big card: a tap turns it over to the exact numbers, the arrows leaf through the collection, and closing it changes nothing.
  was=page.evaluate('__bey.selected');page.click('#see-card');front=page.locator('.card-front .bey-card');assert front.is_visible() and 'THE PATTERN' in front.inner_text()
- page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and page.locator('.move-meter b').all_inner_texts()==['−41'] and page.locator('#special-desc').is_visible()
+ page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and page.locator('.move-meter b').all_inner_texts()==['−34'] and page.locator('#special-desc').is_visible()
  page.wait_for_timeout(500);page.screenshot(path=str(OUT/'card-back.png'));page.keyboard.press('ArrowRight');assert page.locator('.card-turn.over').count()==0 and 'THE UNKNOWN' in front.inner_text()
  # It turns with the pointer: held half way, let go past a third, back again, and a short drag falls back.
  # A mouse passing over already tips it by up to 16 degrees, and the drag starts from there.
@@ -118,16 +118,19 @@ def body(browser):
  launch(page)
  page.evaluate('''()=>{const m=__bey.match,[a,b]=m.blades;m.time=6;m.lockCD=0;b.decision=99;for(const x of [a,b])Object.assign(x,{guard:0,z:0,vz:0,specialTime:0,counterRush:0});Object.assign(a,{x:-.7,vx:7});Object.assign(b,{x:.7,vx:-7});}''')
  page.wait_for_function('!!__bey.match.lock');assert page.locator('#clash-button').is_visible()
- # Hold the clash at each beat in turn: the button, a battle key and the arena each answer one, and a second tap for the same beat does nothing.
- page.evaluate('''()=>{const l=__bey.match.lock;l.plan[1]=[];let left=2.25;Object.defineProperty(l,'t',{get:()=>left,set(){},configurable:true});window.beat=n=>{left=2.25-[.75,1.3,1.85][n];};beat(0);}''')
- page.wait_for_function("!document.getElementById('clash-ring').hidden&&document.querySelector('#clash-ring .goal').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash.png'))
- page.click('#clash-button');page.keyboard.press('Space');m=page.evaluate('__bey.match.lock.marks[0]');assert m[0]>0 and m[1:]==[-1,-1],('one tap a beat',m)
- page.evaluate('beat(1)');page.keyboard.press('q');page.evaluate('beat(2)');page.locator('#scene').click(position={'x':300,'y':300})
- m=page.evaluate('__bey.match.lock.marks');assert all(n>0 for n in m[0]) and m[1]==[-1,-1,-1],('button, keys and arena taps all count',m)
- page.wait_for_function("document.querySelectorAll('#clash-you-beats :is(.good,.perfect)').length===3");page.evaluate('()=>{const l=__bey.match.lock;Object.defineProperty(l,"t",{value:.4,writable:true,configurable:true});}')
+ # Hold the clash early, then on the beat. The button says wait, then tap; one tap is all there is, by button, battle key or arena.
+ page.evaluate('''()=>{const l=__bey.match.lock;l.plan=[99,99];let clock=.8;Object.defineProperty(l,'t',{get:()=>1.8-clock,set(){},configurable:true});window.at=n=>{clock=n;};window.again=()=>{l.marks=[-1,-1];};}''')
+ page.wait_for_function("document.getElementById('clash-word').textContent==='WAIT…'&&!document.querySelector('#clash-ring .goal').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash-wait.png'))
+ page.evaluate('at(1.3)');page.wait_for_function("document.getElementById('clash-word').textContent==='TAP!'&&!document.getElementById('clash-ring').hidden&&document.querySelector('#clash-ring .goal').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash.png'))
+ marks='__bey.match.lock.marks';taps=[]
+ for tap in (lambda:page.keyboard.press('q'),lambda:page.locator('#scene').click(position={'x':300,'y':300}),lambda:page.click('#clash-button')):
+  page.evaluate('again()');tap();taps.append(page.evaluate(marks))
+ assert all(m[0]>0 and m[1]==-1 for m in taps),('button, keys and arena taps all count',taps)
+ page.evaluate('at(1.6)');page.keyboard.press('Space');assert page.evaluate(marks)==taps[-1],'one tap a clash'
+ page.wait_for_function("['GOOD','PERFECT!'].includes(document.getElementById('clash-you-mark').textContent)&&!document.querySelector('#clash-ring .tapped.you').hidden&&document.querySelector('#clash-ring .tapped.foe').hidden");page.screenshot(path=str(OUT/'spin-clash-tapped.png'))
  spin=page.evaluate('__bey.match.blades[1].spin')
- page.evaluate('__bey.match.lock.t=.01');page.wait_for_function('!__bey.match.lock');assert page.locator('#clash-panel').is_hidden()
- assert page.evaluate('__bey.match.blades[1].spin')<spin-5 and page.evaluate('__bey.match.blades[0].stats.locks')==1
+ page.evaluate('()=>Object.defineProperty(__bey.match.lock,"t",{value:.01,writable:true,configurable:true})');page.wait_for_function('!__bey.match.lock');assert page.locator('#clash-panel').is_hidden()
+ assert page.evaluate('__bey.match.blades[1].spin')<spin-4 and page.evaluate('__bey.match.blades[0].stats.locks')==1
  # Above the rival the button and the hint say so; the dash that starts there lands as a downhill hit.
  page.evaluate('''()=>{const m=__bey.match,[a,b]=m.blades;m.lockCD=99;b.decision=99;window.__still=setInterval(()=>{Object.assign(a,{x:-3.4,z:2,vx:0,vz:0,dashCD:0});Object.assign(b,{x:.8,z:-.4,vx:0,vz:0,guard:0,warning:0});},4);}''')
  page.wait_for_function("document.getElementById('dash-status').textContent==='Downhill!'&&document.getElementById('dash-button').classList.contains('high')");page.wait_for_timeout(200);page.screenshot(path=str(OUT/'high-ground.png'))

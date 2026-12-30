@@ -3,27 +3,30 @@ import {RULES, HOLE_R, ruleOf, lunging} from './signature-rules.js';
 import {surfaceSlope} from './surface.js';
 import {sin,cos,atan2,exp,hypot} from './steady-math.js';
 export const STEP=1/120;
-// A spin clash is three beats, and a ring that closes on each of them. The first tap for a beat is the one that counts,
-// so hammering the button only throws beats away. All in seconds.
-export const BEATS=[.75,1.3,1.85],PERFECT=.09,GOOD=.2,LOCK_TIME=2.25;
-export const LOCK_HIT=3;                 // a won clash takes this much spin, and one more for every point ahead
-const OPEN=.36;                          // a tap before this was still meant for the fight
+// How fast a round wears both blades down: plain spinning, bumps, dashes and walls. Specials, counters and clashes keep
+// their full weight. Lower makes rounds longer; balance and the levels have to be measured again after a change.
+export const WEAR=.7;
+export const FINAL=44,TIME_UP=FINAL+18;  // seconds: the gates shut and the ring closes in; then most spin wins
+// A spin clash is one ring closing on the blades and one tap each, as it meets the gold one. The closer tap wins.
+// Only the first tap counts, so hammering the button throws it away. All in seconds.
+export const BEAT=1.3,PERFECT=.08,GOOD=.22,LOCK_TIME=1.8;
+export const LOCK_HIT=[0,5,8];           // the spin a won clash takes, by what the winning tap was worth
+export const LOCK_OPEN=.5;               // a tap before this was still meant for the fight
 const LAG=.25;                           // a friend's tap may arrive this long after they made it
-export const beatStart=n=>n?BEATS[n-1]+GOOD:OPEN;   // from here on, a tap is for beat n
 // High ground: a dash that starts further up the bowl than the rival comes down on it harder.
 export const HIGH=1.1,HIGH_HOLD=.4,DOWNHILL=1.8;    // how far up, how long it still counts after, and how much harder
 export const COOLDOWN={dash:3.2,guard:3.6};
 // Three gaps in the rim. A weakened blade knocked through one is out of the round.
 export const GATES=[Math.PI/2,Math.PI*7/6,Math.PI*11/6];
 export const GATE_HALF=.3;
-export const GATE_SPIN=24;
+export const GATE_SPIN=20;
 export const LEDGE={x:-2.3,z:-2.2};        // where practice asks a player to climb to
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const TIMERS=['high','dashCD','guardCD','guard','rush','specialTime','hitFlash','railCD','counterReady','counterRush','recoil','thrown'];
 // How well a computer rival plays. A level is only this: how it thinks, never how strong its blade is.
 //  think   seconds between two decisions          wind    how long it winds up before a rush, which is the player's warning
 //  eager   how often it attacks when it could     nerve   how often it gets a hard answer right
-//  beat    how far off the beat its clash taps can be, in seconds; more than GOOD is a miss
+//  beat    how far off the beat its clash tap can be, in seconds; more than GOOD is a miss
 //  reflex  sees a rush coming and guards after this long     clever  waits for openings and answers a perfect guard
 //  climb   how often it waits to be above you before it attacks; it rides up the bowl to get there, for all to see
 export const LEVELS={
@@ -254,9 +257,9 @@ export class Match {
  wall(b,i){
   const r=hypot(b.x,b.z),limit=this.radius-.65;if(r<=limit)return;
   const nx=b.x/r,nz=b.z/r,out=b.vx*nx+b.vz*nz;
-  if(b.thrown>0&&out>4.8&&b.guard<=0&&b.spin<GATE_SPIN&&(!this.practice||this.cue==='gate'&&i===1)&&this.time<=32&&nearGate(b.x,b.z)){b.out=true;return;}
+  if(b.thrown>0&&out>4.8&&b.guard<=0&&b.spin<GATE_SPIN&&(!this.practice||this.cue==='gate'&&i===1)&&this.time<=FINAL&&nearGate(b.x,b.z)){b.out=true;return;}
   b.x=nx*limit;b.z=nz*limit;
-  if(out>0){b.vx-=1.7*out*nx;b.vz-=1.7*out*nz;if(out>5){b.spin=Math.max(0,b.spin-.7);this.emit('wall',{i,x:b.x,z:b.z,power:out});}}
+  if(out>0){b.vx-=1.7*out*nx;b.vz-=1.7*out*nz;if(out>5){b.spin=Math.max(0,b.spin-WEAR);this.emit('wall',{i,x:b.x,z:b.z,power:out});}}
  }
  collide(){
   const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=hypot(dx,dz),min=1.32;if(dist>=min)return;
@@ -268,7 +271,7 @@ export class Match {
   [a,b].forEach((x,i)=>{const foe=this.blades[1-i];if(x.rush>0)ruleOf(foe)?.snap?.(this,1-i,foe);});
   if(this.contact>0)return;
   this.contact=.23;
-  const damage=1.2+Math.min(20,-rel)*.17;
+  const damage=(1.2+Math.min(20,-rel)*.17)*WEAR;
   const downhill=[a,b].map(x=>x.rush>0&&x.downhill),values=[a,b].map((x,i)=>damage*x.role.power*(x.rush>0?1.5:1)*(downhill[i]?DOWNHILL:1));
   const before=[a.spin,b.spin];
   this.damage(0,values[1],1);this.damage(1,values[0],0);
@@ -282,51 +285,57 @@ export class Match {
   [a,b].forEach(x=>{if(x.rush>0)x.rush=Math.min(x.rush,.12);});
   this.emit('clash',{x:(a.x+b.x)/2,z:(a.z+b.z)/2,power:-rel,taken:[before[0]-a.spin,before[1]-b.spin],downhill});
  }
- // Two hard-charging blades grind against each other. Three beats; whoever taps closer to them wins it.
+ // Two hard-charging blades grind against each other until the closer tap throws the other one off.
  startLock(nx,nz){
   const [a,b]=this.blades;
-  // marks: what each tap was worth, -1 while a beat is still open. push: their sum. plan: when a computer rival taps.
-  this.lock={t:LOCK_TIME,x:(a.x+b.x)/2,z:(a.z+b.z)/2,angle:atan2(nz,nx),push:[0,0],marks:[[-1,-1,-1],[-1,-1,-1]],plan:[this.plan(0),this.plan(1)]};
+  // marks: what each side's tap was worth, -1 while it has not tapped. offs: how far off the beat it was, early below zero.
+  // plan: when a computer rival taps.
+  this.lock={t:LOCK_TIME,x:(a.x+b.x)/2,z:(a.z+b.z)/2,angle:atan2(nz,nx),marks:[-1,-1],offs:[0,0],plan:[this.plan(0),this.plan(1)]};
   this.blades.forEach(x=>{x.warning=0;x.rush=0;x.recoil=0;});
   this.emit('lock',{x:this.lock.x,z:this.lock.z});
  }
- // Its taps scatter round the beats. One that would come too late is not made: it would spoil the next beat.
+ // Its tap lands somewhere round the beat.
  plan(i){
-  if(!this.auto(i)||this.cue)return [];const b=this.blades[i],spread=this.wits.beat;   // the rival of a lesson never taps
-  return BEATS.map((at,n)=>{const off=(b.random()+b.random()-1)*spread;return off>GOOD?99:Math.max(beatStart(n)+.02,at+off);});
+  if(!this.auto(i)||this.cue)return 99;const b=this.blades[i];   // the rival of a lesson never taps
+  return Math.max(LOCK_OPEN+.02,BEAT+(b.random()+b.random()-1)*this.wits.beat);
  }
  // Seconds since the blades locked.
  get lockClock(){return this.lock?LOCK_TIME-this.lock.t:0;}
  // A tap in a clash. `at` is the clash's clock when the finger came down: a friend's tap travels first.
  tap(i,at=this.lockClock){
   const l=this.lock,now=this.lockClock;if(!l)return false;if(!(at>=now-LAG&&at<=now))at=now;
-  const n=BEATS.findIndex(beat=>at<=beat+GOOD);if(n<0||at<OPEN||l.marks[i][n]>=0)return false;
-  const off=at-BEATS[n],near=Math.abs(off),mark=near<=PERFECT?2:near<=GOOD?1:0;
-  l.marks[i][n]=mark;l.push[i]+=mark;this.emit('lock-tap',{i,n,mark,early:off<0});return true;
+  if(at<LOCK_OPEN||l.marks[i]>=0)return false;
+  const off=at-BEAT,near=Math.abs(off),mark=near<=PERFECT?2:near<=GOOD?1:0;
+  l.marks[i]=mark;l.offs[i]=off;this.emit('lock-tap',{i,mark,off});return true;
  }
- lockLead(){return this.lock?clamp((this.lock.push[0]-this.lock.push[1])/(BEATS.length*2),-1,1):0;}
+ // Who wins the clash as it stands. Of two good taps the closer one; two perfect ones are even, so a perfect tap never loses.
+ ahead(){
+  const {marks,offs}=this.lock,[p,q]=marks.map(m=>Math.max(0,m)),[d,e]=offs.map(Math.abs);
+  return p!==q?p>q?0:1:p!==1||d===e?null:d<e?0:1;
+ }
+ lockLead(){const w=this.lock?this.ahead():null;return w===null?0:w?-1:1;}
  stepLock(dt){
   const l=this.lock,was=this.lockClock;l.t-=dt;l.angle+=dt*2.4;const now=this.lockClock;
   const ease=exp(-dt*1.2);l.x*=ease;l.z*=ease;
-  BEATS.forEach((beat,n)=>{if(was<beat&&now>=beat)this.emit('beat',{n,x:l.x,z:l.z});});
+  if(was<BEAT&&now>=BEAT)this.emit('beat',{x:l.x,z:l.z});
   this.blades.forEach((b,i)=>{
    const side=i?1:-1;b.x=l.x+cos(l.angle)*.66*side;b.z=l.z+sin(l.angle)*.66*side;b.vx=b.vz=0;
    b.angle+=dt*(8+b.spin*.075)*b.cfg.spin;
-   for(const at of l.plan[i])if(was<at&&now>=at)this.tap(i);
+   if(was<l.plan[i]&&now>=l.plan[i])this.tap(i);
   });
   if(l.t>0)return;
-  const [p,q]=l.push,winner=p===q?null:p>q?0:1,at={x:l.x,z:l.z},amount=winner===null?0:LOCK_HIT+Math.abs(p-q);
+  const winner=this.ahead(),at={x:l.x,z:l.z},amount=winner===null?0:LOCK_HIT[l.marks[winner]];
   this.lock=null;this.lockCD=11;this.contact=.3;
   this.blades.forEach((b,i)=>{this.push(i,at,winner===null?6:winner===i?2.5:12);b.recoil=.7;if(winner===i||winner===null)b.thrown=0;});
   if(winner!==null){const w=this.blades[winner];w.stats.locks++;w.energy=clamp(w.energy+15,0,100);this.damage(1-winner,amount,winner,'lock');}
-  this.emit('lock-end',{winner,x:at.x,z:at.z,push:[p,q],amount});
+  this.emit('lock-end',{winner,x:at.x,z:at.z,marks:l.marks,amount});
  }
  step(dt=STEP) {
   if(this.state!=='playing')return;
   this.time+=dt;this.contact=Math.max(0,this.contact-dt);
   if(this.cue&&this.time>30)this.time=30;   // a lesson takes as long as it takes
-  if(this.time>=32&&this.time-dt<32)this.emit('finalspin');
-  if(this.time>32)this.radius=Math.max(3.4,this.baseRadius-(this.time-32)*.12);
+  if(this.time>=FINAL&&this.time-dt<FINAL)this.emit('finalspin');
+  if(this.time>FINAL)this.radius=Math.max(3.4,this.baseRadius-(this.time-FINAL)*.12);
   for(const b of this.blades){b.px=b.x;b.pz=b.z;b.prevAngle=b.angle;}
   if(this.lock)this.stepLock(dt);
   else{
@@ -340,7 +349,7 @@ export class Match {
     b.angle+=dt*(8+Math.max(0,b.spin)*.075)*b.cfg.spin;
     b.energy=clamp(b.energy+dt*(6.4+(this.arena==='cyber'&&hypot(b.x,b.z)<1.4?1.8:0)),0,100);
     b.burst=Math.max(0,b.burst-dt*2.5);
-    b.spin=Math.max(0,b.spin-b.role.decay*dt*(this.time>35?1.9:1));
+    b.spin=Math.max(0,b.spin-b.role.decay*WEAR*dt*(this.time>FINAL+3?1.9:1));
     if(this.auto(i))this.ai(i,dt);
     this.move(b,i,dt);
    });
@@ -351,7 +360,7 @@ export class Match {
  }
  judge(){
   const [a,b]=this.blades,out=this.blades.map(x=>x.spin<=0||x.out);
-  if(!out.some(Boolean)&&this.time<50)return;
+  if(!out.some(Boolean)&&this.time<TIME_UP)return;
   this.state='over';this.lock=null;
   this.winner=out[0]&&out[1]?null:out[0]?1:out[1]?0:Math.abs(a.spin-b.spin)<.5?null:a.spin>b.spin?0:1;
   this.finishKind=this.blades.some(x=>x.out)?'over':this.blades.some(x=>x.finishBurst)?'burst':!out.some(Boolean)?'time':'spin';

@@ -11,7 +11,7 @@ export const TURN = 4;                        // simulation steps in a turn: 30 
 export const TURN_MS = TURN*STEP*1000;
 export const MIN_DELAY = 1, MAX_DELAY = 5;
 export const AHEAD = 10;                      // turns to play on guesses before stopping to wait: a third of a second
-const RULES = 3;                              // of this file. Two devices with different numbers must not play each other
+const RULES = 4;                              // of this file. Two devices with different numbers must not play each other
 // News that may be shown while it still rests on a guess, because it only sparks and clinks. The rest has words,
 // camera shots or a score in it and waits until it is certain, a few hundredths of a second.
 const QUICK = new Set(['launch', 'dash', 'guard', 'clash', 'wall', 'rail', 'lock-tap', 'beat', 'finalspin']);
@@ -37,7 +37,7 @@ export function decode(raw) {
 }
 // Everything that decides how a battle goes on, as one number.
 export function digest(match) {
- const values = [match.time, match.radius, match.lockCD, match.contact, match.lock?.t ?? -1, ...(match.lock?.marks.flat() ?? [])];
+ const values = [match.time, match.radius, match.lockCD, match.contact, match.lock?.t ?? -1, ...(match.lock ? [...match.lock.marks, ...match.lock.offs] : [])];
  for (const b of match.blades) values.push(b.x, b.z, b.vx, b.vz, b.spin, b.energy, b.burst, b.high, +b.downhill, b.dashCD, b.guardCD, b.guard, b.rush, b.recoil, b.thrown, b.specialTime, b.counterReady, b.count, b.beat, b.turn, b.wind, +b.diving, +b.caught, ...b.tiles.map(o => o.x+o.z*31), ...b.rocks.map(o => o.t));
  const bits = new Uint32Array(Float64Array.from(values).buffer); let h = 2166136261;
  for (const word of bits) h = Math.imul(h^word, 16777619)>>>0;

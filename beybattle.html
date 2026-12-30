@@ -21,11 +21,11 @@
 <link rel="stylesheet" href="css/cards.css?v=3">
 <link rel="stylesheet" href="css/lobby.css?v=4">
 <link rel="stylesheet" href="css/unlocks.css?v=2">
-<link rel="stylesheet" href="css/match.css?v=4">
+<link rel="stylesheet" href="css/match.css?v=5">
 <link rel="stylesheet" href="css/rivals.css?v=1">
 <link rel="stylesheet" href="css/lessons.css?v=5">
 <link rel="stylesheet" href="css/beybattle-specials.css?v=3">
-<link rel="stylesheet" href="css/friend.css?v=2">
+<link rel="stylesheet" href="css/friend.css?v=3">
 <link rel="stylesheet" href="css/accounts.css?v=5">
 </head>
 <body>
@@ -93,7 +93,7 @@
  <div class="launch-panel" id="launch-panel"><h3>Stop it in the blue!</h3><div class="launch-target" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#bolt"/></svg><span>+14 energy</span></div><div class="launch-meter" role="img" aria-label="Moving launch marker. Time your launch in the blue center for 14 starting energy."><span class="sweet-spot"></span><i id="launch-marker"></i></div><button class="button primary" id="launch-button">LET IT RIP! <kbd>Space</kbd></button><button class="text-button" id="auto-launch">Skip timing<svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#skip"/></svg></button></div>
  <div id="coach" class="drill" hidden><div id="coach-spot" class="coach-spot" hidden></div><div id="coach-bar" class="coach-bar"><div class="coach-top"><ol id="coach-progress" class="coach-progress" aria-label="Your moves"></ol><button type="button" id="coach-skip" class="coach-skip" aria-label="Skip this move">Skip</button><button type="button" id="leave-practice" class="coach-skip" aria-label="Exit practice">Exit</button></div><p class="coach-line" aria-live="assertive" aria-atomic="true"><strong id="coach-title"></strong></p></div><div id="coach-dot" class="coach-dot" aria-hidden="true" hidden></div><div id="coach-hand" class="coach-hand" aria-hidden="true" hidden></div><div id="coach-burst" class="coach-burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div id="coach-done" class="coach-done" role="group" aria-labelledby="coach-done-title"><strong id="coach-done-title">You did it!</strong><button type="button" class="button primary" id="coach-next">Next move</button><button type="button" class="button secondary" id="coach-again">Again</button><button type="button" class="text-button" id="coach-leave">Back to the game</button></div></div>
  <div class="battle-bottom"><p id="battle-hint">Your blade moves on its own. You choose when to strike.</p><div class="action-bar" id="action-bar"><button id="dash-button" class="action dash"><span class="action-symbol"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#dash"/></svg></span><span><b>DASH</b><small id="dash-status">Close the gap</small></span><kbd>Q</kbd><i></i></button><button id="guard-button" class="action guard"><span class="action-symbol"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#guard"/></svg></span><span><b>GUARD</b><small id="guard-status">Block a rush</small></span><kbd>E</kbd><i></i></button><button id="special-button" class="action special"><span class="action-symbol"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#special"/></svg></span><span><b>SPECIAL</b><small id="special-status">Building energy</small></span><kbd>Space</kbd><i></i></button></div><p class="steer-hint">Hold the arena to steer · Flick to dash<span class="keys-only"> · WASD / arrows</span></p></div>
- <div class="clash-panel" id="clash-panel" hidden><strong>SPIN CLASH!</strong><div class="clash-track" aria-hidden="true"><span id="clash-you">YOU</span><div id="clash-you-beats" class="beat-pips"></div><div id="clash-foe-beats" class="beat-pips foe"></div><span id="clash-foe">RIVAL</span></div><button id="clash-button" class="g-btn" type="button"><b>TAP!</b><small>when the ring closes<span class="keys-only"> · any battle key works too</span></small></button></div>
+ <div class="clash-panel" id="clash-panel" hidden><strong>SPIN CLASH!</strong><div class="clash-track" aria-hidden="true"><p class="clash-side"><span id="clash-you">YOU</span><b id="clash-you-mark"></b></p><p class="clash-side foe"><span id="clash-foe">RIVAL</span><b id="clash-foe-mark"></b></p></div><button id="clash-button" class="g-btn" type="button"><b id="clash-word">WAIT…</b><small>one tap, as the rings meet<span class="keys-only"> · any battle key works too</span></small></button></div>
  <div id="seats" class="seats" hidden></div>
  <p id="friend-wait" class="friend-wait" role="status" hidden></p>
  <div class="entrance" id="entrance" hidden aria-label="Battle entrance"></div>
@@ -156,5 +156,5 @@
 </nav>
 <div id="toast" role="status" hidden></div>
 <noscript>This game needs JavaScript enabled. <a href="index.html">Return to Pattern Arcade</a>.</noscript>
-<script src="assets/accounts.js?v=15"></script><script type="module" src="assets/beybattle.js?v=33"></script>
+<script src="assets/accounts.js?v=15"></script><script type="module" src="assets/beybattle.js?v=34"></script>
 </body></html>

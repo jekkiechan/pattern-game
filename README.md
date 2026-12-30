@@ -33,11 +33,11 @@ A level changes only how the rival thinks: how often it decides, how long it war
 
 | Level | Presses every 2.4 s | Presses anything | Reads and reacts | Used in |
 | --- | --- | --- | --- | --- |
-| Rookie | 68% | 92% | 99% | Novice, Apprentice, story chapters 1–2 |
-| Challenger | 56% | 80% | 98% | Advanced, Elite, story chapters 3–4 |
-| Pro | 17% | 52% | 88% | Champion, Legendary, story chapters 5–6 |
-| Expert | 4% | 37% | 80% | Mythical, Transcendent |
-| Master | 0% | 4% | 38% | God |
+| Rookie | 70% | 90% | 98% | Novice, Apprentice, story chapters 1–2 |
+| Challenger | 55% | 84% | 97% | Advanced, Elite, story chapters 3–4 |
+| Pro | 17% | 55% | 90% | Champion, Legendary, story chapters 5–6 |
+| Expert | 8% | 30% | 77% | Mythical, Transcendent |
+| Master | 2% | 3% | 32% | God |
 
 ## Winning blades
 
@@ -205,20 +205,21 @@ Serve this directory with `python -m http.server 8000`. The committed bundles ru
 2. **Launch.** Stop the marker in the blue for +14 energy, then the ripcords pull
    and the blades drop into the bowl.
 3. **Battle.** Blades steer themselves around a real bowl slope. Dash, Guard and
-   Special as before. Numbers show how much spin each hit took.
+   Special as before. A round lasts about 35 seconds (`WEAR` in `engine.js` sets it). Numbers show how much spin each hit took.
 4. **High ground.** Dash from further up the bowl than your rival and the hit does
    80% more damage. Arrows on the floor and **Downhill!** on the button say when; it
    still counts for 0.4 seconds after you slip down. A guard blocks it as usual.
-5. **Spin clash.** Two fast blades meeting head-on lock together and three rings
-   close on them. Tap the big button (or any battle key) as each ring meets the gold
-   one: within 0.09 seconds scores 2, within 0.2 scores 1. Only the first tap for a
-   ring counts, so hammering scores nothing. The higher score wins: the loser drops
-   3 spin plus the difference (4 to 9) and the winner gains 15 energy. Clashes cannot
+5. **Spin clash.** Two fast blades meeting head-on lock together and a white ring
+   closes on a gold one. Tap the big button (or any battle key) once, as they meet. The
+   button says *Wait…* until then, and both taps stay on screen as rings, so the closer
+   one can be seen to win. Within 0.08 seconds is perfect, within 0.22 good, and only
+   the first tap counts, so hammering loses. The loser drops 5 spin, or 8 to a perfect
+   tap, and the winner gains 15 energy; two perfect taps are even. Clashes cannot
    happen in the first five seconds, and there are at least 11 seconds between them.
 6. **Finish.** *Spin* – a blade runs out of spin. *Burst* – a rush, counter or
-   special lands the last hit and the blade flies apart. *Over* – a blade below 24
-   spin is thrown through one of the three red gates before the final spin at 32
-   seconds; guarding prevents it. *Time* – most spin after 50 seconds. Every finish
+   special lands the last hit and the blade flies apart. *Over* – a blade below 20
+   spin is thrown through one of the three red gates before the final spin at 44
+   seconds; guarding prevents it. *Time* – most spin after 62 seconds. Every finish
    is worth one round.
 
 ## Playing a friend
@@ -250,7 +251,7 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 - Launch: press Launch in the blue zone / Space for 14 starting energy, or skip timing for a standard launch.
 - Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. The one special a guard cannot stop is The Unknown's Black Hole: a closing ring shows the time left, and a dash just before it shuts gets you out. When a top-tier move has a rival caught, a dash without an aim heads for the way out and the button says **Escape!**; steer or flick to aim it yourself. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off. Top-tier moves count there too: gold tiles, gates, sips, stars, bites or thorns.
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
-- Spin clash: tap the clash button, or Q / E / Space, each time a ring meets the gold ring.
+- Spin clash: tap the clash button, or Q / E / Space, once, as the white ring meets the gold one.
 - High ground: hold the arena near the rim to climb, then dash when the button says **Downhill!**.
 - Two players on one keyboard: see [Playing a friend](#playing-a-friend).
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.

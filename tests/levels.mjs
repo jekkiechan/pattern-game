@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Match,STEP,LEVELS,BEATS,GOOD,beatStart,rng} from '../src/beybattle/engine.js';
+import {Match,STEP,LEVELS,BEAT,LOCK_OPEN,rng} from '../src/beybattle/engine.js';
 import {answer} from '../src/beybattle/signature-rules.js';
 import {LEAGUE,LEVEL_ORDER,STARTERS} from '../src/beybattle/progression.js';
 import {CHAPTERS} from '../src/beybattle/journey.js';
@@ -13,7 +13,7 @@ function play(player,mine,rival,seed,difficulty){
  const m=new Match(mine,rival,{seed,difficulty}),rnd=rng(seed*31+7),p=PLAYERS[player],[me,foe]=m.blades;m.launch(p?.4+rnd()*.5:.5);
  let next=1,plan=null,rush=0,lit=0,wasRush=false,wasLit=false;   // rush and lit: seconds left before this player answers
  while(m.state==='playing'){
-  if(p&&m.lock){plan??=BEATS.map((at,n)=>{const off=(rnd()+rnd()-1)*p.beat;return off>GOOD?Infinity:Math.max(beatStart(n)+.02,at+off);});if(plan.some(at=>m.lockClock>=at&&m.lockClock-STEP<at))m.tap(0);}
+  if(p&&m.lock){plan??=Math.max(LOCK_OPEN+.02,BEAT+(rnd()+rnd()-1)*p.beat);if(m.lockClock>=plan&&m.lockClock-STEP<plan)m.tap(0);}
   else if(p){
    plan=null;
    const coming=foe.rush>.1&&Math.hypot(me.x-foe.x,me.z-foe.z)<4.5,said=answer(m,0);

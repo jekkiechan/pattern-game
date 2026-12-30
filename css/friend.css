@@ -34,7 +34,7 @@
 /* --- battle: who is holding things up --- */
 .battle-screen > .friend-wait { position:absolute; z-index:8; left:50%; top:46%; max-width:calc(100% - 40px); margin:0; padding:15px 24px; transform:translate(-50%,-50%); border-radius:12px; font:600 20px/1.2 var(--font-display); text-align:center; color:#fff; background:#050a1eed; box-shadow:0 0 0 3px var(--you); pointer-events:none; } .friend-wait[hidden] { display:none; }
 .foe-label { background:var(--foe); } .foe-label::after { border-top-color:var(--foe); } .you-label.foe-label[hidden] { display:none; }
-.fighter-heading > span { max-width:9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .clash-track > span { max-width:7em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:uppercase; }
+.fighter-heading > span { max-width:9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .clash-side > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:uppercase; }
 
 .tiles:has(#pause-help[hidden]) { grid-template-columns:repeat(2,minmax(0,1fr)); } #pause-help[hidden], .with-friend #help-button { display:none; }
 

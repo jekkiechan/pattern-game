@@ -205,13 +205,9 @@ def special(b,base,q):
 
 def clash(b,base,q):
  t=battle(b,base,q);t.js("()=>__bey.match.drill('clash')");t.need(2,.6,'__bey.match.lock');t.js('()=>rec.pace(30)');t.point('#clash-button')
- # Three rings close, slowly enough to see it coming, and the finger lands as each one meets the gold.
- for i,beat in enumerate((.75,1.3,1.85)):
-  if not i:t.need(3,.6,f'__bey.match.lockClock>={beat}-.3');t.mark(1)
-  t.need(3,.55,f'__bey.match.lockClock>={beat}-.02');t.tap('#clash-button','pointerdown');t.run(.1,.55)
-  if i==1:t.mark(2);t.mark('poster')
-  t.lift('#clash-button');t.run(.1,.55)
- t.leave();t.js(TALK);t.run(.4,.4);t.mark(3);t.run(1.1)
+ # The ring closes slowly enough to see it coming, and the finger lands as it meets the gold one.
+ t.need(3,.55,'__bey.match.lockClock>=.85');t.mark(1);t.need(3,.4,'__bey.match.lockClock>=1.25');t.mark(2);t.mark('poster');t.need(1,.4,'__bey.match.lockClock>=1.28');t.tap('#clash-button','pointerdown');t.run(.35,.3)
+ t.lift('#clash-button');t.need(3,.5,'!__bey.match.lock');t.leave();t.js(TALK);t.run(.4,.4);t.mark(3);t.run(1.1)
  return t
 
 def gate(b,base,q):
