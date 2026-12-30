@@ -33,11 +33,11 @@ A level changes only how the rival thinks: how often it decides, how long it war
 
 | Level | Presses every 2.4 s | Presses anything | Reads and reacts | Used in |
 | --- | --- | --- | --- | --- |
-| Rookie | 68% | 92% | 99% | Novice, Apprentice, story chapters 1–2 |
-| Challenger | 56% | 80% | 98% | Advanced, Elite, story chapters 3–4 |
-| Pro | 17% | 52% | 88% | Champion, Legendary, story chapters 5–6 |
-| Expert | 4% | 37% | 80% | Mythical, Transcendent |
-| Master | 0% | 4% | 38% | God |
+| Rookie | 67% | 87% | 98% | Novice, Apprentice, story chapters 1–2 |
+| Challenger | 54% | 83% | 97% | Advanced, Elite, story chapters 3–4 |
+| Pro | 15% | 51% | 89% | Champion, Legendary, story chapters 5–6 |
+| Expert | 10% | 33% | 78% | Mythical, Transcendent |
+| Master | 1% | 4% | 31% | God |
 
 ## Winning blades
 
@@ -208,20 +208,21 @@ Serve this directory with `python -m http.server 8000`. The committed bundles ru
 2. **Launch.** Stop the marker in the blue for +14 energy, then the ripcords pull
    and the blades drop into the bowl.
 3. **Battle.** Blades steer themselves around a real bowl slope. Dash, Guard and
-   Special as before. Numbers show how much spin each hit took.
+   Special as before. A round lasts about 35 seconds (`WEAR` in `engine.js` sets it). Numbers show how much spin each hit took.
 4. **High ground.** Dash from further up the bowl than your rival and the hit does
    80% more damage. Arrows on the floor and **Downhill!** on the button say when; it
    still counts for 0.4 seconds after you slip down. A guard blocks it as usual.
-5. **Spin clash.** Two fast blades meeting head-on lock together and three rings
-   close on them. Tap the big button (or any battle key) as each ring meets the gold
-   one: within 0.09 seconds scores 2, within 0.2 scores 1. Only the first tap for a
-   ring counts, so hammering scores nothing. The higher score wins: the loser drops
-   3 spin plus the difference (4 to 9) and the winner gains 15 energy. Clashes cannot
+5. **Spin clash.** Two fast blades meeting head-on lock together and a white ring
+   closes on a gold one. Tap the big button (or any battle key) once, as they meet. The
+   button says *Wait…* until then, and both taps stay on screen as rings, so the closer
+   one can be seen to win. Within 0.08 seconds is perfect, within 0.22 good, and only
+   the first tap counts, so hammering loses. The loser drops 5 spin, or 8 to a perfect
+   tap, and the winner gains 15 energy; two perfect taps are even. Clashes cannot
    happen in the first five seconds, and there are at least 11 seconds between them.
 6. **Finish.** *Spin* – a blade runs out of spin. *Burst* – a rush, counter or
-   special lands the last hit and the blade flies apart. *Over* – a blade below 24
-   spin is thrown through one of the three red gates before the final spin at 32
-   seconds; guarding prevents it. *Time* – most spin after 50 seconds. Every finish
+   special lands the last hit and the blade flies apart. *Over* – a blade below 20
+   spin is thrown through one of the three red gates before the final spin at 44
+   seconds; guarding prevents it. *Time* – most spin after 62 seconds. Every finish
    is worth one round.
 
 ## Playing a friend
@@ -253,7 +254,7 @@ One or two clips play at a time to keep phones cool. With reduced motion or perf
 - Launch: press Launch in the blue zone / Space for 14 starting energy, or skip timing for a standard launch.
 - Dash: button / Q. Guard: button / E. A guard timed within 0.35 seconds of an incoming rush or special blocks 90% and opens a 1.8-second counter-dash window; a landed counter adds 3 damage. The one special a guard cannot stop is The Unknown's Black Hole: a closing ring shows the time left, and a dash just before it shuts gets you out. When a top-tier move has a rival caught, a dash without an aim heads for the way out and the button says **Escape!**; steer or flick to aim it yourself. Special: one tap / Space when energy is full. A move says what it does as it happens: its ready word on the button, a line on the name card, spin healed or saved over the blade with a green stretch on the spin bar, and a scoreboard word while a rush or shield is still to pay off. Top-tier moves count there too: gold tiles, gates, sips, stars, bites or thorns.
 - Blades move automatically. Optionally hold the stadium or use arrows / WASD to steer. A quick flick across the arena dashes that way.
-- Spin clash: tap the clash button, or Q / E / Space, each time a ring meets the gold ring.
+- Spin clash: tap the clash button, or Q / E / Space, once, as the white ring meets the gold one.
 - High ground: hold the arena near the rim to climb, then dash when the button says **Downhill!**.
 - Two players on one keyboard: see [Playing a friend](#playing-a-friend).
 - Pause: button / P / Escape. Losing focus or switching tabs pauses the battle.
@@ -281,15 +282,15 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 `npm test` runs engine, frame-governor and story-state regressions, plays pretend children against all five rival levels, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (125,664 mirrored matches). THE PATTERN ranks first in all seven runs with 55.9–58.5%; every other blade falls between 44.0% and 57.3%. THE TAR wins 52.8–55.5%, above THE UNKNOWN (49.2–52.9%) in every run. The gate also fails if any other blade ranks first, or if those two change places. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
+The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (125,664 mirrored matches). THE PATTERN ranks first in all seven runs with 56.3–59.6%; every other blade falls between 43.7% and 56.4%. THE TAR wins 51.7–56.0%, above THE UNKNOWN (49.8–53.2%) in every run. The gate also fails if any other blade ranks first, or if those two change places. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
 
-With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
+With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/layout_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 
 `src/beybattle/journey.js` owns the authored chapters and validated save transitions; `journey-ui.js` renders the partner choice, sky map, talking scenes, finale and journal. `app.js` connects story encounters to the existing battle engine. `python tests/journey_check.py` checks the six-chapter ending, losses/retries, choices, reloads, locked routes, journal, confirmed reset, four responsive layouts, local fonts, and blocked storage with Canvas fallback. `python tests/field_check.py` explores with two real touches, tap to walk and keys, and checks saved steps, focus loss, reduced motion and performance mode. Battle outcomes are forced through the existing inspection surface to test progression; engine/tactics tests cover battle mechanics.
 
 ## CI and automatic merging
 
-GitHub Actions runs on PRs to `main`, pushes to `main`, and manual dispatch. CI verifies a clean rebuild of the committed bundle, engine/story/auto-merge regressions, the 32-seed balance gate, and seven Chromium browser suites (game flow, lessons, touch layouts, special effects, Skybound, Trainer Journey and the Wind Road islands). Browser screenshots and reports are retained as workflow artifacts for 14 days. The **CI passed** job succeeds only when every build and browser job succeeds.
+GitHub Actions runs on PRs to `main`, pushes to `main`, and manual dispatch. CI verifies a clean rebuild of the committed bundle, engine/story/auto-merge regressions, the 32-seed balance gate, and nine Chromium browser suites (game flow, lessons, touch play, every screen size, special effects, Skybound, Trainer Journey, the Wind Road islands and updates). Browser screenshots and reports are retained as workflow artifacts for 14 days. The **CI passed** job succeeds only when every build and browser job succeeds.
 
 After successful PR CI, a separate **Auto-merge after CI** workflow squash-merges open, non-draft PRs from branches in this repository, authored by owners, members or collaborators. It rechecks every job, the current PR head SHA, branch, and GitHub mergeability. Forks, stale runs, failed/skipped jobs and blocked reviews do not merge. The privileged workflow executes its script from `main`, never from the PR branch, and does not download PR artifacts. GitHub’s existing branch rules still apply. This workflow performs the CI-gated merge directly; it does not depend on GitHub’s repository-level auto-merge setting.
 

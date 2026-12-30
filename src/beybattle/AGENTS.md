@@ -104,10 +104,13 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - The engine only knows x/z. Never read rendered positions, camera state or
   `timeScale` back into it; slow motion feeds it less time, never different rules.
 - Spin clash, gates and finish kinds are rules, not effects. Keep `GATES`,
-  `GATE_SPIN`, `BEATS`, `PERFECT` and `GOOD` exported from `engine.js` and drawn from there. The
+  `GATE_SPIN`, `FINAL`, `BEAT`, `PERFECT` and `GOOD` exported from `engine.js` and drawn from there. The
   rival's distance from the beat is the only difficulty lever in a clash.
-- A clash rewards timing, never speed: one tap a beat, the first one. A tap carries the clash's own clock
-  (`lockClock`) as the player saw it, so a friend's line cannot make it late. `clash-ring.js` draws it for every view.
+- A clash is one ring and one tap, the first one: the closer wins, never the faster. Three beats in a row confused
+  players, and so did a button saying "Tap!" while tapping was too soon: it says wait until then. A tap carries the
+  clash's own clock (`lockClock`) as the player saw it, so a friend's line cannot make it late. `clash-ring.js` draws it for every view.
+- Rounds should last about 35 seconds; the owner found 26 too short. `WEAR` sets that alone. Longer rounds hold more
+  specials, so the top tiers gain from them: run every arena's balance gate after touching it.
 - High ground is decided when the dash starts (`above()`, `HIGH`), never by a hidden number: the floor arrows, the
   button and the hit all say so. A rival that climbs first does it in plain sight. Roles ride at much the same
   height (`ride`), because a role that rides higher gets the bonus for free.

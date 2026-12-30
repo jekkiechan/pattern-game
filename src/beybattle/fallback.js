@@ -1,7 +1,7 @@
 // Canvas compatibility renderer uses the same simulation and controls when WebGL is unavailable.
 import {ROSTER,ARENAS} from './roster.js';
 import {emblem} from './models.js';
-import {GATES,GATE_HALF} from './engine.js';
+import {GATES,GATE_HALF,FINAL} from './engine.js';
 const TAU=Math.PI*2;
 export class CanvasDisplay {
  constructor(canvas,{low=false,motion=true}={}){this.is3D=false;this.canvas=canvas;this.ctx=canvas.getContext('2d');this.low=low;this.motion=motion;this.mode='studio';this.hero={rotation:{y:0},userData:{cfg:ROSTER[0]}};this.width=1;this.height=1;this.sprites=new Map();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(canvas.parentElement);this.resize();}
@@ -34,7 +34,7 @@ export class CanvasDisplay {
  if(this.match.arena==='cyber'){x.fillStyle='#83dfab20';x.strokeStyle='#83dfab99';x.lineWidth=.035;x.beginPath();x.arc(0,0,1.4,0,TAU);x.fill();x.stroke();}
  if(this.match.arena==='rail'){x.strokeStyle='#57d9ca88';x.lineWidth=.15;x.beginPath();x.arc(0,0,5.1,0,TAU);x.stroke();}
  if(this.match.arena==='volcano'&&this.match.time%10>7){x.strokeStyle=this.match.time%10>8?'#f58a5680':'#f58a5630';x.lineWidth=1.4;x.beginPath();x.arc(0,0,this.match.radius*.83,0,TAU);x.stroke();}
- if(this.match.time>32||this.match.arena==='void'){x.strokeStyle='#d4b0ff88';x.lineWidth=.07;x.setLineDash([.25,.2]);x.beginPath();x.arc(0,0,this.match.radius,0,TAU);x.stroke();x.setLineDash([]);}
+ if(this.match.time>FINAL||this.match.arena==='void'){x.strokeStyle='#d4b0ff88';x.lineWidth=.07;x.setLineDash([.25,.2]);x.beginPath();x.arc(0,0,this.match.radius,0,TAU);x.stroke();x.setLineDash([]);}
  x.fillStyle='#bacbdf44';if(this.above)x.rotate(Math.PI/2);x.textAlign='center';x.font='italic 800 .5px "Pattern Display", sans-serif';x.fillText('BEYBATTLE',0,.1);x.restore();
  // From above the rival, arrows show the way down.
  this.match.blades.forEach((b,i)=>{

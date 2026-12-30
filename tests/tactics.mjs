@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {Match,STEP} from '../src/beybattle/engine.js';
+import {Match,STEP,BEAT,rng} from '../src/beybattle/engine.js';
 import {answer} from '../src/beybattle/signature-rules.js';
 
 // Compare visible-input policies against the same final rival and seed set. 400 battles each: with 80, luck alone moves
@@ -9,9 +9,11 @@ const results={};
 for(const policy of ['idle','mash','timed']){
  const result=results[policy]={wins:0,perfects:0,counters:0};
  for(let seed=1;seed<=400;seed++){
-  const match=new Match(0,31,{seed,difficulty:'master'});match.launch(.5);
+  const match=new Match(0,31,{seed,difficulty:'master'});match.launch(.5);const luck=rng(seed);let tapAt=null;
   while(match.state==='playing'){
    const [player,rival]=match.blades,distance=Math.hypot(player.x-rival.x,player.z-rival.z);
+   // In a clash the timed player taps once, near the beat; the masher hammers, which is too soon.
+   if(!match.lock)tapAt=null;else if(policy==='mash')match.tap(0);else if(policy==='timed'){tapAt??=BEAT+(luck()+luck()-1)*.16;if(match.lockClock>=tapAt)match.tap(0);}
    if(policy==='timed'){
     // Reading includes his special move: stay on the gold tiles as the warning says, and use the button when it lights.
     const said=answer(match,0),learning=!!said&&!said.now;player.steer=learning?rival.tiles.at(-1):null;if(said?.now&&said.button==='guard')match.guard(0);

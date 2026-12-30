@@ -527,7 +527,7 @@ export function moveLine(cfg){return MOVE_LINES[cfg.id];}
 
 // Per-archetype ability budgets are calibrated by mirrored round-robin simulations.
 export const ABILITY_POWER = {
- attack:{drain:.82,rush:1.22,counter:1.35}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85}
+ attack:{drain:.82,rush:1.22,counter:1.35,wave:.95}, defense:{guard:.88,counter:1.4}, stamina:{counter:1.7,drain:.98,mend:.92}, balance:{counter:1.55,drain:.87,mend:.85}
 };
 export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg.role]?.[cfg.special]??1;}
 // A special as numbers to draw. Each belongs to one of the three stats, so it wears that stat's mark
@@ -537,9 +537,9 @@ export function abilityPower(cfg){return cfg.profile?.ability??ABILITY_POWER[cfg
 export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
 // The nine top-tier moves (rules in signature-rules.js): spin per hit or star, and how many times.
 export const MOVES={
- pattern:{hit:6.8,times:6}, hole:{hit:19}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
- drive:{hit:4,grow:2.5,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6},
- road:{hit:5,times:3,open:1.8}   // `open`: how much harder the hit lands that finds the cracks
+ pattern:{hit:5.7,times:6}, hole:{hit:17}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
+ drive:{hit:4,grow:2.3,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6},
+ road:{hit:6,times:3,open:1.8}   // `open`: how much harder the hit lands that finds the cracks
 };
 export function moveFacts(cfg){
  const p=abilityPower(cfg),hit=n=>({kind:'hit',stat:'attack',word:'Hit',label:'Their spin',n:-n*p}),heal=n=>({kind:'heal',stat:'stamina',word:'Heal',label:'Your spin',n:n*p});

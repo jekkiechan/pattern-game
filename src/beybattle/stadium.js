@@ -1,5 +1,6 @@
 // createStadium(arena, {tier, motion}) -> the battle dish and the full 3D world around it.
 // Rules are only displayed here: update() turns match time and safe radius into hazard glow.
+import {FINAL} from './engine.js';
 import * as T from 'three';
 import {Kit, linear, noiseTexture} from './stadium-kit.js';
 import {buildBowl} from './stadium-bowl.js';
@@ -44,7 +45,7 @@ export function createStadium(arena, {tier=2, motion=true}={}) {
    u.uMotion.value = moving ? 1 : 0;
    if (moving) { u.uTime.value = (u.uTime.value+dt)%3600; for (let i = 0; i < kit.spinners.length; i++) kit.spinners[i].rotation.y += kit.spinners[i].userData.turn*dt; }
    // Hazards read straight from the rules clock, so they stay truthful without motion.
-   u.uRadius.value = radius; u.uClose.value = time > 32 ? clamp((time-32)/.6, 0, 1) : 0;
+   u.uRadius.value = radius; u.uClose.value = clamp((time-FINAL)/.6, 0, 1);
    const phase = arena.id === 'volcano' ? time%10 : 0, fade = 1-smoothstep(phase, 9.85, 10);
    u.uWarn.value = smoothstep(phase, 7, 7.8)*fade; u.uHeat.value = smoothstep(phase, 8, 8.25)*fade;
    fence.visible = u.uClose.value > 0 || arena.id === 'void'; if (flames) flames.visible = u.uWarn.value > .02;

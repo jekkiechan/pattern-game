@@ -154,7 +154,7 @@ export const EFFECTS={
  launch:({power:p})=>({gap:.1,duck:.25,layers:[{tape:'ripcord',rate:mix(.96,1.06,p),gain:1,send:.2}]}),
  land:({power:p})=>({gap:.05,layers:[{tape:'land',rate:vary(.06),gain:mix(.7,1.1,p),send:.2}]}),
  lock:()=>({gap:.2,duck:.3,layers:[{tape:'clash0',rate:.9,gain:.75,send:.3},{tape:'grind',gain:.7,send:.2},{tape:'thump',gain:.7}]}),
- beat:({n})=>({gap:.1,layers:[{tape:'thump',rate:1+n*.12,gain:.8}]}),
+ beat:()=>({gap:.1,layers:[{tape:'thump',gain:.8}]}),
  // On the beat it rings, close to it it ticks, off it it only knocks.
  'lock-tap':({power:p})=>({gap:.03,layers:p>.7?[{tape:'ping',rate:1.2,gain:.6,send:.25,key:1},{tape:'clash1',rate:1.5,gain:.35,decay:.4}]:p?[{tape:'tick',rate:1.5,gain:1,key:1},{tape:'clash1',rate:1.5,gain:.2,decay:.4}]:[{tape:'click',rate:.6,gain:1}]}),
  downhill:()=>({gap:.1,duck:.35,layers:[{tape:'boom',rate:1.1,gain:.75,decay:.7,send:.25},{tape:'clash2',rate:.75,gain:.6,send:.3}]}),

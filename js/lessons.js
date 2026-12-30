@@ -1,7 +1,7 @@
 // What each lesson says, and the clip player the game and the picture guide share.
 // scripts/capture-lessons.py records <id>.mp4, <id>.webm, <id>.webp (poster) and
 // <id>-steps.webp (three key moments, shown whenever a clip should not or cannot move).
-const VERSION=8,FOLDER='assets/lessons/';
+const VERSION=9,FOLDER='assets/lessons/';
 const file=name=>`${FOLDER}${name}?v=${VERSION}`;
 export const HAND=file('hand.svg');
 
@@ -41,8 +41,8 @@ export const LESSONS=[
   alt:'The rival rushes in. A finger taps Guard at the very last moment for a perfect guard. The Dash button turns gold and says Counter. The finger taps it and your blade hits back hard.'},
  {id:'special',icon:'special',drill:'special',name:'Special',line:'Gold bar full? Unleash it!',keys:['Space'],steps:['Fill it up','Tap it','Boom!'],
   alt:'The bar on the Special button fills with gold until the button glows. A finger taps it. A giant spirit rises over your blade and unleashes its power.'},
- {id:'clash',icon:'clash',drill:'clash',name:'Spin clash',line:'Tap when the ring closes!',keys:['Space'],steps:['Blades lock','Rings meet: tap!','You win it!'],
-  alt:'Both blades crash head-on and lock together. A white ring closes on a gold ring three times. A finger taps the big gold button each time they meet. Three gold tiles light up and the rival is thrown back.'},
+ {id:'clash',icon:'clash',drill:'clash',name:'Spin clash',line:'One tap, as the rings meet!',keys:['Space'],steps:['Wait for it…','Rings meet: tap!','You win it!'],
+  alt:'Both blades crash head-on and lock together. A white ring closes on a gold ring. A finger taps the big gold button as they meet. The tap was perfect, and the rival is thrown back.'},
  {id:'gate',icon:'gate',drill:'gate',name:'Knock-out',line:'Low spin? Smash them out!',keys:['Q'],steps:['Almost empty','Dash!','Out!'],
   alt:'The rival has almost no spin left and wobbles next to a red gate. A finger taps Dash. Your blade knocks the rival out through the gate and wins the round.'},
  {id:'steer',icon:'steer',drill:'steer',name:'Steer',line:'Hold to move. Flick to dash.',keys:['W','A','S','D'],steps:['Hold here','It follows','Flick = Dash'],

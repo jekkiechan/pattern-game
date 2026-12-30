@@ -4,7 +4,7 @@ import {Match, COOLDOWN} from './engine.js';
 import {answer, solid, stateOf} from './signature-rules.js';
 import {ARENAS, SPECIAL_NOW} from './roster.js';
 import {icon} from '../shared/icons.js';
-import {tapWord, tapOffset, beatPips} from './clash-ring.js';
+import {clashWord, tapWord, tapOffset} from './clash-ring.js';
 export const SEATS = ['Blue', 'Orange'];
 const KEYS = [{dash:'KeyQ', guard:'KeyE', special:'Space', left:'KeyA', right:'KeyD', up:'KeyW', down:'KeyS'}, {dash:'Comma', guard:'Period', special:'Slash', left:'ArrowLeft', right:'ArrowRight', up:'ArrowUp', down:'ArrowDown'}];
 // The same words written again would still make the page lay itself out again.
@@ -22,7 +22,7 @@ export class FriendTable {
    <p class="seat-line" aria-live="polite"></p>
    <div class="seat-pad">${ACTS.map(([act, word]) => `<button type="button" class="action ${act}" data-act="${act}"><span class="action-symbol">${icon(act)}</span><span><b>${word}</b><small></small></span><kbd>${CAPS[KEYS[i][act]]}</kbd><i></i></button>`).join('')}</div>
    <button type="button" class="seat-launch g-btn blue"><span class="launch-meter" aria-hidden="true"><span class="sweet-spot"></span><i></i></span><b>Let it rip!</b></button>
-   <button type="button" class="seat-clash g-btn"><b>Tap!</b><span class="beat-pips" aria-hidden="true"></span></button></section>`).join('');
+   <button type="button" class="seat-clash g-btn"><b></b></button></section>`).join('');
   this.seats = [...root.children].map(el => ({el, line:el.querySelector('.seat-line'), bar:el.querySelector('.spin-track > div'), ghost:el.querySelector('.spin-track > i'), dots:el.querySelector('.score-dots'), marker:el.querySelector('.launch-meter i'), until:0, buttons:Object.fromEntries(ACTS.map(([act]) => [act, el.querySelector('.'+act)]))}));
   // Act on the press: four thumbs are down at once here, and only the first finger ever sends a click.
   root.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || e.button) return; e.preventDefault(); this.push(b, e); });
@@ -104,8 +104,8 @@ export class FriendTable {
     const el = s.buttons[act]; el.disabled = !on || off; el.style.setProperty('--k', k.toFixed(3)); write(el.querySelector('small'), words);
    }
    s.buttons.special.classList.toggle('ready', special); s.buttons.dash.classList.toggle('counter-ready', b.counterReady > 0 && on); s.buttons.dash.classList.toggle('high', b.high > 0 && b.dashCD <= 0 && !move?.out && !solid(foe) && on); s.buttons.dash.classList.toggle('incoming', press === 'dash' && b.dashCD <= 0 && on); s.buttons.guard.classList.toggle('incoming', press === 'guard' && b.guardCD <= 0 && on);
-   if (m.lock) beatPips(s.el.querySelector('.beat-pips'), m.lock.marks[i], m.lockClock);
-   if (ago) write(s.line, m.lock ? 'Tap when the ring closes!' : act ? move.warn : rushed && b.guard <= 0 ? 'Guard!' : move ? move.warn : road ? stateOf(b).line : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
+   if (m.lock) { const button = s.el.querySelector('.seat-clash'), word = clashWord(m.lock, i, m.lockClock); write(button.firstElementChild, word); button.classList.toggle('now', word === 'TAP!'); button.classList.toggle('navy', word !== 'TAP!'); }
+   if (ago) write(s.line, m.lock ? 'One tap, as the rings meet!' : act ? move.warn : rushed && b.guard <= 0 ? 'Guard!' : move ? move.warn : road ? stateOf(b).line : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
   });
  }
 }

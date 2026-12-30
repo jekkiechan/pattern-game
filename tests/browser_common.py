@@ -65,9 +65,8 @@ def coached(page,tap=False):
    press(buttons[move])
   elif move=='clash':
    pointed(page,'#clash-button')
-   # One tap as each ring meets the gold one, timed in the page, so a slow machine still keeps the beat.
-   page.evaluate('''()=>{const tap=()=>document.getElementById('clash-button').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));tap();
-    let n=1;const f=()=>{const m=__bey.match;if(!m.lock||n>2)return;if(m.lockClock>=[.75,1.3,1.85][n]){tap();n++;}requestAnimationFrame(f);};f();}''')
+   # First the coach holds the rings still, then the player taps alone. A slow machine that misses it gets the help back.
+   page.evaluate("document.getElementById('clash-button').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
   elif move in ('steer','climb'):
    x,y=page.evaluate("(()=>{const r=document.getElementById('coach-dot').getBoundingClientRect();return [r.x,r.y];})()");page.mouse.move(x,y);page.mouse.down()
   elif move=='flick':

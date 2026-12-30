@@ -60,7 +60,7 @@ def moves(browser):
  page.evaluate("()=>{const b=__bey.match.blades[0];window.__floor=100;setInterval(()=>{const m=__bey.match;if(m?.practice)window.__floor=Math.min(window.__floor,m.blades[0].spin);},50);}")
  assert coached(page)==['launch','dash','guard','counter','special','clash','gate']
  screen(page,'result');stats=page.evaluate('__bey.match.blades[0].stats')
- assert stats['perfects']>=1 and stats['counters']>=1 and stats['specials']==1 and stats['locks']==1 and page.evaluate('__bey.match.reason')=='Over finish',stats
+ assert stats['perfects']>=1 and stats['counters']>=1 and stats['specials']==1 and stats['locks']==2 and page.evaluate('__bey.match.reason')=='Over finish',stats
  assert page.evaluate('window.__floor')>0
  assert page.locator('#result-eyebrow').inner_text()=='PRACTICE COMPLETE'
  # Steering is its own lesson, reached by link. Skipping and leaving always work.

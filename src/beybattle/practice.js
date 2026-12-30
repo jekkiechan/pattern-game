@@ -2,7 +2,7 @@
 // The coach sets up each moment, slows time until the player taps, cheers, or
 // quietly tries again. It only feeds the simulation less time, never other rules.
 import {ICONS,HAND,lesson} from '../../js/lessons.js';
-import {BEATS,LEDGE} from './engine.js';
+import {BEAT,GOOD,LEDGE} from './engine.js';
 
 const MOVES={
  launch:{ask:'Tap in the blue!',cheer:'Perfect launch!',at:'#launch-button'},
@@ -10,7 +10,7 @@ const MOVES={
  guard:{ready:'Wait for it…',ask:'Now! Guard!',cheer:'Perfect guard!',miss:'Oops! Try that again.',at:'#guard-button',action:'guard',wins:['perfect'],settle:.9},
  counter:{ready:'Dash is gold!',ask:'Now hit back!',cheer:'Counter strike!',miss:'Almost! One more time.',at:'#dash-button',action:'dash',wins:['counter'],settle:.7},
  special:{ready:'Fill the bar…',ask:'Full! Unleash it!',cheer:'Awesome power!',at:'#special-button',action:'special',settle:.2},
- clash:{ready:'Here they come…',ask:'Now! Tap!',more:'Again! On the ring!',cheer:'You won the clash!',miss:'So close! Once more.',at:'#clash-button',wins:['lock-end'],settle:1},
+ clash:{ready:'Here they come…',ask:'Now! Tap!',again:'Now you do it!',cheer:'You won the clash!',miss:'So close! Once more.',at:'#clash-button',wins:['lock-end'],settle:1},
  gate:{ready:'Rival is weak…',ask:'Smash them out!',cheer:'Knock-out!',miss:'So close! Again!',at:'#dash-button',action:'dash',wins:['finish'],settle:1.3},
  steer:{ready:'Hold the arena',ask:'Hold here!',cheer:'You can steer!',settle:.4},
  climb:{ready:'Rival is down low…',ask:'Climb up here!',cheer:'High ground!',settle:.4},
@@ -44,7 +44,7 @@ export class Practice{
 
  // --- phases: ready (setting the scene), ask (waiting for the tap), act, cheer
  enter(){
-  this.tries=0;this.battle.dataset.move=this.id;
+  this.tries=0;this.shown=false;this.battle.dataset.move=this.id;
   this.pips.innerHTML=this.moves.map((id,i)=>`<li class="${i<this.index?'done':i===this.index?'now':''}">${ICONS[{flick:'dash',climb:'hill',dive:'dash'}[id]??id]||ICONS.dash}<span class="sr-only">${lesson(id)?.name||{flick:'Flick',climb:'Climb',dive:'Dash down'}[id]}${i<this.index?', done':i===this.index?', now':''}</span></li>`).join('');
   this.setup();
  }
@@ -67,7 +67,7 @@ export class Practice{
  // Which taps count right now. A tap that comes too early only gets a hint.
  allows(type){
   if(!this.on||this.id==='launch')return true;
-  if(type==='clash')return this.state==='ask'||this.state==='act';   // no beat is wasted on a tap that came too soon
+  if(type==='clash')return this.state==='ask'||this.state==='act';   // a tap that came too soon does not spoil the go
   if(this.state==='ask'&&this.move.action===type)return true;
   if(this.steers)return false;
   if(this.state==='ready'&&this.move.action===type&&this.t>.25){this.title.classList.remove('pop');void this.title.offsetWidth;this.title.classList.add('pop');}
@@ -82,10 +82,10 @@ export class Practice{
  event(e){
   if(!this.on)return;const mine=(e.i??0)===0;
   if(e.type==='launch'&&this.id==='launch')return this.success();
-  if(this.state==='ask'&&mine&&(e.type===this.move.action||this.id==='clash'&&e.type==='lock-tap')){this.fired=true;this.phase('act',this.move.more);return;}
+  if(this.state==='ask'&&mine&&(e.type===this.move.action||this.id==='clash'&&e.type==='lock-tap')){this.fired=true;this.phase('act');return;}
   if(this.id==='guard'&&this.state==='ask'&&e.type==='clash')return this.retry();   // the rush got through
   if(!this.move.wins?.includes(e.type))return;
-  if(e.type==='lock-end')return e.winner===0?this.success():this.retry();
+  if(e.type==='lock-end'){if(e.winner!==0)return this.retry();if(this.shown)return this.success();this.shown=true;return this.setup(this.move.again);}
   if(e.type==='finish')return this.success();
   if(e.type==='clash'){if(this.state==='act'&&this.fired)this.success();return;}
   if(mine&&this.fired)this.success();
@@ -102,16 +102,18 @@ export class Practice{
  }
  skip(){
   if(!this.on||this.state==='done')return;
-  const l=this.match.lock;if(l){this.fired=true;this.phase('act');l.push=[6,0];l.t=.01;}else this.next();
+  const l=this.match.lock;if(l){this.fired=this.shown=true;this.phase('act');l.marks=[2,0];l.t=.01;}else this.next();
  }
 
+ // A clash is won twice: once with the rings held still as they meet, then on the player's own timing. A miss brings the help back.
+ get alone(){return this.id==='clash'&&this.shown&&!this.tries;}
  // How fast the match runs right now. Waiting for a tap nearly stops time, and
  // after a miss it stops completely.
  get pace(){
   if(!this.on)return 1;
   if(this.state==='done')return 0;
   if(this.state==='cheer')return this.id==='guard'?.35:1;
-  if(this.id==='clash'&&this.match.lock&&this.state!=='ask')return .6;   // the rings close slowly the first time
+  if(this.id==='clash'&&this.match.lock&&(this.state!=='ask'||this.alone))return .6;   // the ring closes slowly
   if(this.state!=='ask'||this.id==='launch'||this.steers)return 1;
   return this.tries||this.id==='clash'?0:ASK_PACE;
  }
@@ -132,7 +134,7 @@ export class Practice{
     // Ask while the rush still has a moment to travel: any tap now is a perfect guard.
     else if(this.charged&&foe.rush>0&&gap<2.7)this.ask();
     else if(this.charged&&t>settle+2.4)this.retry();
-   }else if(id==='clash'){if(m.lock){if(m.lockClock>=BEATS[0]-.03)this.ask();}else if(!this.charged&&t>settle)this.charged=m.drill('clash');else if(this.charged&&t>settle+1.6)this.setup();}
+   }else if(id==='clash'){if(m.lock){if(m.lockClock>=BEAT-(this.alone?GOOD:.03))this.ask();}else if(!this.charged&&t>settle)this.charged=m.drill('clash');else if(this.charged&&t>settle+1.6)this.setup();}
    else if(t>settle){if(this.steers)this.target=id==='climb'?LEDGE:{x:me.x<0?1.6:-1.6,z:2.3};this.ask();}
   }else if(this.state==='ask'){
    if(id==='guard'&&foe.rush<=0)this.retry();

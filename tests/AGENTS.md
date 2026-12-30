@@ -10,8 +10,8 @@ follow the current workflow for additional suites as the project evolves.
 
 | Change | Required relevant checks |
 | --- | --- |
-| Beybattle source | `npm run build`, `npm test`, `python tests/browser_check.py`, `python tests/touch_check.py` |
-| Menus, tiers, blade select, touch layout | `python tests/touch_check.py`, plus Beybattle source checks |
+| Beybattle source | `npm run build`, `npm test`, `python tests/browser_check.py`, `python tests/touch_check.py`, `python tests/layout_check.py` |
+| Menus, tiers, blade select, touch layout | `python tests/touch_check.py`, `python tests/layout_check.py` (every size), plus Beybattle source checks |
 | Lessons, practice, picture guide, `Match.drill` | `python tests/lessons_check.py`, plus Beybattle source checks |
 | Special animations/effects | Beybattle source checks, plus `python tests/special_effects_check.py` |
 | Combat tactics | Above, plus `node tests/tactics.mjs` |
@@ -28,7 +28,7 @@ follow the current workflow for additional suites as the project evolves.
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
 `npm test` runs engine, rival levels, frame governor, two-player netcode, journey, islands, Skybound climb, auto-merge policy and the default
-balance gate. `journey_check`, `field_check`, `climber_check`, `touch_check` and
+balance gate. `journey_check`, `field_check`, `climber_check`, `layout_check` and
 `lessons_check` run their parts side by side;
 name a part to run it alone.
 Suites are split so each stays well under its 15-minute CI job; shared helpers are in
