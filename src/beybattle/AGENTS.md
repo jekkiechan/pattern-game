@@ -28,7 +28,7 @@ Also read this guide for Beybattle HTML, CSS, assets or integration changes.
 | `signatures.js` | One table of how those moves are staged: length, camera, banner |
 | `vfx-signatures.js`, `vfx-sig-*.js`, `signatures-canvas.js` | Those moves in 3D and in the Canvas view |
 | `rivals.js` | The sheet that picks a rival and its level; the words for each level |
-| `entrance.js`, `popups.js` | Entrance title cards; floating hit numbers |
+| `entrance.js`, `popups.js`, `clash-ring.js` | Entrance title cards; floating hit numbers; the rings of a clash |
 | `tutorial.js`, `practice.js` | Lesson dialog; the coach for hands-on practice |
 | `../../js/lessons.js` | Lesson words and clip player, shared with the picture guide |
 | `friend-ui.js` | Two-player screens: choose, code, join, lobby; what `app.js` asks about a shared battle |
@@ -99,8 +99,13 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - The engine only knows x/z. Never read rendered positions, camera state or
   `timeScale` back into it; slow motion feeds it less time, never different rules.
 - Spin clash, gates and finish kinds are rules, not effects. Keep `GATES`,
-  `GATE_SPIN` and `LOCK_TIME` exported from `engine.js` and drawn from there. The
-  rival's tap rate is the only difficulty lever in a clash.
+  `GATE_SPIN`, `BEATS`, `PERFECT` and `GOOD` exported from `engine.js` and drawn from there. The
+  rival's distance from the beat is the only difficulty lever in a clash.
+- A clash rewards timing, never speed: one tap a beat, the first one. A tap carries the clash's own clock
+  (`lockClock`) as the player saw it, so a friend's line cannot make it late. `clash-ring.js` draws it for every view.
+- High ground is decided when the dash starts (`above()`, `HIGH`), never by a hidden number: the floor arrows, the
+  button and the hit all say so. A rival that climbs first does it in plain sight. Roles ride at much the same
+  height (`ride`), because a role that rides higher gets the bonus for free.
 - Preserve the 120 Hz simulation and exported `STEP`. Balance comparisons use
   seeded, mirrored pairings and identical bot policies with the existing 40–60%
   win-rate gate. See [test guidance](../../tests/AGENTS.md) before tuning.

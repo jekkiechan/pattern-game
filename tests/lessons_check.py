@@ -11,7 +11,7 @@ def moves(browser):
  print('Visual learning',flush=True)
  page.click('#learn-button')
  assert page.locator('#help-dialog').is_visible()
- lessons=['How to win','Launch','Dash','Guard','Counter','Special','Spin clash','Knock-out','Steer']
+ lessons=['How to win','Launch','Dash','Guard','Counter','Special','Spin clash','Knock-out','Steer','High ground']
  assert page.locator('[data-lesson]').count()==len(lessons)
  for i,name in enumerate(lessons):
   page.locator(f'[data-lesson="{i}"]').focus();page.keyboard.press('Enter')
@@ -24,8 +24,8 @@ def moves(browser):
   page.wait_for_function(f"{CLIP}==='playing'&&document.querySelector('#lesson-clip video').currentTime>0")
   assert page.evaluate("[document.querySelectorAll('video').length,...['muted','loop','playsInline'].map(k=>document.querySelector('#lesson-clip video')[k])]")==[1,True,True,True]
   assert page.locator('#lesson-clip source').first.get_attribute('src').split('?')[0].endswith('.mp4'),'Safari picks the first source it can play'
- page.click('#lesson-next');assert page.locator('#lesson-count').inner_text()=='1 / 9'
- page.keyboard.press('ArrowLeft');assert page.locator('#lesson-count').inner_text()=='9 / 9'
+ page.click('#lesson-next');assert page.locator('#lesson-count').inner_text()=='1 / 10'
+ page.keyboard.press('ArrowLeft');assert page.locator('#lesson-count').inner_text()=='10 / 10'
  page.keyboard.press('ArrowRight');page.wait_for_function(f"{CLIP}==='playing'")
  page.click('#lesson-clip .clip-toggle');assert page.evaluate(f"[{CLIP},document.querySelector('#lesson-clip video').paused]")==['paused',True]
  page.click('#lesson-clip .clip-replay');page.wait_for_function(f"{CLIP}==='playing'&&document.querySelector('#lesson-clip video').currentTime<2")
@@ -66,6 +66,8 @@ def moves(browser):
  # Steering is its own lesson, reached by link. Skipping and leaving always work.
  page.click('#result-screen .back-home');page.goto(BASE+'/beybattle.html#try-steer');page.wait_for_function("window.__bey&&__bey.screen==='battle'");assert coached(page)==['steer','flick']
  page.click('#coach-again');page.click('#coach-skip');page.wait_for_function("document.getElementById('battle-screen').dataset.move==='flick'");page.click('#leave-practice');screen(page,'home')
+ # Climb, then dash down: the hit has to be a downhill one.
+ page.goto('about:blank');page.goto(BASE+'/beybattle.html#try-hill');page.wait_for_function("window.__bey&&__bey.screen==='battle'");assert coached(page)==['climb','dive'];assert page.evaluate('__bey.match.blades[0].stats.downhills')>=1
  page.close()
  return ['gameplay clips/navigation/pause/replay','blocked autoplay and missing clips','guided practice of every move','still pictures for reduced motion/performance'],{}
 def screens(browser):
@@ -76,18 +78,18 @@ def screens(browser):
  mobile.tap('#help-button')
  for w,h in TOUCH:
   mobile.set_viewport_size({'width':w,'height':h})
-  for i in (0,5,8):
+  for i in (0,5,9):
    mobile.tap(f'[data-lesson="{i}"]')
    mobile.wait_for_function("document.getElementById('lesson-clip').getAnimations().every(a=>a.playState==='finished')")
    assert mobile.locator('#help-dialog').evaluate('(el)=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight'),f'Help overflow at {w}x{h}'
   clip=mobile.locator('#lesson-clip').bounding_box();assert clip['height']>=h*.42 and clip['width']>=200,('the clip is the star',w,h,clip)
-  for control in ['#help-practice','#lesson-prev','#lesson-next','#lesson-clip .clip-toggle','#help-dialog .dialog-close','[data-lesson="8"]']:
+  for control in ['#help-practice','#lesson-prev','#lesson-next','#lesson-clip .clip-toggle','#help-dialog .dialog-close','[data-lesson="9"]']:
    box=mobile.locator(control).bounding_box();assert box['height']>=44 and box['width']>=44 and box['x']>=0 and box['y']>=0 and box['x']+box['width']<=w+1 and box['y']+box['height']<=h+1,(control,w,h,box)
   assert mobile.locator('#lesson-keys').count()==1 and not mobile.locator('#lesson-keys').is_visible(),'no keyboard hints on touch screens'
   mobile.screenshot(path=str(OUT/f'tutorial-{w}x{h}.png'))
  # A swipe turns the page.
  mobile.set_viewport_size({'width':390,'height':844});count=mobile.locator('#lesson-count').inner_text();box=mobile.locator('#lesson-clip').bounding_box();y=box['y']+box['height']/2
- mobile.mouse.move(300,y);mobile.mouse.down();mobile.mouse.move(120,y,steps=4);mobile.mouse.up();assert count=='9 / 9' and mobile.locator('#lesson-count').inner_text()=='1 / 9'
+ mobile.mouse.move(300,y);mobile.mouse.down();mobile.mouse.move(120,y,steps=4);mobile.mouse.up();assert count=='10 / 10' and mobile.locator('#lesson-count').inner_text()=='1 / 10'
  mobile.locator('#help-dialog .dialog-close').tap()
  # The coach's hand, spotlight and words follow the real controls at every size.
  mobile.goto(BASE+'/beybattle.html?quality=0#try');mobile.wait_for_function(f"window.__bey&&__bey.screen==='battle'&&{PHASE}==='ask'")
@@ -101,7 +103,7 @@ def screens(browser):
  for w,h in [(320,568),(390,844),(844,390),(820,1180),(1180,820),(1440,900)]:
   guide=browser.new_context(viewport={'width':w,'height':h},is_mobile=w<1400,has_touch=w<1400).new_page();observe(guide);guide.goto(BASE+'/how-to-play.html');guide.wait_for_selector('html[data-guide=ready]')
   assert guide.evaluate('document.documentElement.scrollWidth<=innerWidth'),('guide overflow',w)
-  assert guide.locator('[data-lesson]').count()==15 and guide.locator('.rules details').evaluate_all('(all)=>all.length>=14&&all.every(d=>!d.open)')
+  assert guide.locator('[data-lesson]').count()==16 and guide.locator('.rules details').evaluate_all('(all)=>all.length>=14&&all.every(d=>!d.open)')
   height=guide.evaluate('document.documentElement.scrollHeight');most=1 if w<700 else 2
   for y in range(0,height,int(h*.8)):
    guide.evaluate('y=>scrollTo(0,y)',y);guide.wait_for_timeout(120);assert guide.locator('video').count()<=most
@@ -111,7 +113,7 @@ def screens(browser):
   guide.evaluate('scrollTo(0,0)');guide.wait_for_timeout(150);guide.screenshot(path=str(OUT/f'guide-{w}x{h}.png'))
   if w==390:
    guide.emulate_media(reduced_motion='reduce');guide.reload();guide.wait_for_function("document.querySelector('[data-lesson=goal]')?.dataset.state==='steps'");assert guide.locator('video').count()==0
-   assert guide.locator('a.move-try').count()==8 and guide.locator('#counter a.move-try').get_attribute('href')=='beybattle.html#try-counter'
+   assert guide.locator('a.move-try').count()==9 and guide.locator('#counter a.move-try').get_attribute('href')=='beybattle.html#try-counter'
   guide.context.close()
  # Pages left open keep drawing in 3D and starve the next ones, so finish with them first.
  return ['lessons, swipe and coach at 13 screen sizes','picture guide'],{}

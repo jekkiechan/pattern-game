@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
-import {Match,STEP,LEVELS,rng} from '../src/beybattle/engine.js';
+import {Match,STEP,LEVELS,BEATS,GOOD,beatStart,rng} from '../src/beybattle/engine.js';
 import {answer} from '../src/beybattle/signature-rules.js';
 import {LEAGUE,LEVEL_ORDER,STARTERS} from '../src/beybattle/progression.js';
 import {CHAPTERS} from '../src/beybattle/journey.js';
 import {ROSTER} from '../src/beybattle/roster.js';
 import {validateProgress} from '../src/shared/save-data.js';
-// How hard each level is for a child. Pretend players press like children do: late, not always, and tapping a clash
-// slowly. They are guesses, not measured children; what they check is that every step up is a step, not a wall.
-//  every  seconds between two presses   tap  clash presses a second   see  share of warnings answered   react  how late
-const PLAYERS={idle:null,slow:{every:2.4,tap:2.5,see:.1,react:.7},casual:{every:.9,tap:4,see:0,react:1},sharp:{every:.7,tap:6.5,see:.9,react:.25}};
+// How hard each level is for a child. Pretend players press like children do: late, not always, and off the beat
+// of a clash. They are guesses, not measured children; what they check is that every step up is a step, not a wall.
+//  every  seconds between two presses   beat  how far off a clash beat, at most  see  share of warnings answered   react  how late
+const PLAYERS={idle:null,slow:{every:2.4,beat:.5,see:.1,react:.7},casual:{every:.9,beat:.34,see:0,react:1},sharp:{every:.7,beat:.16,see:.9,react:.25}};
 function play(player,mine,rival,seed,difficulty){
  const m=new Match(mine,rival,{seed,difficulty}),rnd=rng(seed*31+7),p=PLAYERS[player],[me,foe]=m.blades;m.launch(p?.4+rnd()*.5:.5);
- let next=1,tap=.3,rush=0,lit=0,wasRush=false,wasLit=false;   // rush and lit: seconds left before this player answers
+ let next=1,plan=null,rush=0,lit=0,wasRush=false,wasLit=false;   // rush and lit: seconds left before this player answers
  while(m.state==='playing'){
-  if(p&&m.lock){if((tap-=STEP)<=0){m.mash(0);tap=(.7+rnd()*.6)/p.tap;}}
+  if(p&&m.lock){plan??=BEATS.map((at,n)=>{const off=(rnd()+rnd()-1)*p.beat;return off>GOOD?Infinity:Math.max(beatStart(n)+.02,at+off);});if(plan.some(at=>m.lockClock>=at&&m.lockClock-STEP<at))m.tap(0);}
   else if(p){
+   plan=null;
    const coming=foe.rush>.1&&Math.hypot(me.x-foe.x,me.z-foe.z)<4.5,said=answer(m,0);
    if(coming&&!wasRush&&rnd()<p.see)rush=p.react*(.3+rnd()*.3);wasRush=coming;
    if(said?.now&&!wasLit&&rnd()<p.see)lit=p.react;wasLit=!!said?.now;
@@ -29,10 +30,10 @@ function play(player,mine,rival,seed,difficulty){
  }
  return m.winner===0?1:m.winner===null?.5:0;
 }
-const rate=(player,level)=>{let won=0,n=0;for(const mine of STARTERS)for(const c of ROSTER)if(c.id!==mine){won+=play(player,mine,c.id,n*977+13,level);n++;}return Math.round(won/n*100);};
+const rate=(player,level)=>{let won=0,n=0;for(const mine of STARTERS)for(const c of ROSTER)for(let s=0;s<2;s++)if(c.id!==mine){won+=play(player,mine,c.id,n*977+13,level);n++;}return Math.round(won/n*100);};
 
 assert.deepEqual(Object.keys(LEVELS),LEVEL_ORDER,'the engine and the menus name the same levels');
-for(const key of ['think','wind','eager','nerve','tap'])LEVEL_ORDER.slice(1).forEach((id,i)=>{const a=LEVELS[LEVEL_ORDER[i]][key],b=LEVELS[id][key];assert(['think','wind'].includes(key)?b<a:b>a,`${id} must be sharper than the level below in ${key}`);});
+for(const key of ['think','wind','eager','nerve','beat'])LEVEL_ORDER.slice(1).forEach((id,i)=>{const a=LEVELS[LEVEL_ORDER[i]][key],b=LEVELS[id][key];assert(['think','wind','beat'].includes(key)?b<a:b>a,`${id} must be sharper than the level below in ${key}`);});
 // A trainer's save keeps the level and the rival they picked; an older save has neither.
 for(const [value,want] of [[{difficulty:'master',rival:31},['master',31]],[{difficulty:'pro',rival:0},['pro',0]],[{difficulty:'expert'},['expert',null]],[{difficulty:'boss',rival:33},['rookie',null]]]){
  const save=validateProgress('beybattleLeague',value);assert.deepEqual([save.difficulty,save.rival],want);

@@ -335,7 +335,8 @@ export class Display {
   case 'special': this.summonBeast(e.i, e.kind); break;
   case 'special-impact': this.bang(e); break;
   case 'lock': d.play('lock', {x:e.x, z:e.z}, .35); this.stadium.cheer(1); this.excitement = 1; break;
-  case 'lock-tap': d.shake(.035); break;
+  case 'lock-tap': if (e.mark) d.shake(e.mark*.06); break;
+  case 'downhill': if (!e.blocked) { d.shake(.35); this.stadium.cheer(.6); } break;
   case 'lock-end': d.follow(.55); d.shake(.8); this.aberration = 1; this.stadium.flash('#ffffff', 1); this.stadium.cheer(1); break;
   case 'finalspin': this.excitement = 1; this.stadium.cheer(.8); break;
   case 'finish': this.beginFinish(e); break;

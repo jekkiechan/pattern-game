@@ -49,7 +49,7 @@ def pointed(page,selector):
   return !q('coach-hand').hidden&&b.width>=44&&b.height>=44&&b.bottom<=innerHeight+1&&b.right<=innerWidth+1&&h.x>=b.x&&h.x<=b.right&&h.y>=b.y&&h.y<=b.bottom&&s.x<=b.x&&s.right>=b.right&&s.y<=b.y&&s.bottom>=b.bottom&&(!t.width||t.x>=0&&t.right<=innerWidth&&t.top>=0&&t.bottom<=b.top);}''',arg=selector)
 def coached(page,tap=False):
  """Do what the coach asks, on the real controls, until practice ends. Returns the moves done."""
- buttons={'dash':'#dash-button','guard':'#guard-button','counter':'#dash-button','special':'#special-button','gate':'#dash-button'}
+ buttons={'dash':'#dash-button','guard':'#guard-button','counter':'#dash-button','special':'#special-button','gate':'#dash-button','dive':'#dash-button'}
  press=page.tap if tap else page.click;moves=[]
  for _ in range(60):
   page.wait_for_function(f"__bey.screen!=='battle'||['ask','done'].includes({PHASE})")
@@ -59,13 +59,16 @@ def coached(page,tap=False):
   if move=='launch':
    pointed(page,'#launch-button');page.evaluate("new Promise(done=>{const f=()=>{if(Math.abs(parseFloat(document.getElementById('launch-marker').style.left)-49)>7)return requestAnimationFrame(f);document.getElementById('launch-button').click();done();};f();})")   # in the page, so a slow machine still stops it in the blue
   elif move in buttons:
-   pointed(page,buttons[move]);wrong='#guard-button' if move=='dash' else None
+   if move=='dive':page.mouse.up()
+   pointed(page,buttons[move]);wrong='#guard-button' if move in ('dash','dive') else None
    if wrong:page.evaluate("s=>document.querySelector(s).click()",wrong);assert page.evaluate('__bey.match.blades[0].guard')==0,'only the move being taught answers'
    press(buttons[move])
   elif move=='clash':
    pointed(page,'#clash-button')
-   for i in range(8):page.evaluate("document.getElementById('clash-button').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
-  elif move=='steer':
+   # One tap as each ring meets the gold one, timed in the page, so a slow machine still keeps the beat.
+   page.evaluate('''()=>{const tap=()=>document.getElementById('clash-button').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));tap();
+    let n=1;const f=()=>{const m=__bey.match;if(!m.lock||n>2)return;if(m.lockClock>=[.75,1.3,1.85][n]){tap();n++;}requestAnimationFrame(f);};f();}''')
+  elif move in ('steer','climb'):
    x,y=page.evaluate("(()=>{const r=document.getElementById('coach-dot').getBoundingClientRect();return [r.x,r.y];})()");page.mouse.move(x,y);page.mouse.down()
   elif move=='flick':
    page.mouse.up();page.evaluate('''()=>{const s=document.getElementById('scene'),r=s.getBoundingClientRect(),[a,b]=__bey.match.blades.map(b=>__bey.display.project(b.x,b.z,.1)),at=(t,p)=>s.dispatchEvent(new PointerEvent(t,{pointerId:1,button:0,clientX:r.x+p.x,clientY:r.y+p.y,bubbles:true}));const c=s.setPointerCapture;s.setPointerCapture=()=>{};at('pointerdown',a);at('pointermove',b);at('pointerup',b);s.setPointerCapture=c;}''')

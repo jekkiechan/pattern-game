@@ -24,7 +24,7 @@ function vivid(hex) {
  if (rgb[2] > .9 && rgb[0] < .15) rgb[1] = Math.max(rgb[1], .42); // bright navy tone-maps to lavender: lean to azure
  return rgb;
 }
-const freshState = () => ({guard:0, ready:0, warn:0, flame:0, special:0, blaze:0, kind:'', age:9, guardAge:9, warnMax:.6, hitAge:9, hitX:1, hitZ:0, dash:0, rail:0, wave:0, dirX:1, dirZ:0, drip:0, mote:0, lines:WHITE});
+const freshState = () => ({guard:0, ready:0, warn:0, high:0, flame:0, special:0, blaze:0, kind:'', age:9, guardAge:9, warnMax:.6, hitAge:9, hitX:1, hitZ:0, dash:0, rail:0, wave:0, dirX:1, dirZ:0, drip:0, mote:0, lines:WHITE});
 
 export class BattleFX {
  constructor({tier=2, motion=true, camera=null, shake=() => {}}={}) {
@@ -125,6 +125,7 @@ export class BattleFX {
    for (let j = 0; j < (this.tier ? 3 : 0); j++) { it = this.paint(ARC.SPIRAL, rgb, s.warn*(.4+k*.6), x, .16, z, .07); it.rot = j*TAU/3-t*7; it.dx = 2.1-k*.3; it.dy = 1.7; it.dz = .75; it.w = .5; arcs.write(it); }
    this.drip(s, dt*k*60, x, y+.1, z, FIRE);
   }
+  s.high = damp(s.high, on && this.above(i) ? 1 : 0, 14, dt); if (s.high > .02) this.lane(i, s.high);
   if (s.guard > .02) {
    // The first moments of a shield can counter: they read gold, then blue.
    const fresh = b.guard >= .7 && !b.perfectUsed, it = this.paint(SHELL.DOME, fresh ? GOLD : SHIELD, s.guard*(1.05+.5*Math.exp(-s.guardAge*7)), x+f.up.x*.22, y+.24, z+f.up.z*.22, 1.12+.08*Math.exp(-s.hitAge*9));
@@ -152,10 +153,15 @@ export class BattleFX {
   const f = this.fighters[i], b = f.blade, {floor, shells} = this.layers, {x, y, z} = f.pos;
   const ring = (style, rgb, size, alpha=1) => { const it = this.paint(style, rgb, alpha, x, .04, z, size); it.t = style === FLOOR.WARN ? 1 : 0; it.dx = .4; floor.write(it); };
   if (b.warning > 0) ring(FLOOR.WARN, ALERT, 1.8, .6);
-  if (b.counterReady > 0) ring(FLOOR.STAR, GOLD, 1.5);
+  if (b.counterReady > 0) ring(FLOOR.STAR, GOLD, 1.5); if (this.above(i)) this.lane(i, 1);
   if (b.guard > 0 || b.specialTime > 0 && b.specialType === 'guard' && !this.signatures[i]?.active) { const it = this.paint(SHELL.DOME, b.guard > 0 ? SHIELD : this.color[i], 1, x, y+.24, z, 1.12); it.t = 1; it.dw = -1; shells.write(it); }
   if (b.specialTime > 0 && !this.signatures[i]?.active) { ring(FLOOR.MARK, this.color[i], 1.75); const sigil = {guard:FLOOR.HEX, mend:FLOOR.ROSETTE, counter:FLOOR.STAR, drain:FLOOR.VORTEX}[b.specialType]; if (sigil !== undefined) ring(sigil, b.specialType === 'mend' ? LEAF : this.color[i], 1.4, .8); }
   if (this.match?.lock && !i) { const foe = this.fighters[1], it = this.paint(FLOOR.MARK, WHITE, .8, (x+foe.pos.x)/2, .04, (z+foe.pos.z)/2, 2.1); floor.write(it); }
+ }
+ // Above the rival with a dash to spare: the way down lights up. A computer rival shows it only as it winds up, as a warning.
+ above(i) { const b = this.fighters[i].blade; return b.high > 0 && b.dashCD <= 0 && b.rush <= 0 && !this.match.lock && (!i || this.match.versus || b.warning > 0); }
+ lane(i, alpha) {
+  const a = this.fighters[i].pos, b = this.fighters[1-i].pos, dx = b.x-a.x, dz = b.z-a.z, it = this.paint(FLOOR.LANE, i && !this.match.versus ? DANGER : this.team[i], alpha, a.x, .05, a.z, clamp(Math.hypot(dx, dz)-.5, 1.7, 5.5)); it.rot = -Math.atan2(dz, dx); this.layers.floor.write(it);
  }
  // Glowing flecks that rise off a charged blade; `amount` is a running budget.
  drip(s, amount, x, y, z, rgb) {
@@ -327,10 +333,10 @@ export class BattleFX {
    this.light(i, x, y+.8, z, WHITE, 34, .3);
   });
  }
- onDash({i, counter}) {
-  const f = this.fighters[i], s = this.states[i], b = f.blade, {x, y, z} = f.pos, v = Math.hypot(b.vx, b.vz), to = this.facing(i), dx = v > .5 ? b.vx/v : to.x, dz = v > .5 ? b.vz/v : to.z, rgb = s.lines = counter ? GOLD : this.team[i];
+ onDash({i, counter, downhill}) {
+  const f = this.fighters[i], s = this.states[i], b = f.blade, {x, y, z} = f.pos, v = Math.hypot(b.vx, b.vz), to = this.facing(i), dx = v > .5 ? b.vx/v : to.x, dz = v > .5 ? b.vz/v : to.z, rgb = s.lines = counter ? GOLD : downhill ? WHITE : this.team[i];
   s.dash = .42; s.dirX = dx; s.dirZ = dz;
-  this.ring(x, z, rgb, .5, counter ? 3 : 2.3, .38, 1); this.dust(x-dx*.4, z-dz*.4, 6, .9);
+  this.ring(x, z, rgb, .5, counter || downhill ? 3 : 2.3, .38, 1); this.dust(x-dx*.4, z-dz*.4, 6, .9);
   this.jet(ENERGY, x, y+.3, z, -dx, -dz, .7, 46, 9, 2.4, .4, rgb, .034); this.jet(STEEL, x, y+.05, z, -dx, -dz, .9, 60, 10, 3.6, .45, WHITE, .024);
   this.sprite(SPRITE.STAR, x-dx*.5, y+.3, z-dz*.5, rgb, .7, 1.6, .12); this.light(0, x, y+.7, z, rgb, 24, .22);
  }
@@ -351,6 +357,12 @@ export class BattleFX {
   for (let j = 0; j < 2; j++) { const it = this.sprite(SPRITE.SLASH, px, y+.55, pz, GOLD, 1.9, 2.5, .42, 1.25).wait(j*.07); it.rot = .5+j*2.2; it.fade = .7; it.dy = 1.6; }
   this.nova(x, y+.35, z, GOLD, .5, 2.2, .4); this.ring(px, pz, GOLD, .3, 3.6, .5, 1.3); this.sprite(SPRITE.STAR, px, y+.5, pz, GOLD, 1, 2.4, .1);
   this.jet(ENERGY, px, y+.4, pz, n.x, n.z, .8, 80, 15, 5, .5, GOLD, .038); this.jet(STEEL, px, y+.4, pz, n.x, n.z, 1.1, 130, 14, 6, .6, WHITE); this.light(0, px, y+1, pz, GOLD, 64, .3);
+ }
+ // The full weight of a dash from above: the bowl cracks and steel flies on down the slope.
+ onDownhill({i, x, z, blocked}) {
+  if (blocked) return; const n = this.facing(i), y = floorAt(x, z)+.4, rgb = this.team[i];
+  this.crack(x, z, FIRE, 2.6, 1.2); this.ring(x, z, rgb, .4, 4.6, .55, 1.2); this.nova(x, y-.1, z, rgb, .4, 2, .38);
+  this.jet(STEEL, x, y, z, n.x, n.z, .8, 180, 17, 5, .65, WHITE, .032); this.dust(x, z, 12, 1.6); this.light(0, x, y+.7, z, FIRE, 70, .3);
  }
  onRail({i}) {
   const {x, y, z} = this.fighters[i].pos; this.states[i].rail = .85;
@@ -407,10 +419,10 @@ export class BattleFX {
   this.sprite(SPRITE.BURST, x, y+.45, z, GOLD, 1.2, 3.8, .34, 1).fade = .6; this.sprite(SPRITE.STAR, x, y+.45, z, WHITE, 1, 2.6, .1); this.ring(x, z, this.team[0], .4, 5, .6, 1.2); this.ring(x, z, this.team[1], .4, 3.6, .55, 1.2, .08);
   const n = this.facing(0); this.grind(x, y+.42, z, n.x, n.z, .8, 1, 1); this.crack(x, z, FIRE, 1.9, 1.6); this.dust(x, z, 10, 1.5); this.light(0, x, y+1, z, WHITE, 80, .4);
  }
- onLockTap({i}) {
-  const l = this.lock; if (!l) return;
-  const {x, y, z} = this.fighters[i].pos, n = this.facing(i); l.tap[i] = 1; l.lead = clamp(l.lead+(i ? -.12 : .12), -1, 1);
-  this.jet(ENERGY, x-n.x*.5, y+.4, z-n.z*.5, n.x, n.z, 1.1, 22, 9, 3.4, .32, this.team[i], .036); this.ring(x, z, this.team[i], .7, 1.9, .26, .7);
+ onLockTap({i, mark}) {
+  const l = this.lock; if (!l) return; l.lead = this.match.lockLead(); if (!mark) return;
+  const {x, y, z} = this.fighters[i].pos, n = this.facing(i); l.tap[i] = mark/2;
+  this.jet(ENERGY, x-n.x*.5, y+.4, z-n.z*.5, n.x, n.z, 1.1, 40*mark, 6+4*mark, 3.4, .36, this.team[i], .036); this.ring(x, z, mark > 1 ? GOLD : this.team[i], .7, 1.4+mark*.7, .3, .5*mark);
  }
  drawLock(dt) {
   const l = this.lock, [a, b] = this.fighters, grind = this.match.lock, {floor, shells, sprites} = this.layers, x = grind ? grind.x : (a.pos.x+b.pos.x)/2, z = grind ? grind.z : (a.pos.z+b.pos.z)/2, y = floorAt(x, z), n = this.facing(0), t = this.time;
@@ -469,4 +481,4 @@ export class BattleFX {
   }
  }
 }
-const HANDLERS = {clash:'onClash', launch:'onLaunch', dash:'onDash', guard:'onGuard', block:'onBlock', perfect:'onPerfect', counter:'onCounter', rail:'onRail', wall:'onWall', finalspin:'onFinalSpin', special:'onSpecial', 'special-impact':'onImpact', lock:'onLock', 'lock-tap':'onLockTap', 'lock-end':'onLockEnd', finish:'onFinish'};
+const HANDLERS = {clash:'onClash', launch:'onLaunch', dash:'onDash', guard:'onGuard', block:'onBlock', perfect:'onPerfect', counter:'onCounter', downhill:'onDownhill', rail:'onRail', wall:'onWall', finalspin:'onFinalSpin', special:'onSpecial', 'special-impact':'onImpact', lock:'onLock', 'lock-tap':'onLockTap', 'lock-end':'onLockEnd', finish:'onFinish'};
