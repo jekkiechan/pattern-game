@@ -5,12 +5,12 @@ def body(browser):
  page.add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded=1;localStorage.setItem('beybattleLeague',JSON.stringify({player:31,league:%s}))}"%json.dumps(ALL_WON));load(page)
  page.screenshot(path=str(OUT/'desktop-home.png'))
  print('Roster and duel flow',flush=True)
- page.click('#play-duel');page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==33
+ page.click('#play-duel');page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==34
  assert not page.locator('#special-desc').is_visible()
  # The big card: a tap turns it over to the exact numbers, the arrows leaf through the collection, and closing it changes nothing.
  was=page.evaluate('__bey.selected');page.click('#see-card');front=page.locator('.card-front .bey-card');assert front.is_visible() and 'THE PATTERN' in front.inner_text()
  page.screenshot(path=str(OUT/'card-front.png'));page.click('.card-turn');assert page.locator('.card-turn.over').count()==1 and page.locator('.move-meter b').all_inner_texts()==['−41'] and page.locator('#special-desc').is_visible()
- page.wait_for_timeout(500);page.screenshot(path=str(OUT/'card-back.png'));page.keyboard.press('ArrowRight');assert page.locator('.card-turn.over').count()==0 and 'THE UNKNOWN' in front.inner_text()
+ page.wait_for_timeout(500);page.screenshot(path=str(OUT/'card-back.png'));page.keyboard.press('ArrowRight');assert page.locator('.card-turn.over').count()==0 and 'THE TAR' in front.inner_text()
  # It turns with the pointer: held half way, let go past a third, back again, and a short drag falls back.
  # A mouse passing over already tips it by up to 16 degrees, and the drag starts from there.
  still="document.querySelector('.card-turn').getAnimations().every(a=>a.playState!=='running')";page.wait_for_timeout(50);page.wait_for_function(still);box=page.locator('.card-space').bounding_box();y=box['y']+box['height']/2;left=box['x']+box['width']*.2
@@ -24,17 +24,17 @@ def body(browser):
  assert not page.locator('#card-count').inner_text(),'the hint goes once they have done it'
  drag(.5);assert page.locator('.card-turn.over').count()==0;drag(.15);assert page.locator('.card-turn.over').count()==0,'a nudge falls back'
  page.keyboard.press('Escape');assert page.evaluate('__bey.selected')==was
- # A second tap on the chosen blade picks its card up; so does home, which leafs through all 33.
+ # A second tap on the chosen blade picks its card up; so does home, which leafs through all 34.
  page.click('#blade-grid [aria-pressed="true"]');assert page.locator('#card-dialog').is_visible();page.keyboard.press('Escape')
- page.click('#see-card');page.click('#card-next');page.click('#card-pick');assert page.evaluate('__bey.selected')==32 and not page.locator('#card-dialog').is_visible()
- # The rival is picked from all 33, or left to chance. A second tap reads its card, which cannot be used.
- page.click('#rival-card');rivals=page.locator('#rival-list .blade-card');assert rivals.count()==34 and rivals.first.get_attribute('aria-pressed')=='true','a surprise until one is picked'
+ page.click('#see-card');page.click('#card-next');page.click('#card-pick');assert page.evaluate('__bey.selected')==33 and not page.locator('#card-dialog').is_visible()
+ # The rival is picked from all 34, or left to chance. A second tap reads its card, which cannot be used.
+ page.click('#rival-card');rivals=page.locator('#rival-list .blade-card');assert rivals.count()==35 and rivals.first.get_attribute('aria-pressed')=='true','a surprise until one is picked'
  pick=page.locator('#rival-list [data-id="19"]');pick.click();assert pick.get_attribute('aria-pressed')=='true' and page.locator('#rival-list [aria-pressed="true"]').count()==1
  name=page.locator('#rival-name').text_content();assert name==page.evaluate('__bey.roster[19].name') and name in page.locator('#rival-go').inner_text().upper()
  pick.click();assert name in front.inner_text().upper() and not page.locator('#card-next').is_visible();page.screenshot(path=str(OUT/'rival-card.png'))
- page.click('#card-pick');assert page.locator('#rival-dialog').is_visible() and page.evaluate('__bey.selected')==32;page.screenshot(path=str(OUT/'rival-picker.png'));page.keyboard.press('Escape')
- page.wait_for_function("!document.querySelector('#rival-list .blade-card')")   # its 33 cards rest once the sheet is closed
- page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==33
+ page.click('#card-pick');assert page.locator('#rival-dialog').is_visible() and page.evaluate('__bey.selected')==33;page.screenshot(path=str(OUT/'rival-picker.png'));page.keyboard.press('Escape')
+ page.wait_for_function("!document.querySelector('#rival-list .blade-card')")   # its 34 cards rest once the sheet is closed
+ page.click('[data-filter="all"]');assert page.locator('.blade-card').count()==34
  page.fill('#blade-search','not a blade');assert page.locator('#empty-search').is_visible()
  page.fill('#blade-search','god tier');assert page.locator('.blade-card').count()==1,'search knows tiers'
  page.fill('#blade-search','the pattern');assert page.locator('.blade-card').count()==1
@@ -71,7 +71,7 @@ def body(browser):
  page.click('#result-next');assert page.evaluate('__bey.session.score')==[0,0]
  print('Model cache',flush=True)
  # All models build, thumbnails and GPU model cache remain bounded.
- page.evaluate("__bey.setup('duel')");page.evaluate('for(let i=0;i<33;i++)__bey.display.snapshot(i)')
+ page.evaluate("__bey.setup('duel')");page.evaluate('for(let i=0;i<34;i++)__bey.display.snapshot(i)')
  render=page.evaluate('__bey.display.stats()');assert render['models']<=8
  # Ditto matches need a separate scene object for each fighter.
  page.click('#start-match')

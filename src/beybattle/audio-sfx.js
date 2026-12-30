@@ -98,6 +98,10 @@ export const TAPES={
   t.tone({at:.8,time:1.05,freq:path([0,196],[1,150]),shape:'saw',gain:.22,am:s=>.7+.3*Math.sin(s*38),env:hit(.12,1.6)});return t.drive(2.2).finish();},
  // Obsidian Fang: a coat of glass bursts through stone in three waves.
  sigThorns:rate=>{const t=new Tape(rate,1.9,48);[.12,.29,.46].forEach((at,i)=>{crack(t,at,1.8,1100,.03);boom(t,at,.3,260-i*30,84,.8);const shards=[];for(let k=0;k<11;k++)shards.push(at+t.random()*.16);grains(t,shards,(s,u,r)=>{const f=1500+r()*3400+i*300;t.ring([[f,1,.10+r()*.25],[f*2.1,.5,.09]],{at:s,gain:.3+.4*r()});});});t.tone({at:.1,time:1.6,freq:path([0,58],[1,43]),shape:'saw',gain:.3,am:s=>.6+.4*Math.sin(s*66),env:hit(.1,1.4)});return t.drive(1.9).finish();},
+ // The Tar: eight barriers slam down one after another over a truck's engine, then the wall shuts and its horn sounds.
+ sigRoad:rate=>{const t=new Tape(rate,2.5,49);t.tone({time:1.45,freq:path([0,38],[1,66]),shape:'saw',gain:.42,am:s=>.55+.45*Math.sin(s*(120+70*s)),env:swell(.9,1.1)});t.filter('low',900,.9);
+  for(let j=0;j<8;j++){const at=.28+j*.055;boom(t,at,.2,240-j*9,92,.55);plastic(t,at,.5,.5+.03*j);crack(t,at,.5,1100,.012);}
+  boom(t,1.42,.9,230,50,1.5,1.9);metal(t,250,{at:1.42,gain:.6,decay:.8,bright:.8});crack(t,1.42,1.8,900,.03);for(const n of [45,49,52])for(const f of [.996,1.004])t.tone({at:1.5,time:.92,freq:midi(n)*f,shape:'saw',gain:.2,env:path([0,0],[.06,1],[.72,.9],[1,0])});return t.drive(2.2).finish();},
  click:rate=>{const t=new Tape(rate,.07,36);t.ring([[1320,1,.03],[2510,.5,.018]]);t.tone({time:.035,freq:path([0,900],[1,520]),gain:.6,env:hit(.03,2)});return t.finish();},
 };
 
@@ -130,6 +134,7 @@ export const EFFECTS={
  'sig-jaws':signature('sigJaws',.95),
  'sig-void':signature('sigVoid',1),
  'sig-thorns':signature('sigThorns',.95),
+ 'sig-road':signature('sigRoad',.95),
  // What the top-tier moves count, one step higher each time so the ear can count too.
  tile:({n})=>({gap:.05,layers:[{tape:'glass',rate:2**(STEPS[n]/12)*.75,gain:.6,send:.35,key:1},{tape:'thump',rate:1.4,gain:.35}]}),
  gate:({n})=>({gap:.05,layers:[{tape:'ping',rate:2**(STEPS[n]/12)*.7,gain:.55,send:.3,key:1},{tape:'whoosh',rate:.9+n*.07,gain:.5,send:.1}]}),
@@ -141,6 +146,8 @@ export const EFFECTS={
  'rock-miss':()=>({gap:.05,duck:.25,layers:[{tape:'boom',rate:vary(.06)*1.1,gain:.6,decay:.7,send:.2},{tape:'land',rate:.7,gain:.7}]}),
  thorn:({n})=>({gap:.05,layers:[{tape:'glass',rate:.5*2**(STEPS[n]/12),gain:.5,send:.15},{tape:'slash',rate:1.3,gain:.3}]}),
  'thorns-out':({n})=>({gap:.2,duck:.45,layers:[{tape:'shatter',rate:.85,gain:.55+.08*n,send:.3},{tape:'whoosh',rate:1.25,gain:.8}]}),
+ crack:()=>({gap:.2,duck:.35,layers:[{tape:'shatter',rate:.55,gain:.6,decay:.6,send:.2},{tape:'thump',rate:.8,gain:.8}]}),
+ shatter:()=>({gap:.2,duck:.6,layers:[{tape:'shatter',rate:.7,gain:.95,send:.3},{tape:'boom',rate:1.05,gain:.8,send:.3},{tape:'clash0',rate:.7,gain:.5,send:.3}]}),
  'special-miss':()=>({gap:.1,layers:[{tape:'whoosh',rate:.6,gain:.55,send:.25},{tape:'drop',rate:1.3,gain:.3}]}),
  roar:({power:p,pitch=1})=>{const light=clamp((pitch-1.05)/.7);return{gap:.2,duck:.55,layers:[{tape:'roar',rate:pitch,gain:mix(.65,.85,p)*(1-.45*light),send:.3},light>0&&{tape:'cry',rate:mix(.62,1.25,light),gain:.42*light,send:.35},pitch<.8&&{tape:'boom',at:.1,rate:.9,gain:.4,send:.2}]};},
  'special-impact':({power:p})=>({gap:.08,duck:.6,layers:[{tape:'boom',rate:vary(.05),gain:mix(.75,1,p),send:.3},{tape:'clash'+Math.floor(Math.random()*4),rate:.82*vary(.05),gain:mix(.4,.75,p),send:.35},{tape:'blast',rate:1.1,gain:mix(.3,.55,p),send:.2}]}),

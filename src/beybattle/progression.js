@@ -1,10 +1,12 @@
 // League medals describe completed challenges, never hidden stat bonuses.
 // Everyone starts with STARTERS, one blade of each style. Beating a tier wins its `prize`: that tier's blades, with
-// the Advanced ones shared out over the first three so every win brings something. THE UNKNOWN takes every star.
+// the Advanced ones shared out over the first three so every win brings something. Stars win the rest: THE TAR takes 18, THE UNKNOWN every one.
 // What a player owns is worked out from the medals and never saved, so it cannot be lost or drift.
 // How well a computer rival plays, gentlest first. What each one means is LEVELS in engine.js.
 export const LEVEL_ORDER=['rookie','challenger','pro','expert','master'];
-export const STARTERS=[16,15,11,17],STAR_PRIZE=32;
+export const STARTERS=[16,15,11,17];
+// As many as ROSTER holds (tests/progression.mjs checks). The account script checks saves on every page and should not carry the whole roster.
+export const BLADE_COUNT=34;
 export const LEAGUE = [
  {name:'Novice',prize:[4],rival:15,arena:'stadium',difficulty:'rookie',theme:'First sparks',tip:'Learn the rhythm: dash in, then guard the reply.',goals:[['rushHits',2,'Land 2 dash hits'],['guards',1,'Block 1 hit']]},
  {name:'Apprentice',prize:[7],rival:16,arena:'stadium',difficulty:'rookie',theme:'Find your timing',tip:'Watch the orange warning. Guard as the rush begins.',goals:[['guards',2,'Block 2 hits'],['cleanLaunches',1,'Make 1 clean launch']]},
@@ -17,6 +19,9 @@ export const LEAGUE = [
  {name:'God',prize:[31],rival:31,arena:'stadium',difficulty:'master',theme:'Master the pattern',tip:'The final rival waits for openings. Guard, counter, then unleash your special.',goals:[['perfects',3,'Make 3 perfect guards'],['counters',2,'Land 2 counter-dashes']]}
 ];
 
+// [blade, stars it takes], the nearest first.
+export const STAR_PRIZES=[[33,18],[32,LEAGUE.length*3]];
+
 export function readLeague(value){
  const medals=LEAGUE.map((_,i)=>Math.max(0,Math.min(3,Number.isInteger(value?.medals?.[i])?value.medals[i]:0)));
  // A later unlock must follow a completed earlier challenge.
@@ -25,9 +30,12 @@ export function readLeague(value){
 }
 export function unlockedTier(league){const first=league.medals.findIndex(n=>n===0);return first<0?LEAGUE.length-1:first;}
 export function totalStars(league){return league.medals.reduce((a,b)=>a+b,0);}
-export function ownedBlades(league){return new Set([...STARTERS,...LEAGUE.flatMap((tier,i)=>league.medals[i]?tier.prize:[]),...(totalStars(league)===LEAGUE.length*3?[STAR_PRIZE]:[])]);}
+export function ownedBlades(league){return new Set([...STARTERS,...LEAGUE.flatMap((tier,i)=>league.medals[i]?tier.prize:[]),...STAR_PRIZES.filter(([,stars])=>totalStars(league)>=stars).map(([id])=>id)]);}
 // How a blade is won, in the few words a button can hold. Empty for the starters.
-export function howToWin(id){const tier=LEAGUE.find(t=>t.prize.includes(id));return tier?`Beat ${tier.name} tier`:id===STAR_PRIZE?`Win all ${LEAGUE.length*3} stars`:'';}
+export function howToWin(id){
+ const tier=LEAGUE.find(t=>t.prize.includes(id));if(tier)return `Beat ${tier.name} tier`;
+ const stars=STAR_PRIZES.find(([blade])=>blade===id)?.[1];return stars?`Win ${stars===LEAGUE.length*3?'all ':''}${stars} stars`:'';
+}
 export function challengeGoals(index,stats={},won=false){return [
  {label:'Win the duel',done:won,value:won?1:0,target:1},
  ...LEAGUE[index].goals.map(([key,target,label])=>({label,done:(stats[key]||0)>=target,value:Math.min(target,stats[key]||0),target}))

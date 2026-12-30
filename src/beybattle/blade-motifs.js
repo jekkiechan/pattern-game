@@ -12,16 +12,16 @@ const TRIM = [
  ['#0c5a5a', 'gold', 'gold'], ['#2f6fe0', 'steel', 'gold', '#1d4fb8'], ['#f7b030', 'gold', 'gold'], ['#2f86b5', 'steel', 'steel', '#12608c'], ['#5a2a98', 'gold', 'gold', '#4b1f86'],
  ['#3a1c66', 'gun', 'violet'], ['#1d356e', 'steel', 'steel', '#16357e'], ['#f4f7fc', 'steel', 'steel', '', '', '#ff2436'], ['#2b2320', 'copper', 'gold', '#7a1c08', '', '#ff8a2a'], ['#0e4a4a', 'gold', 'gold', '#0b4d3c'],
  ['#f0e4ff', 'gold', 'gold'], ['#2c1d55', 'violet', 'steel'], ['#11201f', 'gun', 'steel'], ['#5a1a08', 'copper', 'copper'], ['#0d5a86', 'blue', 'steel'],
- ['#2c0a12', 'steel', 'gold'], ['#f6efe0', 'gold', 'gold', '#43278c', '', '#a06bff'], ['#07060c', 'night', 'night', '#010103', 'pearl', '#ece7ff']
+ ['#2c0a12', 'steel', 'gold'], ['#f6efe0', 'gold', 'gold', '#43278c', '', '#a06bff'], ['#07060c', 'night', 'night', '#010103', 'pearl', '#ece7ff'], ['#30343d', 'gun', 'steel', '#0c0e12', 'steel', '#c8ff24']
 ];
-const GLOWING = new Set([5, 20, 23, 26, 27, 28, 29, 31, 32]); // blades whose seams are lit
+const GLOWING = new Set([5, 20, 23, 26, 27, 28, 29, 31, 32, 33]); // blades whose seams are lit
 const PEARL = new Set(['pegasus', 'unicorn', 'orion', 'eye', 'pattern']); // plastics with a colour-shifting coat
 export function palette(cfg) {
  const [second, contact, trim, plate, crest, light] = TRIM[cfg.id] || TRIM[0], metal = k => style('hard', METALS[k][0], .86, METALS[k][1]), lit = GLOWING.has(cfg.id);
  const pearl = PEARL.has(cfg.motif) ? .3 : 0, matte = cfg.motif === 'unknown', coat = matte ? 'hard' : 'shell', main = style(coat, cfg.color, matte ? 0 : .38, matte ? .8 : .24, pearl), // nothing shines on nothing
    hsl = main.c.getHSL({});
  // Near-black plastics need a little body colour or they vanish against the stadium floor.
- if (hsl.l < .035 && !matte) main.c.lerp(new T.Color(cfg.accent), .09);
+ if (hsl.l < .035 && !matte) main.c.lerp(new T.Color(cfg.accent), cfg.motif === 'tar' ? .03 : .09);
  return {
   main, rim:hsl.l > .6 ? tinted(main, cfg.accent, .6) : main, second:style(coat, second, matte ? 0 : .25, matte ? .8 : .28, pearl), accent:style('shell', cfg.accent, .3, .22), plate:tinted(style('shell', plate || cfg.color, .2, .3), '#05070c', plate ? .3 : .6),
   metal:metal(contact), trim:metal(trim), crest:metal(crest || trim), dark:style('hard', '#39414e', .7, .42), black:style('hard', '#14171d', 0, .55), bone:style('hard', '#f3e6c8', 0, .34), tooth:style('hard', '#f2f8fb', .1, .25),
@@ -267,6 +267,18 @@ export const MOTIF = {
    for (const [u, r, w] of [[.02, 1.02, .013], [.3, .86, .01]]) L.sweep([[.62, u+.3, TOP+.13, w, .045], [.72, u+.16, TOP+.12, w, .045], [r-.08, u+.04, TOP+.08, w*.8, .045], [r, u, TOP+.045, .002, .02]], ridge(thread), {steps:12});
   });
   ring(.6, .045, TOP+.17, {...P.glow, e:1.3}); ring(.68, .012, TOP+.145, thread);
+ },
+ tar(L, P, n) { // a ring road, and four more that climb over it and curl down at the rim
+  const c = Math.round(96*L.q)+8, road = style('hard', '#15171b', .05, .62), kerb = style('hard', '#23262d', .1, .5), paint = style('hard', '#eef4e6', 0, .4, .25), y = TOP+.07;
+  L.loft([circle(1.01, c), circle(.62, c)], [[.02, TOP-.03], [0, TOP, kerb], [0, y, kerb], [.025, y+.02, kerb], [.03, y+.012, road]], {cap:road});
+  for (const [r, w] of [[.962, .022], [.688, .022]]) L.loft([circle(r, c), circle(r-w, c)], [[0, y], [0, y+.022, paint]], {cap:paint});
+  const dash = (u, w) => [[.795, u-w, 1], [.855, u-w, 1], [.855, u+w, 1], [.795, u+w, 1]];
+  L.repeat(n*3, () => L.loft([L.trace(dash(0, .07))], [[0, y], [0, y+.026, P.glow]], {cap:P.glow}));
+  L.repeat(n, () => {
+   const arm = [[.46, .34, TOP+.13, .1, .1], [.68, .3, TOP+.2, .125, .1], [.92, .12, TOP+.17, .13, .1], [1.07, -.14, TOP+.06, .11, .1], [1.05, -.36, TOP-.05, .03, .05]], over = (k, w, up) => arm.map(([r, u, h, wide], i) => [r, u, h+up, i === 4 ? .004 : wide*w, .03]);
+   L.sweep(arm, [[-1, 0], [-1, .7, P.main], [-.86, 1, P.main], [-.74, 1, paint], [-.66, 1, road], [.66, 1, road], [.74, 1, paint], [.86, 1, P.main], [1, .7, P.main], [1, 0, P.main]], {steps:22});
+   for (const [i, k] of [[0, .35], [1, .4], [2, .4]]) { const [a, b] = [arm[i], arm[i+1]], mid = t => a.map((v, j) => lerp(v, b[j], t)); const p = mid(.3), q = mid(.3+k); L.sweep([[p[0], p[1], p[2]+.085, .018, .03], [q[0], q[1], q[2]+.085, .018, .03]], [[-1, 0], [-1, 1, P.glow], [1, 1, P.glow], [1, 0, P.glow]], {steps:4}); }
+  });
  }
 };
 

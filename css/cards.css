@@ -5,7 +5,7 @@
 .bey-card { --cut:polygon(0 0,100% 0,100% 91%,50% 100%,0 91%); }
 .bey-card:is(.t-advanced,.t-elite,.t-champion), .blade-card:is(.t-advanced,.t-elite,.t-champion) { --cut:polygon(9% 0,91% 0,100% 6.5%,100% 91%,50% 100%,0 91%,0 6.5%); }
 .bey-card:is(.t-legendary,.t-mythical), .blade-card:is(.t-legendary,.t-mythical) { --cut:polygon(0 5%,8% 5%,15% 1.5%,38% 1.5%,50% 0,62% 1.5%,85% 1.5%,92% 5%,100% 5%,100% 90%,50% 100%,0 90%); }
-.bey-card:is(.t-transcendent,.t-unknown,.t-god), .blade-card:is(.t-transcendent,.t-unknown,.t-god) { --cut:polygon(0 3%,10% 6%,20% 2.5%,38% 2.5%,50% 0,62% 2.5%,80% 2.5%,90% 6%,100% 3%,100% 44%,97% 47%,97% 53%,100% 56%,100% 89%,50% 100%,0 89%,0 56%,3% 53%,3% 47%,0 44%); }
+.bey-card:is(.t-transcendent,.t-unknown,.t-immortal,.t-god), .blade-card:is(.t-transcendent,.t-unknown,.t-immortal,.t-god) { --cut:polygon(0 3%,10% 6%,20% 2.5%,38% 2.5%,50% 0,62% 2.5%,80% 2.5%,90% 6%,100% 3%,100% 44%,97% 47%,97% 53%,100% 56%,100% 89%,50% 100%,0 89%,0 56%,3% 53%,3% 47%,0 44%); }
 .bey-card { container-type:inline-size; position:relative; isolation:isolate; display:block; width:100%; aspect-ratio:5/7; color:#fff; text-align:center; -webkit-user-select:none; user-select:none; }
 .bey-card > .tier-frame { position:absolute; inset:0; padding:max(2px,1.6cqw); }
 .bey-card :is(.tier-frame,.bc-inlay,.bc-line,.tier-face) { border-radius:0; -webkit-clip-path:var(--cut); clip-path:var(--cut); }
@@ -26,10 +26,11 @@
 .bey-card.rich > .blade { top:25.5%; width:62%; height:26%; }
 .bc-burst { position:absolute; z-index:-1; inset:-9% -13%; background:radial-gradient(closest-side,var(--tc),transparent); opacity:.34; }
 .bc-gem { position:absolute; z-index:3; left:50%; bottom:-1.5%; width:max(11px,9.5cqw); aspect-ratio:1; transform:translateX(-50%) rotate(45deg); border-radius:18%; background:linear-gradient(135deg,#fff 8%,var(--tc) 42%,#0a1433 130%); box-shadow:0 0 0 max(1.5px,1.1cqw) #0a0d22,0 0 0 max(2.5px,1.9cqw) var(--tc); }
-.t-legendary { --lit:#ffe59a; --deep:#7a4300; } .t-mythical { --lit:#ffd0f3; --deep:#5c0a78; } .t-transcendent { --lit:#e4fdff; --deep:#0a3f9c; } .t-unknown { --lit:#f4f1ff; --deep:#0b0914; } .t-god { --lit:#fff; --deep:#3a1f8a; }
+.t-legendary { --lit:#ffe59a; --deep:#7a4300; } .t-mythical { --lit:#ffd0f3; --deep:#5c0a78; } .t-transcendent { --lit:#e4fdff; --deep:#0a3f9c; } .t-unknown { --lit:#f4f1ff; --deep:#0b0914; } .t-immortal { --lit:#f1ffc0; --deep:#22260f; } .t-god { --lit:#fff; --deep:#3a1f8a; }
 .bey-card.rich .tier-face { background:radial-gradient(ellipse 78% 46% at 52% 30%,var(--lit),var(--tc) 26%,var(--deep) 66%,#0a0d22); }
 .bey-card.t-mythical .tier-face { background:radial-gradient(ellipse 80% 48% at 52% 30%,#ff8fdc,#a81590 34%,#3d0656 70%,#0a0d22); }
 .bey-card.t-unknown .tier-face { background:radial-gradient(ellipse 80% 48% at 54% 27%,#b9b0ea,#5d5491 34%,#181430 68%,#030207); }
+.bey-card.t-immortal .tier-face { background:radial-gradient(ellipse 80% 48% at 54% 27%,#a9bf4e,#5a6a2c 34%,#1c2118 68%,#060708); }
 .bey-card.t-god .tier-face { background:radial-gradient(ellipse 84% 50% at 52% 30%,#a56bff,#4b1fb0 36%,#1a0b52 68%,#0a0d22); }
 .bey-card.rich .tier-face::before { opacity:1; background:repeating-conic-gradient(#ffffff3d 0 6deg,transparent 6deg 18deg); }
 .bey-card.rich .tier-face::after { background:linear-gradient(180deg,transparent 45%,#070a1cc7 58%,#070a1cf0 74%,var(--deep)); }
@@ -40,8 +41,10 @@
 .shiny .bc-foil { position:absolute; z-index:0; inset:0 -60%; background:repeating-linear-gradient(112deg,transparent 0 7%,#ff8fe04d 9%,#ffe98a59 11%,#8ff5d04d 13%,#7fc4ff59 15%,transparent 18% 25%); mix-blend-mode:screen; }
 .t-transcendent .bc-foil { background:repeating-linear-gradient(64deg,transparent 0 5%,#ffffff40 5% 5.6%,#8ffcff2e 5.6% 10%,transparent 10% 14%),repeating-linear-gradient(118deg,transparent 0 7%,#ffffff38 7% 7.5%,#4aa8ff3d 7.5% 13%,transparent 13% 17%); }
 .t-unknown .bc-foil { background:repeating-radial-gradient(ellipse 100% 62% at 54% 25%,transparent 0 7%,#f4f1ff3d 7.6% 8.2%,transparent 9% 13%); }
+.t-immortal .bc-foil { background:repeating-linear-gradient(118deg,transparent 0 9%,#e6ff8a33 9.6% 11.4%,transparent 12% 15%); }
 .t-god .bc-foil { background:repeating-linear-gradient(112deg,transparent 0 3%,#ff8fe07a 6%,#ffe98a85 8.5%,#8ff5d07a 11%,#7fc4ff85 13.5%,#b79bff7a 16%,transparent 19% 22%); opacity:.8; }
-.shiny .bc-burst { opacity:.62; } .t-transcendent > .bc-burst, .t-unknown > .bc-burst { opacity:.8; inset:-12% -18%; }
+.shiny .bc-burst { opacity:.62; } .t-transcendent > .bc-burst, .t-unknown > .bc-burst, .t-immortal > .bc-burst { opacity:.8; inset:-12% -18%; }
+.bey-card.t-immortal > .spirit { filter:drop-shadow(0 0 .8cqw #0a0c08) drop-shadow(0 0 2.4cqw #d2ff3c99); }
 .bey-card.t-unknown > .spirit { filter:drop-shadow(0 0 .8cqw #0a0816) drop-shadow(0 0 2.4cqw #e9e4ffb3); }
 @supports ((-webkit-background-clip:text) or (background-clip:text)) {
  .rich .bc-words b { position:relative; }
@@ -101,7 +104,7 @@
 .blade-card[aria-pressed=true]::before { opacity:1; }
 .blade-card[aria-pressed=true]::after { content:''; position:absolute; z-index:4; right:-6px; top:-6px; width:32px; height:32px; border-radius:9px; transform:skewX(-10deg); background:var(--tick) center/24px no-repeat,var(--gold-body); box-shadow:0 0 0 2.5px var(--ink); }
 /* The two tiers with a single blade put their card on show, with a word beside it. */
-.t-god .cards, .t-unknown .cards { grid-template-columns:1fr; }
+.t-god .cards, .t-immortal .cards, .t-unknown .cards { grid-template-columns:1fr; }
 .blade-card.solo { display:grid; grid-template-columns:min(52%,300px) minmax(0,1fr); align-items:center; gap:16px; padding:14px; text-align:left; background:var(--tb); border-radius:16px; box-shadow:inset 0 0 0 2px var(--tc); }
 .blade-card.solo::before { inset:0; opacity:0 !important; }
 .blade-card.solo[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--tc),0 0 0 3px #070b16,0 0 0 7px #fff; }

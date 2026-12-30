@@ -9,10 +9,10 @@ import * as arms from './beast-arms.js';
 import * as gods from './beast-gods.js';
 
 const {wolf, lion, bison, pegasus, unicorn, phoenix} = animals, {dragon, serpent, kraken, dino, shark, shell} = monsters;
-const {sword, shield, scythe, arrow, chain, titan, meteor, eye, unknown} = arms, {pattern, emperor, bigbang, orion, cerberus, nemesis, obsidian} = gods;
+const {sword, shield, scythe, arrow, chain, titan, meteor, eye, unknown} = arms, {pattern, emperor, bigbang, orion, cerberus, nemesis, obsidian, tar} = gods;
 // Blades that share an emblem with lesser ones but have a spirit of their own.
 const OWN = {22:bigbang, 26:obsidian, 30:emperor};
-const MOTIFS = {wolf, cerberus, lion, bison, pegasus, unicorn, phoenix, dragon, serpent, kraken, dino, shark, shell, sword, shield, scythe, arrow, chain, titan, nemesis, orion, meteor, eye, pattern, unknown};
+const MOTIFS = {wolf, cerberus, lion, bison, pegasus, unicorn, phoenix, dragon, serpent, kraken, dino, shark, shell, sword, shield, scythe, arrow, chain, titan, nemesis, orion, meteor, eye, pattern, tar, unknown};
 const QUALITY = [.55, .8, 1];
 // The densest sculpts model slightly coarser so every creature draws under 30k triangles.
 const DENSITY = {bison:.9, cerberus:.85, pegasus:.92, shell:.92, dragon:.95, lion:.95};

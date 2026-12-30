@@ -1,4 +1,4 @@
-import {STARTERS,LEVEL_ORDER,readLeague} from '../beybattle/progression.js';
+import {STARTERS,BLADE_COUNT,LEVEL_ORDER,readLeague} from '../beybattle/progression.js';
 import {readJourney} from '../beybattle/journey.js';
 
 export const SLOTS=['beybattleLeague','patternTrainerJourney','climberSkybound'];
@@ -17,10 +17,10 @@ export function validateProgress(slot,value){
  const count=n=>Number.isSafeInteger(n)&&n>=0?Math.min(n,100000000):0;
  return {
   wins:count(value.wins),trophies:count(value.trophies),league:readLeague(value.league),trained:!!value.trained,
-  player:Number.isInteger(value.player)&&value.player>=0&&value.player<33?value.player:STARTERS[0],   // the game swaps a blade that is not won yet
+  player:Number.isInteger(value.player)&&value.player>=0&&value.player<BLADE_COUNT?value.player:STARTERS[0],   // the game swaps a blade that is not won yet
   arena:['stadium','rail','glacier','volcano','cyber','void'].includes(value.arena)?value.arena:'stadium',
   difficulty:LEVEL_ORDER.includes(value.difficulty)?value.difficulty:LEVEL_ORDER[0],
-  rival:Number.isInteger(value.rival)&&value.rival>=0&&value.rival<33?value.rival:null,   // null: a surprise every time
+  rival:Number.isInteger(value.rival)&&value.rival>=0&&value.rival<BLADE_COUNT?value.rival:null,   // null: a surprise every time
   sound:value.sound!==false,music:value.music!==false,intro:value.intro!==false,motion:value.motion!==false,low:!!value.low
  };
 }

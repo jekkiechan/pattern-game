@@ -1,4 +1,4 @@
-"""Stills of the spirits of the top five tiers, used wherever a live 3D spirit would be too heavy:
+"""Stills of the spirits of the top six tiers, used wherever a live 3D spirit would be too heavy:
 collection cards, the home rail, performance mode and the Canvas view.
 Rerun after changing beast*.js:  python -m http.server 8000 &  python scripts/render-spirits.py
 Needs tests/requirements.txt plus Pillow. GAME_URL and CHROMIUM_PATH work as in the tests."""
@@ -17,7 +17,7 @@ SHOT='''([id,w,h,back])=>{
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--enable-unsafe-swiftshader'])
  page=b.new_page(viewport={'width':900,'height':700});page.goto(BASE+'/beybattle.html?quality=2');page.wait_for_function('window.__bey')
- ids=[int(x) for x in sys.argv[1:]] or page.evaluate("__bey.roster.filter(c=>['GOD','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY'].includes(c.tier)).map(c=>c.id)")
+ ids=[int(x) for x in sys.argv[1:]] or page.evaluate("__bey.roster.filter(c=>['GOD','IMMORTAL','UNKNOWN','TRANSCENDENT','MYTHICAL','LEGENDARY'].includes(c.tier)).map(c=>c.id)")
  for i in ids:
   for back in (3.1,3.7,4.4,5.2):   # step back until wide wings fit the frame
    im=Image.open(io.BytesIO(base64.b64decode(page.evaluate(SHOT,[i,1200,1200,back]).split(',')[1]))).convert('RGBA')
