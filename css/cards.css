@@ -194,13 +194,13 @@ body:not(.reduced-motion) .card-turn:not(.held) { transition:transform var(--spi
 .bracket-rival > .bey-card { width:min(100%,220px); height:auto; }
 /* A small card leaves out the tier's name, so it stands below. */
 @media (min-width:700px) and (min-height:541px) { .bracket-rival > .tier-plate { display:none; } }
-@media (max-width:699px) { #bracket-screen #bracket-list { gap:8px; } #bracket-list .bracket-rival { grid-template-columns:minmax(0,1fr); padding-inline:5px; } }
+@media (max-width:699px) { #bracket-screen #bracket-list { gap:8px; } #bracket-list .bracket-rival { grid-template-columns:minmax(0,1fr); padding-inline:5px; } #bracket-list .level-tag { flex-direction:column; gap:5px; } .bracket-rival:not(.current,.beaten) > span:last-child { display:none; } }
 @media (max-width:699px), (max-height:540px) { #bracket-list .tier-plate { font-size:clamp(9.5px,3vw,13px); } #bracket-list .tier-plate i { display:none; } }
 /* Tiers without a plate are bare coloured words, which the gold column would swallow. */
 #bracket-list .current > .tier-plate:is(.t-novice,.t-apprentice,.t-advanced) { color:#331800; }
 @media (max-width:360px) { #bracket-list .tier-plate { padding-inline:7px; } }
 @media (orientation:landscape) and (max-height:540px) {
- #bracket-list .bracket-rival { grid-template-columns:auto minmax(0,1fr); align-content:center; align-items:center; gap:8px 10px; } .bracket-rival > .bey-card { grid-area:1/1/4/2; width:max(92px,(100vh - 244px)*.714); width:max(92px,(100svh - 244px)*.714); }
+ #bracket-list .bracket-rival { grid-template-columns:auto minmax(0,1fr); align-content:center; align-items:center; gap:8px 10px; } .bracket-rival > .bey-card { grid-area:1/1/5/2; width:max(92px,(100vh - 244px)*.714); width:max(92px,(100svh - 244px)*.714); }
  .bracket-screen .bracket-rival > .tier-plate { display:inline-flex; } .bracket-rival > :not(.bey-card) { grid-column:2; }
 }
 

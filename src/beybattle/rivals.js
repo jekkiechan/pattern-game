@@ -16,6 +16,8 @@ const LINES = {
 };
 export const levelName = id => title(id);
 const bars = n => `<span class="level-bars" aria-hidden="true">${LEVEL_ORDER.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+// A level in a few letters: its bars and its name.
+export const levelTag = id => `<span class="level-tag">${bars(LEVEL_ORDER.indexOf(id)+1)}${levelName(id)}</span>`;
 const tiles = LEVEL_ORDER.map((id, i) => `<button type="button" data-difficulty="${id}" aria-label="${levelName(id)}. Level ${i+1} of ${LEVEL_ORDER.length}">${bars(i+1)}<b>${levelName(id)}</b></button>`).join('');
 // The same five steps stand in the sheet and in the match settings.
 export function showLevel(now) {

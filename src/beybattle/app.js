@@ -2,7 +2,7 @@ import {ROSTER,ROLES,ARENAS,TIER_ORDER,BY_PRESTIGE,ELITE_BLADES,moveLine,SPECIAL
 import {tierClass,tierMark,tierName,tierPlate,roleMark,statBars,moveChips,spiritArt,bladeArt,isStrongest,framed} from './tiers.js';
 import {CardViewer,beyCard,title} from './cards.js';
 import {icon,starRow} from '../shared/icons.js';
-import {LEAGUE,LEVEL_ORDER,STARTERS,STAR_PRIZES,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from './progression.js';
+import {LEAGUE,LEVEL_ORDER,STARTERS,STAR_PRIZES,readLeague,ownedBlades,howToWin,unlockedTier,totalStars,challengeGoals,awardTier,addStats,CUP,cupLevel,cupTiers} from './progression.js';
 import {Match,STEP,COOLDOWN,GATE_SPIN,FINAL,nearGate} from './engine.js';
 import {answer,ruleOf,solid,lasting,stateOf} from './signature-rules.js';
 import {Display} from './renderer.js';
@@ -13,12 +13,12 @@ import {CHAPTERS,CHARACTERS} from './journey.js';
 import {SpecialEffects} from './special-effects.js';
 import {Entrance} from './entrance.js';
 import {Popups} from './popups.js';
-import {ClashRing,MARKS,clashWord,tapWord,frameDrawn,tapOffset} from './clash-ring.js';
+import {ClashRing,MARKS,clashWord,tapWord,frameDrawn,tapOffset,told} from './clash-ring.js';
 import {signatureOf} from './signatures.js';
 import {VisualTutorial} from './tutorial.js';
 import {Practice} from './practice.js';
 import {FriendPlay} from './friend-ui.js';
-import {RivalPicker,showLevel,levelName} from './rivals.js';
+import {RivalPicker,showLevel,levelName,levelTag} from './rivals.js';
 import {LESSONS,LessonClip,lesson} from '../../js/lessons.js';
 async function main(){
 const accounts=await window.patternAccountsReady;
@@ -94,8 +94,10 @@ const touch=matchMedia('(hover:none), (pointer:coarse)'),corners=matchMedia('(or
 const live=()=>!!display.spiritOn;   // a real 3D spirit is on stage, so the still one steps aside
 // The rival the player picked, which may be the same blade as theirs, or a surprise.
 const canPickRival=()=>['duel','practice'].includes(mode),picked=()=>canPickRival()?options.rival:null;
-function chooseRival(){if(mode==='league')rival=LEAGUE[leagueTier].rival;else if(picked()!==null)rival=picked();else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
-function updateRival(){if(rival===selected&&mode!=='league'&&picked()===null)rival=(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
+// A Championship rival for this stage, never the player's own blade.
+function cupRival(stage){const tiers=cupTiers(stage,options.difficulty),pool=ROSTER.filter(c=>tiers.includes(c.tier)&&c.id!==selected);return pool[Math.floor(Math.random()*pool.length)].id;}
+function chooseRival(){if(mode==='league')rival=LEAGUE[leagueTier].rival;else if(mode==='championship')rival=cupRival(0);else if(picked()!==null)rival=picked();else{const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);rival=pool[Math.floor(Math.random()*pool.length)].id;}updateRival();}
+function updateRival(){if(rival===selected&&mode!=='league'&&picked()===null)rival=mode==='championship'?cupRival(0):(selected+1)%ROSTER.length;const r=ROSTER[rival];$('rival-name').textContent=r.name;$('rival-portrait').src=bladeArt(rival);$('rival-frame').className='tier-frame '+tierClass(r.tier);$('rival-tier').innerHTML=tierMark(r.tier)+tierName(r.tier).replace(' tier','<i>&nbsp;tier</i>');$('rival-tier').className=tierClass(r.tier);$('rival-caption').textContent=mode==='league'?LEAGUE[leagueTier].name.toUpperCase()+' TIER RIVAL':mode==='championship'?'FIRST RIVAL':'YOUR RIVAL';}
 function show(next){
  if(next!=='friend'&&(mode!=='friend'||!['battle','result'].includes(next)))friends.leave();
  const table=next==='battle'&&shared();document.body.classList.toggle('table',table);document.body.classList.toggle('with-friend',next==='battle'&&mode==='friend');$('seats').hidden=!table;
@@ -262,20 +264,19 @@ function jumpTo(tier){
 function updateSettings(){
  showLevel(options.difficulty);
  $('arena-options').innerHTML=ARENAS.map(a=>`<button class="arena-option" data-arena="${a.id}" aria-pressed="${arena===a.id}"><i style="--arena-color:${a.color}"></i>${a.name}</button>`).join('');
- const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;$('settings-summary').innerHTML=`<b>${ar.name}</b> ${levelName(options.difficulty)}`;if(mode!=='league')options.arena=arena;save();
+ const ar=ARENAS.find(a=>a.id===arena);$('arena-desc').textContent=ar.description;const cup=mode==='championship';$('settings-summary').innerHTML=`<b>${ar.name}</b> ${cup?'Final: ':''}${levelName(options.difficulty)}`;$('level-legend').textContent=cup?'How tough is the final?':'How tough is your rival?';if(mode!=='league')options.arena=arena;save();
 }
 function startSession(){
  sound.start();useOwned();if(mode!=='practice')pick(selected);session={mode,player:selected,rivals:[rival],stage:0,score:[0,0],round:1,won:false,duelComplete:false,stats:{},tier:leagueTier,arena,difficulty:mode==='league'?LEAGUE[leagueTier].difficulty:options.difficulty};
  if(mode==='championship'){
-  const pool=ROSTER.filter(c=>c.id!==selected&&c.id!==rival);   // blade select has already shown the first one
-  while(session.rivals.length<3){const at=Math.floor(Math.random()*pool.length);session.rivals.push(pool.splice(at,1)[0].id);}
+  session.rivals.push(cupRival(1),cupRival(2));   // blade select has already shown the first one
   showBracket();
  }else newRound();
 }
 function newRound(){
  if(offerLessons())return;
  session.duelComplete=false;session.won=false;
- closeDialogs();setPaused(false);match=mode==='friend'?friends.view:new Match(session.player,session.rivals[session.stage],{seed:Math.floor(Math.random()*1e8),arena:session.arena,difficulty:session.difficulty,practice:mode==='practice'});
+ closeDialogs();setPaused(false);match=mode==='friend'?friends.view:new Match(session.player,session.rivals[session.stage],{seed:Math.floor(Math.random()*1e8),arena:session.arena,difficulty:mode==='championship'?cupLevel(session.stage,session.difficulty):session.difficulty,practice:mode==='practice'});
  finishHandled=false;finishDelay=0;launchClock=0;setLock(false);display.leave?.();$('launch-panel').hidden=false;$('battle-announcement').textContent='';$('rival-warning').hidden=true;
  battleHeading();if(mode==='practice')drill.begin(match,drillFrom);else drill.stop();
  show('battle');beginEntrance();
@@ -294,7 +295,7 @@ function beginEntrance(){
  if(!kind)return introDone();
  if(kind==='full')display.intro();else display.launchPose?.(0);
  sound.scene('intro');
- const names={journey:()=>CHAPTERS[session.chapter].place,league:()=>LEAGUE[session.tier].name+' tier',championship:()=>['Opening duel','Semi-final','The final'][session.stage],friend:()=>'2 players'};
+ const names={journey:()=>CHAPTERS[session.chapter].place,league:()=>LEAGUE[session.tier].name+' tier',championship:()=>CUP[session.stage].name,friend:()=>'2 players'};
  entrance.play(kind,{player:match.blades[0].cfg,rival:match.blades[1].cfg,arena:ARENAS.find(a=>a.id===match.arena),label:names[mode]?.()??'Quick duel',round:session.round,foe:mode==='friend'?friends.names[1]:''});
 }
 function introPhase(phase){
@@ -317,21 +318,25 @@ function ripped(quality=.8){
  document.body.classList.remove('launching');display.rip?.();sound.play('launch',{power:quality});sound.play('cheer',{power:.6});sound.scene('battle');$('launch-panel').hidden=true;placeHUD();
  pulled&&!shared()?announce('PERFECT LAUNCH!',1.2,'gold','+14 energy'):announce('LET IT RIP!',1.2,'hype');}
 function announce(text,seconds=1.4,tone='',sub=''){if(drill.on&&!cheering)return;const el=$('battle-announcement');el.textContent=text;if(sub){const line=document.createElement('small');line.textContent=sub;el.append(' ',line);}el.dataset.tone=tone;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');noticeTime=seconds;}
-// Tell the camera how much of the view the scoreboard and controls cover.
+// Tell the camera how much of the view the scoreboard and controls cover, and the clash rings and pop-ups what is left. The 2D view has no camera to tell.
 function placeHUD(){
- if(!display.insets||screen!=='battle')return;
- if(shared()){const [near,far]=[...$('seats').children].map(el=>el.getBoundingClientRect());popups.top=friends.table.facing?far.height:0;return friends.table.facing?display.insets(far.height,near.height):display.insets(0,0);}
- const view=$('battle-view').getBoundingClientRect(),board=mode==='practice'?drill.layout():$('scoreboard').getBoundingClientRect(),low=match?.lock?$('clash-panel'):match?.state==='ready'&&!$('launch-panel').hidden?$('launch-panel'):$('action-bar'),bar=low.getBoundingClientRect();
+ if(screen!=='battle')return;
+ const view=$('battle-view').getBoundingClientRect(),clear=(left,top,right,bottom)=>{clashRing.room={left:left-view.left,top:top-view.top,right:right-view.left,bottom:bottom-view.top};};   // where nothing covers the rings of a clash
+ if(shared()){const [near,far]=[...$('seats').children].map(el=>el.getBoundingClientRect()),facing=friends.table.facing;popups.top=facing?far.height:0;clear(view.left,view.top+popups.top,view.right,facing?near.top:view.bottom);return facing?display.insets?.(far.height,near.height):display.insets?.(0,0);}
+ const board=mode==='practice'?drill.layout():$('scoreboard').getBoundingClientRect(),low=match?.lock?$('clash-panel'):match?.state==='ready'&&!$('launch-panel').hidden?$('launch-panel'):$('action-bar'),bar=low.getBoundingClientRect();
  const side=corners.matches,over=side&&(mode!=='practice'||innerHeight<541);   // the coach's words need their own strip on a tall screen
- popups.top=Math.max(0,board.bottom-view.top);display.insets(over?0:popups.top,!bar.height?0:Math.max(0,view.bottom-bar.top)*(side?low.id==='action-bar'?0:.5:1));
+ popups.top=Math.max(0,board.bottom-view.top);
+ const goal=$('battle-objective').getBoundingClientRect();$('clash-ready').style.top=Math.max(popups.top,goal.height&&goal.top<view.top+view.height/2?goal.bottom-view.top:0)+8+'px';
+ if(low.id==='clash-panel'){const [words,button]=[$('clash-track'),$('clash-button')].map(el=>el.getBoundingClientRect()),apart=words.right<button.left;clear(apart?words.right:view.left,board.bottom,apart?button.left:view.right,apart?view.bottom:bar.top);}
+ display.insets?.(over?0:popups.top,!bar.height?0:Math.max(0,view.bottom-bar.top)*(side?low.id==='launch-panel'?.5:0:1));
 }
 function setLock(on){document.body.classList.toggle('clashing',on);$('clash-panel').hidden=!on||shared();if(on&&shared())return $('rival-warning').hidden=true;if(on){$('rival-warning').hidden=true;$('clash-button').focus({preventScroll:true});}placeHUD();}
 function tapClash(e){if(paused||!match?.lock)return false;if(mode==='practice'&&!drill.allows('clash'))return true;mode==='friend'?friends.duel.tap(tapOffset(e)):match.tap(0,match.lockClock+tapOffset(e));const b=$('clash-button');b.classList.remove('tap');void b.offsetWidth;b.classList.add('tap');return true;}
 // The rings move every frame; the button says when, and both taps stand side by side above it.
 function showClash(){
- const hot=clashRing.update(match,shared()?[0,1]:[0]),l=match.lock;if(!l||shared())return;
+ const hot=clashRing.update(match,shared()?[0,1]:[0]),l=match.lock;if(!l||shared())return;const both=told(match);
  $('clash-button').classList.toggle('now',hot);$('clash-button').classList.toggle('navy',!hot);say($('clash-word'),clashWord(l,0,match.lockClock));
- ['you','foe'].forEach((side,i)=>{const el=$(`clash-${side}-mark`),mark=l.marks[i];el.dataset.mark=MARKS[mark]??'';say(el,mark<0?'':tapWord({mark,off:l.offs[i]}));});
+ ['you','foe'].forEach((side,i)=>{const el=$(`clash-${side}-mark`),mark=i&&!both?-1:l.marks[i];el.dataset.mark=MARKS[mark]??'';say(el,mark<0?'':tapWord({mark,off:l.offs[i]}));});
 }
 function action(type,e){if(screen!=='battle'||!match||paused||match.state!=='playing'||shared())return;sound.start();if(match.lock)return tapClash(e);if(mode==='practice'&&!drill.allows(type))return;
  if(mode==='friend')friends.duel.press(type,type==='dash'?steerAt:null);else if(type==='dash')match.dash(0,steerAt);else match[type](0);updateHUD();
@@ -397,6 +402,7 @@ function updateHUD(){
  for(const [name,cd,total,label]of [['dash',a.dashCD,COOLDOWN.dash,a.counterReady>0?'Now!':move?.out?'Escape!':a.high>0&&!solid(b)?'Downhill!':'Attack'],['guard',a.guardCD,COOLDOWN.guard,'Block']]){
   $(name+'-button').disabled=!ready||cd>0;say($(name+'-status'),cd>0?cd.toFixed(1)+' s':label);$(name+'-button').style.setProperty('--k',(1-cd/total).toFixed(3));
  }
+ const clash=match.clashReady&&!match.practice&&!paused;if(clash===$('clash-ready').hidden){$('clash-ready').hidden=!clash;if(clash&&!shared())sound.play('select');}
  const lap=match.lapping(a),charged=a.energy>=100||lap;   // on the rim, Special means "dive now"
  $('special-button').disabled=!ready||!charged;$('special-button').classList.toggle('ready',charged);say($('special-status'),lap?'Dive!':charged?SPECIAL_NOW[a.cfg.special].ready:Math.floor(a.energy)+'%');$('special-button').style.setProperty('--k',lap?1:(a.energy/100).toFixed(3));
  const distance=Math.hypot(a.x-b.x,a.z-b.z),road=a.specialType==='road'&&a.specialTime>0,   // no use telling a player who cannot be hurt, or whose guard is locked, to guard
@@ -407,7 +413,7 @@ function updateHUD(){
  $('guard-button').classList.toggle('incoming',press==='guard'&&a.guardCD<=0&&ready);$('dash-button').classList.toggle('incoming',press==='dash'&&a.dashCD<=0&&ready);$('dash-button').classList.toggle('counter-ready',a.counterReady>0&&ready);$('dash-button').classList.toggle('high',a.high>0&&a.dashCD<=0&&!move?.out&&!solid(b)&&ready);
  say($('dash-button').querySelector('b'),a.counterReady>0?'COUNTER':'DASH');
  const danger=x=>x.spin<GATE_SPIN&&match.time<FINAL&&!match.practice&&Math.hypot(x.x,x.z)>match.radius*.55&&nearGate(x.x,x.z,.5);
- say($('battle-hint'),match.lock?'Spin clash! One tap, as the rings meet.':move?move.hint:road?stateOf(a).line:danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?b.high>0?'Your rival is above you, so this rush hits harder. Guard as it begins!':'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':ruleOf(a)?stateOf(a).line:a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>FINAL?'Final spin! The safe area is closing in.':a.high>0&&a.dashCD<=0?'You are above your rival! Dash down now for a harder hit.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Hold the rim to climb above your rival. Then dash down!');
+ say($('battle-hint'),match.lock?'Spin clash! One tap, as the rings meet.':move?move.hint:road?stateOf(a).line:danger(a)?'Danger! Steer away from the red gate.':danger(b)?'Rival is at the gate. Dash to knock them out!':a.counterReady>0?`Perfect guard! Tap Counter in ${a.counterReady.toFixed(1)}s for a stronger reply.`:urgent?'Guard now! A well-timed block opens a counter-dash.':b.warning>0?b.high>0?'Your rival is above you, so this rush hits harder. Guard as it begins!':'Rival winding up. Get ready to guard as the rush begins.':match.arena==='volcano'&&match.time%10>7?'The outer ring is heating up! Steer toward the center.':ruleOf(a)?stateOf(a).line:a.energy>=100?`${moveLine(a.cfg)} Tap Special!`:b.guard>0?'Rival is guarding. Wait for the shield to fade before you dash.':clash?'Clash ready! The next dash to land locks both blades together.':a.spin<25?'Low spin. Guard a rush, then make your next dash count.':match.time>FINAL?'Final spin! The safe area is closing in.':a.high>0&&a.dashCD<=0?'You are above your rival! Dash down now for a harder hit.':match.time<5?'Your blade moves on its own. You choose when to strike.':match.arena==='cyber'?'Hold the glowing center to charge your Special faster.':match.arena==='rail'?'Near the outer rail? Dash to ride it for a speed boost.':'Hold the rim to climb above your rival. Then dash down!');
  if(mode==='league'){
   const goals=challengeGoals(session.tier,addStats({...session.stats},a.stats)),bonus=goals.slice(1),goal=bonus.find(g=>!g.done)||bonus[1];
   setLine('battle-objective',icon('star'),bonus.every(g=>g.done)?'Both skill stars ready! Win the duel to keep them.':`${goal.label} · ${goal.value} / ${goal.target}`);
@@ -440,6 +446,7 @@ function finishRound(){
   // A battle that was much too hard or too easy: say where to change that.
   const level=LEVEL_ORDER.indexOf(session.difficulty);
   if(mode==='duel'&&done){if(!session.won&&level>0)$('result-tip').textContent=`Too hard? Tap Change rival and try ${levelName(LEVEL_ORDER[level-1])}.`;else if(!session.score[1]&&level<LEVEL_ORDER.length-1)$('result-tip').textContent=`Too easy? Tap Change rival and try ${levelName(LEVEL_ORDER[level+1])}.`;}
+  if(mode==='championship'&&done&&!session.won&&level>0)$('result-tip').textContent=`Too hard? Tap Change blade, open the settings on top and try ${levelName(LEVEL_ORDER[level-1])}.`;
   !done?nextStep('Next round','next'):mode==='championship'&&session.won&&session.stage<2?nextStep('Next rival','next'):mode==='championship'&&!session.won?nextStep('Try again','retry'):nextStep('Rematch','retry');
   $('result-next').onclick=()=>{if(!done){session.round++;newRound();}else if(mode==='championship'&&session.won&&session.stage<2){session.stage++;session.score=[0,0];session.round=1;showBracket();}else{session.score=[0,0];session.round=1;if(mode==='championship'&&session.won)session.stage=0;newRound();}};
   if(done){
@@ -478,7 +485,7 @@ function showPrize(ids){
  $('unlock-note').textContent=ids.length>1?'Tap one to use it next.':'Tap the card to use it next.';openDialog('unlock-dialog');
 }
 function showBracket(){
- $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':i<session.stage?'beaten':''}"><small>${['Opening duel','Semi-final','Final'][i]}</small>${beyCard(id)}${tierPlate(ROSTER[id].tier)}<span>${i<session.stage?icon('check')+'Won':i===session.stage?'Up next':'Waiting'}</span></div>`).join('');show('bracket');
+ $('bracket-list').innerHTML=session.rivals.map((id,i)=>`<div class="bracket-rival ${i===session.stage?'current':i<session.stage?'beaten':''}"><small>${CUP[i].name}</small>${beyCard(id)}${tierPlate(ROSTER[id].tier)}${levelTag(cupLevel(i,session.difficulty))}<span>${i<session.stage?icon('check')+'Won':i===session.stage?'Up next':'Waiting'}</span></div>`).join('');show('bracket');
 }
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 function openDialog(id,move){if(screen==='battle')setPaused(true);keys.clear();cancelPointer();if(!$(id).open)$(id).showModal();if(id==='help-dialog')tutorial.show(Math.max(0,LESSONS.indexOf(lesson(move))));}

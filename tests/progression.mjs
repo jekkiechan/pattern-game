@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {LEAGUE,STARTERS,STAR_PRIZES,BLADE_COUNT,ownedBlades,howToWin,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats} from '../src/beybattle/progression.js';
+import {LEAGUE,STARTERS,STAR_PRIZES,BLADE_COUNT,ownedBlades,howToWin,readLeague,unlockedTier,totalStars,challengeGoals,awardTier,addStats,CUP,cupLevel,cupTiers,LEVEL_ORDER} from '../src/beybattle/progression.js';
 import {ROSTER,ROLES,ARENAS,BLADE_TIERS,TIER_ORDER,BY_PRESTIGE,THE_PATTERN,tierRank,combatProfile,bladeStats,moveLine} from '../src/beybattle/roster.js';
 
 const fresh=readLeague(null);
@@ -44,6 +44,13 @@ assert(!won(8).has(THE_PATTERN)&&won(9).has(THE_PATTERN)&&!won(9).has(32)&&!won(
 // Stars win THE TAR at 18 of the 27, and THE UNKNOWN when none is missing.
 assert.deepEqual(STAR_PRIZES,[[33,18],[32,27]]);assert(!won(5,3).has(33)&&won(6,3).has(33)&&won(9,2).has(33)&&!won(9,2).has(32)&&ownedBlades(complete).has(32));
 assert.deepEqual([THE_PATTERN,32,33].map(howToWin),['Beat God tier','Win all 27 stars','Win 18 stars']);
+// The Championship climbs: never above the level the player picked, never a step down, stronger tiers each time, and the three strongest only for experts.
+for(const level of LEVEL_ORDER){
+ const steps=CUP.map((_,i)=>LEVEL_ORDER.indexOf(cupLevel(i,level))),picked=LEVEL_ORDER.indexOf(level);assert.equal(steps.at(-1),picked,'the final is at the level picked');assert(steps.every((n,i)=>n<=picked&&(!i||n>=steps[i-1])));if(picked)assert(steps[0]<picked&&steps[1]<picked);
+ const ranks=CUP.map((_,i)=>cupTiers(i,level).map(tierRank));assert(ranks.every((r,i)=>!i||Math.min(...r)>Math.max(...ranks[i-1])),'every stage draws from higher tiers');
+ assert.equal(cupTiers(2,level).includes('GOD'),picked>=3);CUP.forEach((_,i)=>assert(ROSTER.filter(c=>cupTiers(i,level).includes(c.tier)).length>=7,'enough rivals for a surprise'));
+}
+assert.deepEqual(new Set(CUP.flatMap((_,i)=>cupTiers(i,'master'))),new Set(TIER_ORDER),'every blade can turn up somewhere');
 console.log('League checks passed: legacy-safe saves, nine sequential unlocks, skill goals, best stars, loss protection, 34 historical blade tiers.');
 const {validateProgress}=await import('../src/shared/save-data.js');
 const saved=validateProgress('beybattleLeague',{music:false,intro:false,motion:false}),older=validateProgress('beybattleLeague',{sound:false});

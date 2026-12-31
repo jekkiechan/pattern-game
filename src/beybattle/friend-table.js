@@ -105,7 +105,7 @@ export class FriendTable {
    }
    s.buttons.special.classList.toggle('ready', special); s.buttons.dash.classList.toggle('counter-ready', b.counterReady > 0 && on); s.buttons.dash.classList.toggle('high', b.high > 0 && b.dashCD <= 0 && !move?.out && !solid(foe) && on); s.buttons.dash.classList.toggle('incoming', press === 'dash' && b.dashCD <= 0 && on); s.buttons.guard.classList.toggle('incoming', press === 'guard' && b.guardCD <= 0 && on);
    if (m.lock) { const button = s.el.querySelector('.seat-clash'), word = clashWord(m.lock, i, m.lockClock); write(button.firstElementChild, word); button.classList.toggle('now', word === 'TAP!'); button.classList.toggle('navy', word !== 'TAP!'); }
-   if (ago) write(s.line, m.lock ? 'One tap, as the rings meet!' : act ? move.warn : rushed && b.guard <= 0 ? 'Guard!' : move ? move.warn : road ? stateOf(b).line : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
+   if (ago) write(s.line, m.lock ? 'One tap, as the rings meet!' : act ? move.warn : rushed && b.guard <= 0 ? 'Guard!' : move ? move.warn : road ? stateOf(b).line : m.clashReady ? 'Next hit: clash!' : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
   });
  }
 }

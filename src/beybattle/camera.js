@@ -143,8 +143,9 @@ export class Director {
   const p = this.goalPos, lx = this.goalLook.x, lz = this.goalLook.z, ox = p.x-lx, oz = p.z-lz, A = ox*ox+oz*oz, B = lx*ox+lz*oz, reach = (Math.sqrt(Math.max(0, B*B-A*(lx*lx+lz*lz-RIM_R*RIM_R)))-B)/Math.max(.01, A), floor = surfaceY(Math.min(6, Math.hypot(lx, lz)));
   if (reach > .05 && reach < 1) p.y = Math.max(p.y, floor+(RIM_TOP-floor)/reach);
  }
- lockShot(t) {
-  const {x, z} = this.data, a = .3+t*.35, d = 4.7*this.close;
+ lockShot(t, [p, q]) {
+  // The locked blades slide toward the middle: go with them, so the rings stay on them.
+  const x = (p.pos.x+q.pos.x)/2, z = (p.pos.z+q.pos.z)/2, a = .3+t*.35, d = 4.7*this.close;
   // High enough that both blades stay visible while they circle.
   this.goalPos.set(x+Math.sin(a)*d, 4.5*this.close-.3*t, z+Math.cos(a)*d); this.goalLook.set(x, surfaceY(Math.hypot(x, z))+.35, z); this.goalFov = 40-t*2; this.inset = 1;
  }

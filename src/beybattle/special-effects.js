@@ -57,6 +57,8 @@ export class SpecialEffects {
    this.cutIn(false);
    return; // Let a finishing hit's burst fade out behind the victory message.
   }
+  // A clash needs the whole view: a card still open from a short special gives way.
+  if (e.type === 'lock') { for (const s of this.active) if (s) s.life = Math.min(s.life, s.age); this.callouts.forEach(el => { el.hidden = true; }); this.cutIn(false); }
   if (e.type === 'special') {
    const blade = this.match.blades[e.i];
    this.active[e.i] = {

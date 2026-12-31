@@ -5,6 +5,16 @@
 // How well a computer rival plays, gentlest first. What each one means is LEVELS in engine.js.
 export const LEVEL_ORDER=['rookie','challenger','pro','expert','master'];
 export const STARTERS=[16,15,11,17];
+// The Championship climbs: each stage draws its rival from higher tiers, and only the final is played at the level the
+// player picked. The three strongest wait there from Expert up. Three rivals drawn from all 34, at one level, were a wall
+// that began anywhere: one run in four held THE PATTERN, THE TAR or Obsidian Fang, often in the opening duel.
+export const CUP=[
+ {name:'Opening duel',ease:1,tiers:['NOVICE','APPRENTICE','ADVANCED']},
+ {name:'Semi-final',ease:1,tiers:['ELITE','CHAMPION']},
+ {name:'The final',ease:0,tiers:['LEGENDARY','MYTHICAL','TRANSCENDENT'],expert:['UNKNOWN','IMMORTAL','GOD']}
+];
+export const cupLevel=(stage,level)=>LEVEL_ORDER[Math.max(0,LEVEL_ORDER.indexOf(level)-CUP[stage].ease)];
+export const cupTiers=(stage,level)=>[...CUP[stage].tiers,...LEVEL_ORDER.indexOf(level)>=LEVEL_ORDER.indexOf('expert')?CUP[stage].expert??[]:[]];
 // As many as ROSTER holds (tests/progression.mjs checks). The account script checks saves on every page and should not carry the whole roster.
 export const BLADE_COUNT=34;
 export const LEAGUE = [
