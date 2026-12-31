@@ -30,7 +30,7 @@ export class BattleFX {
  constructor({tier=2, motion=true, camera=null, shake=() => {}}={}) {
   this.camera = camera; this.shake = shake; this.signatures = [null, null];
   this.group = new T.Group(); this.group.name = 'battle-fx'; this.motion = motion;
-  this.brush = new Item(); this.states = [freshState(), freshState()]; this.time = 0; this.lock = null; this.lockSeed = {age:0, ring:0, lead:0, tap:[0, 0]};
+  this.brush = new Item(); this.states = [freshState(), freshState()]; this.time = 0; this.lock = null; this.lockSeed = {age:0, lead:0, tap:[0, 0]};
   this.build(tier);
  }
  build(tier) {
@@ -415,7 +415,7 @@ export class BattleFX {
 
  // --- spin clash --------------------------------------------------------
  onLock({x, z}) {
-  const l = this.lock = this.lockSeed, y = floorAt(x, z); l.age = l.ring = l.lead = 0; l.tap[0] = l.tap[1] = 0;
+  const l = this.lock = this.lockSeed, y = floorAt(x, z); l.age = l.lead = 0; l.tap[0] = l.tap[1] = 0;
   this.sprite(SPRITE.BURST, x, y+.45, z, GOLD, 1.2, 3.8, .34, 1).fade = .6; this.sprite(SPRITE.STAR, x, y+.45, z, WHITE, 1, 2.6, .1); this.ring(x, z, this.team[0], .4, 5, .6, 1.2); this.ring(x, z, this.team[1], .4, 3.6, .55, 1.2, .08);
   const n = this.facing(0); this.grind(x, y+.42, z, n.x, n.z, .8, 1, 1); this.crack(x, z, FIRE, 1.9, 1.6); this.dust(x, z, 10, 1.5); this.light(0, x, y+1, z, WHITE, 80, .4);
  }
@@ -426,13 +426,12 @@ export class BattleFX {
  }
  drawLock(dt) {
   const l = this.lock, [a, b] = this.fighters, grind = this.match.lock, {floor, shells, sprites} = this.layers, x = grind ? grind.x : (a.pos.x+b.pos.x)/2, z = grind ? grind.z : (a.pos.z+b.pos.z)/2, y = floorAt(x, z), n = this.facing(0), t = this.time;
-  l.age += dt; l.ring += dt; l.tap[0] *= Math.exp(-9*dt); l.tap[1] *= Math.exp(-9*dt);
+  l.age += dt; l.tap[0] *= Math.exp(-9*dt); l.tap[1] *= Math.exp(-9*dt);
   if (!grind && l.age > 2) { this.lock = null; return; } // never outlive a missed lock-end
   const on = clamp(l.age/.12, 0, 1), push = Math.max(l.tap[0], l.tap[1]), heat = clamp(.6+l.age*.35, 0, 1.2);
   let it = this.paint(SHELL.LOCK, WHITE, on*(.95+push*.35), x, y+.22, z, 1.62+.05*Math.sin(t*19)+.12*push); it.dx = n.x; it.dz = n.z; it.dw = l.lead*.45; shells.write(it);
   it = this.paint(FLOOR.POOL, GOLD, heat*(.35+.15*hash(Math.floor(t*24))), x, .03, z, 2.6); floor.write(it);
   it = this.paint(SPRITE.STAR, FIRE, heat*.8, x, y+.42, z, .6+.35*hash(Math.floor(t*24)+.4)); it.dx = it.dz = 1; it.dy = .8; it.rot = Math.floor(t*24)*.7; sprites.write(it);
-  if (l.ring > .24) { l.ring = 0; l.side = 1-(l.side || 0); this.ring(x, z, this.team[l.side], .8, 3.6, .5, .75); }
   // A steady shower of steel from the grinding edges, plus a tall fountain.
   l.spark = (l.spark || 0)+dt*620*(.3+.7*this.scale)*this.scale*heat;
   for (; l.spark >= 1; l.spark--) {

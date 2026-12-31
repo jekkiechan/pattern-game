@@ -116,17 +116,20 @@ def body(browser):
  page.wait_for_function('!__bey.entrance.playing')
  print('Spin clash and flick dash',flush=True)
  launch(page)
+ # The sign comes up when a clash is charged, and goes while a special plays.
+ page.evaluate('()=>{const m=__bey.match;m.lockCD=99;m.contact=1;}');page.wait_for_selector('#clash-ready',state='hidden');page.evaluate('()=>{const m=__bey.match,go=m.collide.bind(m);m.lockCD=0;window.__go=go;m.collide=()=>{};}');page.wait_for_selector('#clash-ready:visible');page.screenshot(path=str(OUT/'spin-clash-sign.png'))
+ page.evaluate("()=>{const b=__bey.match.blades[1];b.specialType='guard';b.specialTime=99;}");page.wait_for_selector('#clash-ready',state='hidden');page.evaluate('()=>{__bey.match.blades[1].specialTime=0;delete __bey.match.collide;}')
  page.evaluate('''()=>{const m=__bey.match,[a,b]=m.blades;m.time=6;m.lockCD=0;b.decision=99;for(const x of [a,b])Object.assign(x,{guard:0,z:0,vz:0,specialTime:0,counterRush:0});Object.assign(a,{x:-.7,vx:7});Object.assign(b,{x:.7,vx:-7});}''')
  page.wait_for_function('!!__bey.match.lock');assert page.locator('#clash-button').is_visible()
  # Hold the clash early, then on the beat. The button says wait, then tap; one tap is all there is, by button, battle key or arena.
- page.evaluate('''()=>{const l=__bey.match.lock;l.plan=[99,99];let clock=.8;Object.defineProperty(l,'t',{get:()=>1.8-clock,set(){},configurable:true});window.at=n=>{clock=n;};window.again=()=>{l.marks=[-1,-1];};}''')
- page.wait_for_function("document.getElementById('clash-word').textContent==='WAIT…'&&!document.querySelector('#clash-ring .goal').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash-wait.png'))
- page.evaluate('at(1.3)');page.wait_for_function("document.getElementById('clash-word').textContent==='TAP!'&&!document.getElementById('clash-ring').hidden&&document.querySelector('#clash-ring .goal').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash.png'))
+ page.evaluate('''()=>{const l=__bey.match.lock;l.plan=[99,99];let clock=.8;Object.defineProperty(l,'t',{get:()=>2-clock,set(){},configurable:true});window.at=n=>{clock=n;};window.again=()=>{l.marks=[-1,-1];};}''')
+ page.wait_for_function("document.getElementById('clash-word').textContent==='WAIT…'&&!document.querySelector('#clash-ring .zone').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash-wait.png'))
+ page.evaluate('at(1.5)');page.wait_for_function("document.getElementById('clash-word').textContent==='TAP!'&&!document.getElementById('clash-ring').hidden&&document.querySelector('#clash-ring .zone').classList.contains('hot')");page.screenshot(path=str(OUT/'spin-clash.png'))
  marks='__bey.match.lock.marks';taps=[]
  for tap in (lambda:page.keyboard.press('q'),lambda:page.locator('#scene').click(position={'x':300,'y':300}),lambda:page.click('#clash-button')):
   page.evaluate('again()');tap();taps.append(page.evaluate(marks))
  assert all(m[0]>0 and m[1]==-1 for m in taps),('button, keys and arena taps all count',taps)
- page.evaluate('at(1.6)');page.keyboard.press('Space');assert page.evaluate(marks)==taps[-1],'one tap a clash'
+ page.evaluate('at(1.8)');page.keyboard.press('Space');assert page.evaluate(marks)==taps[-1],'one tap a clash'
  page.wait_for_function("['GOOD','PERFECT!'].includes(document.getElementById('clash-you-mark').textContent)&&!document.querySelector('#clash-ring .tapped.you').hidden&&document.querySelector('#clash-ring .tapped.foe').hidden");page.screenshot(path=str(OUT/'spin-clash-tapped.png'))
  spin=page.evaluate('__bey.match.blades[1].spin')
  page.evaluate('()=>Object.defineProperty(__bey.match.lock,"t",{value:.01,writable:true,configurable:true})');page.wait_for_function('!__bey.match.lock');assert page.locator('#clash-panel').is_hidden()
@@ -134,7 +137,8 @@ def body(browser):
  # Above the rival the button and the hint say so; the dash that starts there lands as a downhill hit.
  page.evaluate('''()=>{const m=__bey.match,[a,b]=m.blades;m.lockCD=99;b.decision=99;window.__still=setInterval(()=>{Object.assign(a,{x:-3.4,z:2,vx:0,vz:0,dashCD:0});Object.assign(b,{x:.8,z:-.4,vx:0,vz:0,guard:0,warning:0});},4);}''')
  page.wait_for_function("document.getElementById('dash-status').textContent==='Downhill!'&&document.getElementById('dash-button').classList.contains('high')");page.wait_for_timeout(200);page.screenshot(path=str(OUT/'high-ground.png'))
- page.evaluate('clearInterval(__still);__bey.match.blades[1].spin=90');page.click('#dash-button');page.wait_for_function('__bey.match.blades[0].stats.downhills===1')
+ # Both blades are held until the button goes down: let go any earlier and, on a slow machine, they drift apart and the dash misses.
+ page.evaluate("()=>{__bey.match.blades[1].spin=90;document.getElementById('dash-button').addEventListener('pointerdown',()=>clearInterval(__still),{once:true,capture:true});}");page.click('#dash-button');page.wait_for_function('__bey.match.blades[0].stats.downhills===1')
  page.evaluate('__bey.match.blades[0].dashCD=0');count=page.evaluate('__bey.match.blades[0].stats.dashes')
  box=page.locator('#scene').bounding_box();across=(box['x']+500,box['y']+400,box['x']+640,box['y']+400);dashes='__bey.match.blades[0].stats.dashes'
  flick(page,*across,stall=450,late=True);assert page.evaluate(dashes)==count,'a slow drag is no flick'
@@ -152,8 +156,10 @@ def body(browser):
  page.locator('#setup-screen .back-home').click();page.click('#play-championship');assert not page.locator('#change-rival').is_visible();first=page.locator('#rival-name').text_content();page.click('#start-match')
  assert page.evaluate('__bey.roster[__bey.session.rivals[0]].name')==first and page.evaluate('new Set([__bey.selected,...__bey.session.rivals]).size')==4,'the first rival is the one that was shown'
  assert page.locator('.bracket-rival .bey-card').count()==3
+ # Each stage says how hard it is, and is played at that level: the first two one step under the final.
+ levels=[t.strip().lower() for t in page.locator('.bracket-rival .level-tag').all_inner_texts()];picked=page.evaluate('__bey.session.difficulty')
  for stage in range(3):
-  page.click('#bracket-next');assert page.evaluate('__bey.session.stage')==stage
+  page.click('#bracket-next');assert page.evaluate('__bey.session.stage')==stage;assert page.evaluate('__bey.match.difficulty')==levels[stage],(levels,picked)
   if stage==0:
    for loss in range(2):
     launch(page);finish(page,1);page.click('#result-next')

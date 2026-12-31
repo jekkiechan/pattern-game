@@ -538,7 +538,7 @@ export const MOVE_GUARD=.65,MOVE_COUNTER=.35,MOVE_REFLECT=.2;
 // The nine top-tier moves (rules in signature-rules.js): spin per hit or star, and how many times.
 export const MOVES={
  pattern:{hit:5.7,times:6}, hole:{hit:17}, dragon:{hit:4,times:4}, orbit:{heal:5,times:5},
- drive:{hit:4,grow:2.3,times:6}, jaws:{hit:11,times:3}, void:{hit:13,times:3}, thorns:{hit:12,grow:4,times:5,block:.6},
+ drive:{hit:4,grow:2.3,times:6}, jaws:{hit:11,times:3}, void:{hit:12,times:3}, thorns:{hit:12,grow:4,times:5,block:.6},
  road:{hit:6,times:3,open:1.8}   // `open`: how much harder the hit lands that finds the cracks
 };
 export function moveFacts(cfg){

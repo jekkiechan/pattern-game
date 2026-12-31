@@ -9,9 +9,13 @@ export const WEAR=.7;
 export const FINAL=44,TIME_UP=FINAL+18;  // seconds: the gates shut and the ring closes in; then most spin wins
 // A spin clash is one ring closing on the blades and one tap each, as it meets the gold one. The closer tap wins.
 // Only the first tap counts, so hammering the button throws it away. All in seconds.
-export const BEAT=1.3,PERFECT=.08,GOOD=.22,LOCK_TIME=1.8;
+export const BEAT=1.5,PERFECT=.08,GOOD=.22,LOCK_TIME=2;
 export const LOCK_HIT=[0,5,8];           // the spin a won clash takes, by what the winning tap was worth
 export const LOCK_OPEN=.5;               // a tap before this was still meant for the fight
+// When one comes is a rule too, and the screen says so (clashReady): charged this long into a round, and again this long
+// after each one. Then the next dash to land is a clash, every time, whoever made it. Two blades drifting into each other
+// need to meet faster than HARD. A guard still blocks it.
+export const FIRST_CLASH=6,NEXT_CLASH=11,HARD=8.5;
 const LAG=.25;                           // a friend's tap may arrive this long after they made it
 // High ground: a dash that starts further up the bowl than the rival comes down on it harder.
 export const HIGH=1.1,HIGH_HOLD=.4,DOWNHILL=1.8;    // how far up, how long it still counts after, and how much harder
@@ -56,7 +60,7 @@ export class Match {
   this.time=0;this.state='ready';this.arena=arena;this.radius=arena==='void'?5.1:5.7;this.baseRadius=this.radius;
   this.difficulty=difficulty;this.wits=bots?BOT:LEVELS[difficulty]??LEVELS.challenger;this.bots=bots;this.practice=practice;this.versus=versus;   // versus: a second player, not the AI, drives blade 1
   this.events=[];this.winner=null;this.reason='';this.finishKind='';this.contact=0;
-  this.lock=null;this.lockCD=5+rng(seed^0x9e3779b9)()*4;
+  this.lock=null;this.lockCD=FIRST_CLASH;
   this.cue='';   // guided practice only, set by drill()
   this.blades=[left,right].map((id,i)=>{
    const cfg=ROSTER[id],role=combatProfile(cfg);
@@ -268,7 +272,7 @@ export class Match {
   const [a,b]=this.blades,dx=b.x-a.x,dz=b.z-a.z,dist=hypot(dx,dz),min=1.32;if(dist>=min)return;
   const nx=dist>1e-6?dx/dist:1,nz=dist>1e-6?dz/dist:0,over=(min-dist)/2;a.x-=nx*over;a.z-=nz*over;b.x+=nx*over;b.z+=nz*over;
   const rel=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;if(rel>=0)return;
-  if(this.contact<=0&&-rel>8.5&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(x=>x.guard<=0&&x.spin>12&&!lunging(x)&&!ruleOf(x)&&x.counterRush<=0)){this.startLock(nx,nz);return;}
+  if(this.contact<=0&&this.clashReady&&(-rel>HARD||this.blades.some(x=>x.rush>0))&&this.blades.every(x=>x.guard<=0&&x.counterRush<=0)){this.startLock(nx,nz);return;}
   const impulse=-rel*.98+(this.contact<=0?.9:0);a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
   // A dash into the chain's owner snaps it, even straight after another touch.
   [a,b].forEach((x,i)=>{const foe=this.blades[1-i];if(x.rush>0)ruleOf(foe)?.snap?.(this,1-i,foe);});
@@ -289,6 +293,8 @@ export class Match {
   [a,b].forEach(x=>{if(x.rush>0)x.rush=Math.min(x.rush,.12);});
   this.emit('clash',{x:(a.x+b.x)/2,z:(a.z+b.z)/2,power:-rel,taken:[before[0]-a.spin,before[1]-b.spin],downhill});
  }
+ // Is the next dash to land a clash? Never while a special plays: its card, its slow motion and its rules would lie over the ring.
+ get clashReady(){return this.state==='playing'&&!this.lock&&this.lockCD<=0&&(!this.practice||this.cue==='clash')&&this.blades.every(b=>b.specialTime<=0&&b.spin>12);}
  // Two hard-charging blades grind against each other until the closer tap throws the other one off.
  startLock(nx,nz){
   const [a,b]=this.blades;
@@ -329,7 +335,7 @@ export class Match {
   });
   if(l.t>0)return;
   const winner=this.ahead(),at={x:l.x,z:l.z},amount=winner===null?0:LOCK_HIT[l.marks[winner]];
-  this.lock=null;this.lockCD=11;this.contact=.3;
+  this.lock=null;this.lockCD=NEXT_CLASH;this.contact=.3;
   this.blades.forEach((b,i)=>{this.push(i,at,winner===null?6:winner===i?2.5:12);b.recoil=.7;if(winner===i||winner===null)b.thrown=0;});
   if(winner!==null){const w=this.blades[winner];w.stats.locks++;w.energy=clamp(w.energy+15,0,100);this.damage(1-winner,amount,winner,'lock');}
   this.emit('lock-end',{winner,x:at.x,z:at.z,marks:l.marks,amount});

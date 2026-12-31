@@ -33,11 +33,13 @@ A level changes only how the rival thinks: how often it decides, how long it war
 
 | Level | Presses every 2.4 s | Presses anything | Reads and reacts | Used in |
 | --- | --- | --- | --- | --- |
-| Rookie | 67% | 87% | 98% | Novice, Apprentice, story chapters 1–2 |
-| Challenger | 54% | 83% | 97% | Advanced, Elite, story chapters 3–4 |
-| Pro | 15% | 51% | 89% | Champion, Legendary, story chapters 5–6 |
-| Expert | 10% | 33% | 78% | Mythical, Transcendent |
-| Master | 1% | 4% | 31% | God |
+| Rookie | 66% | 89% | 97% | Novice, Apprentice, story chapters 1–2 |
+| Challenger | 54% | 82% | 96% | Advanced, Elite, story chapters 3–4 |
+| Pro | 21% | 55% | 89% | Champion, Legendary, story chapters 5–6 |
+| Expert | 8% | 32% | 77% | Mythical, Transcendent |
+| Master | 1% | 4% | 35% | God |
+
+**Championship** is three duels that climb. Each stage draws its rival from higher tiers: Novice to Advanced, then Elite and Champion, then Legendary to Transcendent, with THE PATTERN, THE TAR and THE UNKNOWN joining the final from Expert up. The level you pick is the final's; the first two duels are played one level lower, and the line-up shows each rival's level. Losing a duel only means trying that rival again. `CUP` in `progression.js` holds this.
 
 ## Winning blades
 
@@ -212,13 +214,16 @@ Serve this directory with `python -m http.server 8000`. The committed bundles ru
 4. **High ground.** Dash from further up the bowl than your rival and the hit does
    80% more damage. Arrows on the floor and **Downhill!** on the button say when; it
    still counts for 0.4 seconds after you slip down. A guard blocks it as usual.
-5. **Spin clash.** Two fast blades meeting head-on lock together and a white ring
-   closes on a gold one. Tap the big button (or any battle key) once, as they meet. The
-   button says *Wait…* until then, and both taps stay on screen as rings, so the closer
-   one can be seen to win. Within 0.08 seconds is perfect, within 0.22 good, and only
-   the first tap counts, so hammering loses. The loser drops 5 spin, or 8 to a perfect
-   tap, and the winner gains 15 energy; two perfect taps are even. Clashes cannot
-   happen in the first five seconds, and there are at least 11 seconds between them.
+5. **Spin clash.** A clash is charged 6 seconds into a round, and again 11 seconds after
+   each one. **Next hit: clash!** says so, and then the next dash to land, yours or the
+   rival's, locks the blades together, unless a guard blocks it or a special is playing. A
+   round has about two. A white ring closes on a gold one: tap the big button (or any
+   battle key) once, as they meet, 1.5 seconds in. The button says *Wait…* until then.
+   The lit band round the gold ring is every tap that counts (within 0.22 seconds), the
+   gold line itself a perfect one (0.08). Both taps are shown as rings once yours is
+   made, so the closer one can be seen to win. Only the first tap counts, so hammering
+   loses. The loser drops 5 spin, or 8 to a perfect tap, and the winner gains 15 energy;
+   two perfect taps are even.
 6. **Finish.** *Spin* – a blade runs out of spin. *Burst* – a rush, counter or
    special lands the last hit and the blade flies apart. *Over* – a blade below 20
    spin is thrown through one of the three red gates before the final spin at 44
@@ -280,9 +285,9 @@ The Wind Road's islands are written as text maps in `field-maps.js`. `field-sim.
 
 ## Validation
 
-`npm test` runs engine, frame-governor and story-state regressions, plays pretend children against all five rival levels, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber|void --seeds=32 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
+`npm test` runs engine, frame-governor and story-state regressions, plays pretend children against all five rival levels, plays two-player battles between simulated devices over five kinds of network and compares every step, plays all six Wind Road islands and all 40 Skybound stage routes, makes 48 storm runs, and finishes with a mirrored round robin. `node tests/balance.mjs --seeds=32 --seed=98765 --gate` reproduces the standard-arena holdout. Other stadiums use `--arena=rail|glacier|volcano|cyber --seeds=32 --seed=145 --gate`, and `--arena=void --seeds=128 --seed=145 --gate`. Detailed results: `tests/balance-report.json`.
 
-The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair (125,664 mirrored matches). THE PATTERN ranks first in all seven runs with 56.3–59.6%; every other blade falls between 43.7% and 56.4%. THE TAR wins 51.7–56.0%, above THE UNKNOWN (49.8–53.2%) in every run. The gate also fails if any other blade ranks first, or if those two change places. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
+The current rules pass at the actual 120 Hz game step in all six arenas plus an independent standard-arena holdout, using 32 seeds per blade pair, and 128 in the void (179,520 mirrored matches). THE PATTERN ranks first in all seven runs with 56.3–59.2%; every other blade falls between 43.7% and 56.2%. THE TAR wins 51.9–55.9%, above THE UNKNOWN (49.9–54.7%) in every run. A 32-seed run is good to about 1.5 points: in the void it put THE TAR 0.1 ahead of THE PATTERN, so that arena was played with four times as many, which separates them (57.1% to 54.7%). The gate also fails if any other blade ranks first, or if those two change places. `tests/engine.mjs` covers spin clashes, gates and the four finish kinds; `tests/tactics.mjs` verifies that timed defensive play outperforms mashing in a fixed 400-seed God-tier matchup, and `tests/engine.mjs` also checks that following the lit button .4 seconds late beats doing nothing against each top-tier move. These are automated comparisons, not a substitute for playtesting with children.
 
 With Python Playwright and Chromium installed, run `python tests/browser_check.py`, `python tests/lessons_check.py`, `python tests/touch_check.py`, `python tests/layout_check.py`, `python tests/journey_check.py`, `python tests/field_check.py` and `python tests/climber_check.py` against the local server (`GAME_URL` and `QA_OUTPUT` are optional). Beybattle checks locked and won blades, tier order and search, THE PATTERN's place in front, keyboard/touch input, lesson clips, every coached practice move, thirteen iPad and phone sizes, pause, first-to-two progression, rematches, championship, guided practice, saved league unlocks, model-cache bounds, portrait/landscape layout and Canvas fallback, plus the entrance scene, spin clash, flick dash and an over finish. Skybound draws all 40 stage/Bey routes and one long Storm Run with unchanged physics, and checks 30/60/120 Hz display timing, star-preserving rescues, gems, saved medals/tiers, saves from the first version, two real thumbs, twelve screen sizes for play and menus, reduced motion and blocked storage. These run in Chromium. Safari, physical-device performance and child playtesting have not been measured.
 

@@ -106,6 +106,12 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - Spin clash, gates and finish kinds are rules, not effects. Keep `GATES`,
   `GATE_SPIN`, `FINAL`, `BEAT`, `PERFECT` and `GOOD` exported from `engine.js` and drawn from there. The
   rival's distance from the beat is the only difficulty lever in a clash.
+- When a clash comes is a rule the player can see, never luck: `clashReady` puts up the sign, and then the next dash to land
+  always starts one. Before, one hard hit in six did, for no reason anyone could see, and players called it broken.
+- Everything a clash needs is on the screen from its first frame: `ClashRing.room` is the space the HUD leaves, and the ring starts
+  inside it. On an upright phone it once began off both sides and was unseen for half its way. Only one ring moves: no
+  other rings, cards or slow motion over it. `layout_check.py` measures this at every size.
+- The Championship climbs (`CUP` in `progression.js`): higher tiers each stage, and only the final at the level the player picked.
 - A clash is one ring and one tap, the first one: the closer wins, never the faster. Three beats in a row confused
   players, and so did a button saying "Tap!" while tapping was too soon: it says wait until then. A tap carries the
   clash's own clock (`lockClock`) as the player saw it, so a friend's line cannot make it late. `clash-ring.js` draws it for every view.

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import {Match,STEP,LOCK_TIME,LOCK_HIT,LOCK_OPEN,BEAT,FINAL,TIME_UP,WEAR,PERFECT,GOOD,HIGH,HIGH_HOLD,DOWNHILL,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
+import {Match,STEP,LOCK_TIME,LOCK_HIT,LOCK_OPEN,FIRST_CLASH,NEXT_CLASH,HARD,BEAT,FINAL,TIME_UP,WEAR,PERFECT,GOOD,HIGH,HIGH_HOLD,DOWNHILL,GATES,GATE_SPIN} from '../src/beybattle/engine.js';
 import {CRACKED,HOLE_R,HOLE_EXIT,LEASH,REACH,ROCK_R,RULES,answer,solid,tileOf} from '../src/beybattle/signature-rules.js';
 import {MOVES,ROLES,ROSTER,ARENAS,SPECIALS,moveFacts,moveTime} from '../src/beybattle/roster.js';
-import {frameDrawn,tapOffset,clashWord} from '../src/beybattle/clash-ring.js';
+import {frameDrawn,tapOffset,clashWord,told} from '../src/beybattle/clash-ring.js';
+import {breath} from '../src/beybattle/tempo.js';
 import {LEVEL_ORDER} from '../src/beybattle/progression.js';
 import './progression.mjs';
 import './tactics.mjs';
@@ -210,6 +211,8 @@ console.log('Special effect cues passed: actual rush hits, blocked wave/drain, r
  for(const [off,mark] of [[-GOOD-.04,0],[-GOOD+.02,1],[-PERFECT+.02,2],[PERFECT-.02,2],[GOOD-.02,1],[GOOD+.04,0]]){const n=charge({versus:true});run(n,BEAT+off-n.lockClock);assert(n.tap(0));assert.equal(n.lock.marks[0],mark,`${off} s off the beat`);}
  // The button says tap only while a tap would score.
  {const n=charge({versus:true}),word=()=>clashWord(n.lock,0,n.lockClock);assert.equal(word(),'WAIT\u2026');run(n,BEAT-GOOD-.03-n.lockClock);assert.equal(word(),'WAIT\u2026');run(n,.05);assert.equal(word(),'TAP!');run(n,GOOD*2);assert.equal(word(),'TOO LATE!');}
+ // The rival's tap stays hidden while mine is still to make: one ring to watch.
+ {const n=charge({versus:true});run(n,BEAT-GOOD+.02-n.lockClock);n.tap(1);assert(!told(n)&&!told(n,[0,1]));n.tap(0);assert(told(n)&&told(n,[0,1]));const late=charge({versus:true});run(late,BEAT+GOOD+.02-late.lockClock);assert(told(late));}
  // A tap counts from when the finger came down, and only a moment back: nobody can claim a beat long gone.
  {const n=charge({versus:true});run(n,BEAT+.15);n.tap(0,BEAT);assert.equal(n.lock.marks[0],2);run(n,LOCK_TIME-.05-n.lockClock);n.tap(1,BEAT);assert.equal(n.lock.marks[1],0,'a missed beat stays missed');}
  // A tap handled after a newer frame answers the older one, slowed with the game; a clock that makes no sense is ignored.
@@ -220,6 +223,19 @@ console.log('Special effect cues passed: actual rush hits, blocked wave/drain, r
  assert.equal(charge({practice:true}).lock,null,'practice stays on its three lessons');
  const guarded=new Match(0,1);guarded.launch();guarded.time=6;guarded.lockCD=0;Object.assign(guarded.blades[0],{x:-.7,z:0,vx:6,vz:0});Object.assign(guarded.blades[1],{x:.7,z:0,vx:-6,vz:0,guard:1});guarded.step();assert.equal(guarded.lock,null,'a raised guard prevents the clash');
  const over=charge();over.blades[1].spin=0;over.step();assert.equal(over.state,'over');assert.equal(over.lock,null);
+ // When one comes is a rule: charged on time, and then the next dash to land is a clash, however softly. The sign on the screen is `clashReady`.
+ {
+  const meet=(speed,extra={})=>{const n=new Match(0,1,{versus:true});n.launch();n.time=9;n.lockCD=0;Object.assign(n.blades[0],{x:-.65,z:0,vx:speed/2,vz:0});Object.assign(n.blades[1],{x:.65,z:0,vx:-speed/2,vz:0});const {foe,...me}=extra;Object.assign(n.blades[0],me);Object.assign(n.blades[1],foe);const sign=n.clashReady;n.step();return [sign,!!n.lock];};
+  assert.deepEqual(meet(HARD-3),[true,false],'drifting into each other is no clash');assert.deepEqual(meet(HARD-3,{rush:.4}),[true,true],'any dash that lands is one');assert.deepEqual(meet(HARD-3,{foe:{rush:.4}}),[true,true],'the rival\u2019s too');
+  assert.deepEqual(meet(HARD+3,{rush:.4,foe:{guard:1}}),[true,false],'a guard blocks it');
+  for(const special of ['wave','guard','pattern'])assert.deepEqual(meet(HARD+3,{rush:.4,foe:{specialType:special,specialTime:1}}),[false,false],'no clash and no sign while a special plays: '+special);
+  const early=new Match(0,1,{versus:true});early.launch();assert(!early.clashReady);early.lockCD=FIRST_CLASH;early.collide=()=>{};run(early,FIRST_CLASH-.1);assert(!early.clashReady);run(early,.2);assert(early.clashReady,'the first one is charged on time');
+  const again=charge({versus:true});run(again,LOCK_TIME+.02);assert(!again.lock&&!again.clashReady&&again.lockCD>NEXT_CLASH-.1,'and the next one after a rest');
+  assert.equal(breath({type:'lock'},again).slow[0],0,'slow motion ends as a clash begins: a ring at two speeds cannot be timed');
+  // Every round holds one, soon after the sign.
+  const waits=[];for(let seed=0;seed<120;seed++){const n=new Match(seed%34,(seed*7+5)%34===seed%34?0:(seed*7+5)%34,{seed,bots:true});n.launch();let sign=0,met=0;while(n.state==='playing'){if(n.clashReady)sign+=STEP;n.step();for(const e of n.events.splice(0))if(e.type==='lock'){waits.push(sign);sign=0;met++;}}assert(met,'a round without a clash: seed '+seed);}
+  waits.sort((a,b)=>a-b);assert(waits[Math.floor(waits.length*.9)]<8,'nine signs in ten are kept within 8 s, not '+waits[Math.floor(waits.length*.9)]);
+ }
 }
 // High ground: a dash that starts above the rival hits harder, and says so. Where the blades stand decides, nobody's name.
 {

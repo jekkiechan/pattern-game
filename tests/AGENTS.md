@@ -88,7 +88,9 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
   `node tests/balance.mjs --seeds=32 --seed=98765 --gate`.
 - For each affected alternate arena, run
   `node tests/balance.mjs --arena=rail --seeds=32 --seed=145 --gate`,
-  replacing `rail` with `glacier`, `volcano`, `cyber` or `void` as appropriate.
+  replacing `rail` with `glacier`, `volcano`, `cyber` or `void` as appropriate (`void` with `--seeds=128`).
+- 32 seeds place a blade to about 1.5 points either way. When a run misses by less than that, repeat that same
+  gate with `--seeds=128` and record the larger run. Never tune a blade to suit one set of seeds.
 - `npm run test:balance` produces the default report. Reference results live in
   `tests/balance-report.json`; detailed historical results are in `README.md`.
 - Do not weaken tests, alter bot parity or bypass rendering to produce a pass.

@@ -11,6 +11,7 @@ export function breath(e, match, even=false) {
  case 'perfect': return {stop:.09};
  case 'counter': return {stop:.08};
  case 'special-impact': return e.blocked ? null : {stop:e.amount < 8 ? .04 : .08};
+ case 'lock': return {slow:[0, 1]};   // a ring that closes at two speeds cannot be timed: slow motion still running ends here
  case 'lock-end': return {stop:.1};
  case 'finish': return {stop:.12, slow:[.85, .2]};
  case 'special': {

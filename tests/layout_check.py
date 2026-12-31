@@ -83,7 +83,17 @@ def touch_layouts(browser):
   page.tap('#start-match')
   inside(page,['#first-try','#first-watch','#first-skip'],44,at+' first battle');page.screenshot(path=str(OUT/f'touch-first-{at}.png'))
   page.tap('#first-skip');page.tap('#skip-intro');page.tap('#auto-launch');page.wait_for_function('__bey.match.state==="playing"')
-  # A spin clash swaps the action bar for the clash panel (tested above), so hold one off while measuring.
+  # A spin clash: both rings are whole on the screen from the first moment, clear of the scoreboard and the panel, wherever the blades met.
+  for where in (-3,3):
+   page.evaluate('''(x)=>{const m=__bey.match;m.lock=null;m.blades.forEach((b,i)=>Object.assign(b,{x:x+i*.6,z:x*.6,spin:90}));m.startLock(1,0);m.lock.plan=[99,99];const t=m.lock.t;Object.defineProperty(m.lock,'t',{get:()=>t-.02,set(){},configurable:true});}''',where)
+   page.wait_for_function("!document.getElementById('clash-ring').hidden&&!document.getElementById('clash-panel').hidden");page.wait_for_timeout(500)
+   rings=page.evaluate('''()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),w=r('#clash-ring .closing'),g=r('#clash-ring .goal'),hit=e=>{const b=r(e),x=Math.max(b.left,Math.min(b.right,w.x+w.width/2)),y=Math.max(b.top,Math.min(b.bottom,w.y+w.height/2));return Math.hypot(x-w.x-w.width/2,y-w.y-w.height/2)<w.width/2-1;};
+    return {in:w.left>=0&&w.right<=innerWidth&&w.top>=0&&w.bottom<=innerHeight,wider:w.width/g.width,gold:g.width,under:['#player-card','#opponent-card','#clash-button','#clash-track'].filter(hit)};}''')
+   assert rings['in'] and not rings['under'] and rings['wider']>1.8 and rings['gold']>=70,(at,'the clash rings',where,rings)
+   inside(page,['#clash-button'],66,at+' clash');fits(page,at+' clash')
+  page.screenshot(path=str(OUT/f'touch-clash-{at}.png'))
+  button=page.locator('#clash-button').bounding_box();assert w<h or button['x']+button['width']>w-40,(at,'sideways the clash button is under the thumb',button)
+  # Hold clashes off while measuring the action bar they replace.
   page.evaluate('()=>{const m=__bey.match;m.lock=null;m.lockCD=Infinity;document.body.classList.remove("clashing");document.getElementById("clash-panel").hidden=true}')
   fits(page,at+' battle');inside(page,['#dash-button','#guard-button','#special-button'],90,at+' battle');inside(page,['#pause-button','#settings-button'],48,at+' battle')
   boxes={k:page.locator(f'#{k}-button').bounding_box() for k in ['dash','guard','special']}
