@@ -95,7 +95,7 @@ const LESSONS = [
  {say:() => `${game.def.special} is ready!${touch() ? '' : ' Press E'}`, point:'special-button', when:g => g.hero.power >= 100, done:g => g.hero.act > 0}
 ];
 function teach() {
- if (lesson === null || lesson >= LESSONS.length) return; const l = LESSONS[lesson]; if (l.hold) game.rest = Math.max(game.rest, .5);
+ if (lesson === null || lesson >= LESSONS.length) return; const l = LESSONS[lesson]; if (l.hold && !game.wave) game.rest = Math.max(game.rest, .5);   // only the first wave waits for it
  if (!l.shown) { if (l.when && !l.when(game)) return; l.shown = true; coach(l.say(), {secs:1e9, point:l.point}); } else if (l.done(game)) { l.shown = false; lesson++; hush(); }
 }
 function pause(value) {
