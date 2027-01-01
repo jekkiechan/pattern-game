@@ -57,8 +57,11 @@ export function floorPass(glsl, uniforms, tier, {order=8, extra={}}={}) {
   float past(float d){return clamp(d/px+.5,0.,1.);}
   ${glsl}
   void main(){vec2 p=vP;px=max(1e-4,.7*(length(dFdx(p))+length(dFdy(p))));float r=length(p);
-   vec4 c=lay(p,r);float k=sstep(6.04,5.8,r);
-   if(uOther.z>.0){float d=length(p-uOther.xy)-length(p-uAt.xz);k*=mix(1.,sstep(-.12,.12,d),uOther.z);c.rgb+=uB*exp(-abs(d)*7.)*uOther.z*.9;}
+   float k=sstep(6.04,5.8,r),d=99.;if(uOther.z>.0){d=length(p-uOther.xy)-length(p-uAt.xz);k*=mix(1.,sstep(-.12,.12,d),uOther.z);}
+   // Most of the other move's half is left out: with two players both are often on, and neither should paint the whole dish. Only well past the
+   // seam, though: pixels are worked out in blocks of four that share their texture sizes, and a missing one puts specks on its neighbours.
+   if(r>6.04+3.*px||(uOther.z>=1.&&d<-.12-6.*px)){gl_FragColor=vec4(0.);return;}
+   vec4 c=lay(p,r);c.rgb+=uB*exp(-abs(d)*7.)*uOther.z*.9;
    emit(c.rgb*k*uFade,c.a*k*uFade);}`], {...uniforms, uDisc:disc, ...extra});
  material.precision = 'highp';
  const mesh = effectMesh(g, material, order); mesh.userData.disc = disc.value; mesh.visible = true; return mesh;

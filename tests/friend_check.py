@@ -1,6 +1,6 @@
 """Playing a friend, in real browsers: two devices over WebRTC, then two seats on one screen.
 Run node tests/account-server.mjs first (rooms live in its database); set GAME_URL if it is not on port 8000.
-Give `online`, `versions` or `table` to run one part."""
+Give `online`, `versions`, `table`, `hands` or `graphics` to run one part."""
 import os, shutil, sys, time
 from playwright.sync_api import sync_playwright
 from browser_common import BASE, OUT, TOUCH, errors, bad, observe, load, screen, inside, fits, flick
@@ -123,12 +123,57 @@ def table(b):
  assert p.evaluate("JSON.parse(localStorage.beybattleLeague).wins")==0,'a shared screen has no owner to win for';p.tap('#result-loadout');screen(p,'friend');assert p.locator('#friend-tally').inner_text()=='0 – 1';p.tap('.dock-tab[data-place=home]');screen(p,'home')
  # A normal duel afterwards is a normal duel.
  p.tap('#play-now');p.tap('#first-skip');screen(p,'battle');assert p.locator('#seats').is_hidden() and p.locator('#foe-label').is_hidden() and p.locator('#opponent-who').text_content()=='RIVAL' and not p.evaluate('__bey.match.versus');p.context.close()
+ # A press shows on its button in the very next picture. Turned just before a clash, its widest ring still fits between the seats.
+ p=device(b,reduced_motion='reduce');load(p);p.tap('#play-friend');p.tap('[data-do=share]');p.tap('#friend-go');p.wait_for_selector('#seats[data-phase=ready]')
+ for s in ['.seat.player','.seat.rival']:p.tap(s+' .seat-launch')
+ p.wait_for_function('__bey.match.time>.3');assert p.evaluate("()=>new Promise(done=>{const m=__bey.match;m.lock=null;m.lockCD=9;m.blades[1].guardCD=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{__bey.friends.table.press(1,'guard');requestAnimationFrame(()=>requestAnimationFrame(()=>done(document.querySelector('.seat.rival .guard').disabled)));}));})"),'the far player sees a press late'
+ for w,h in ((844,390),(390,844)):
+  p.evaluate('__bey.match.lock=null');p.set_viewport_size({'width':w,'height':h});p.wait_for_function('([w,h])=>innerWidth===w&&innerHeight===h&&__bey.display.width<=w',arg=[w,h]);p.evaluate('()=>{const m=__bey.match;m.blades.forEach(b=>{b.spin=90});m.startLock(1,0)}');p.wait_for_selector('#seats[data-phase=clash]')
+  clear=p.evaluate("()=>{const box=e=>e.getBoundingClientRect(),root=document.getElementById('clash-ring'),at=box(root),out=parseFloat(root.style.getPropertyValue('--r'))*2.2,[near,far]=[...document.querySelectorAll('.seat')].map(box);return innerHeight>innerWidth?[at.y-out-far.bottom,near.top-at.y-out]:[at.x-out-near.right,far.left-at.x-out];}");assert min(clear)>0,((w,h),'a seat covers the ring',clear)
+ p.context.close()
  # Two sets of keys on one keyboard, side by side.
  c=b.new_context(viewport={'width':1280,'height':800});p=c.new_page();observe(p);load(p);p.click('#play-friend');p.click('[data-do=share]');p.click('#friend-go');p.wait_for_selector('#seats[data-phase=ready]');p.keyboard.press('Space');p.keyboard.press('Slash');p.wait_for_selector('#seats[data-phase=play]')
  p.keyboard.press('q');p.keyboard.press('Period');p.wait_for_function('__bey.match.blades[0].stats.dashes===1&&__bey.match.blades[1].guardCD>0');p.keyboard.down('ArrowRight');p.wait_for_function('__bey.match.blades[1].steer?.x>__bey.match.blades[1].x&&!__bey.match.blades[0].steer');p.keyboard.up('ArrowRight');c.close()
  # The copy of the game without a server still shares one screen, and says where to play online.
  p=device(b);p.route('**/beybattle.html',lambda r:r.fulfill(body=open('beybattle.html').read(),content_type='text/html'));load(p);p.tap('#play-friend');assert not p.locator('[data-do=host]').count() and p.locator('.friend-way a').get_attribute('href').startswith('https://pattern-games.vercel.app/beybattle.html');p.tap('[data-do=share]');p.tap('#friend-go');screen(p,'battle');p.context.close()
  print('One screen: seats at',len(TOUCH),'sizes, four thumbs, flick, clash, results, keyboard and the copy without a server passed.')
+def shared(p):p.tap('#play-friend');p.tap('[data-do=share]');p.tap('#friend-go');p.wait_for_selector('#seats[data-phase=ready]')
+def pull(p):p.evaluate("()=>document.querySelectorAll('.seat-launch').forEach(b=>b.click())");p.wait_for_function('__bey.match.state==="playing"')
+def runs(p):t=p.evaluate('__bey.match.time');p.wait_for_function('(t)=>__bey.match.time>t',arg=t)
+# What two pairs of hands do to a screen. No way of holding, resting or leaving may cost them the battle.
+def hands(b):
+ p=device(b);load(p);shared(p);cdp=p.context.new_cdp_session(p);low,high=(150,520),(240,320)
+ touch=lambda kind,*points:cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(points)]})
+ def press(sel,*held):r=p.locator(sel).bounding_box();touch('touchStart',*held,(r['x']+r['width']/2,r['y']+r['height']/2));touch('touchMove',*held)
+ # Fingers that came down early steer once there is something to steer, after the launch and after a clash.
+ touch('touchStart',low,high);pull(p);p.wait_for_function('__bey.match.blades.every(b=>b.steer)')
+ # Pause and Resume answer while other fingers stay on the glass: no browser sends a click then.
+ press('#pause-button',low,high);p.wait_for_function('__bey.paused');touch('touchEnd');touch('touchStart',low);press('#resume-button',low);p.wait_for_function('!__bey.paused');touch('touchEnd');runs(p)
+ p.evaluate('()=>{const m=__bey.match;m.lock=null;m.startLock(1,0);m.lock.t-=.45}');touch('touchStart',low,high);p.wait_for_function('!__bey.match.lock&&__bey.match.blades.every(b=>b.steer)');touch('touchEnd')
+ # One broken effect is reported, and the battle goes on.
+ p.evaluate("()=>{const s=__bey.sound,play=s.play;s.play=()=>{s.play=play;throw new Error('broken on purpose')};__bey.match.emit('wall',{i:0,x:0,z:0,power:6})}")
+ runs(p);p.wait_for_timeout(200);assert [e for e in errors if 'on purpose' in e],'a thrown error must reach the page';errors[:]=[e for e in errors if 'on purpose' not in e]
+ p.evaluate("()=>{const d=__bey.display,render=d.render;d.render=()=>{d.render=render;throw new Error('broken on purpose')}}");runs(p);p.wait_for_timeout(200);assert [e for e in errors if 'on purpose' in e];errors[:]=[e for e in errors if 'on purpose' not in e]
+ # The page put away and brought back has the same battle on it.
+ p.evaluate("()=>dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))");runs(p);assert p.evaluate('__bey.friends.shared')
+ # A reload into a newer game may take seconds to arrive. Whoever starts playing first keeps the page.
+ p.tap('#pause-button');p.tap('#quit-match');screen(p,'home');p.tap('#play-friend');p.evaluate("()=>{window.stop=()=>{window.calledOff=true};__bey.friends.renewing=true}");p.tap('[data-do=share]');assert p.evaluate('window.calledOff&&!__bey.friends.renewing')
+ p.context.close();print('Hands: early fingers, pause and resume with fingers down, a broken effect, a page put away and a late reload passed.')
+# The 3D view of a shared screen, drawn without a graphics chip: what it may not do is stop.
+def graphics(p):
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader'])
+ p=device(b,size=(390,664));load(p,'beybattle.html?quality=0');assert p.evaluate('__bey.display.is3D');shared(p);pull(p)
+ # Both blades burst at once: nobody loses, and the round still ends.
+ p.evaluate('()=>{const m=__bey.match;m.lock=null;m.blades.forEach(b=>{b.spin=1e-6;b.finishBurst=true})}');screen(p,'result');assert p.evaluate('__bey.match.finishKind')=='burst' and 'tie' in p.locator('#result-title').inner_text().lower()
+ p.tap('#result-next');p.wait_for_selector('#seats[data-phase=ready]');pull(p);p.wait_for_function('__bey.match.time>.5')
+ lose="()=>{window.ext=__bey.display.renderer.getContext().getExtension('WEBGL_lose_context');ext.loseContext()}";dark='__bey.display.renderer?.getContext().isContextLost()'
+ # The graphics go and come back: paused, and on it goes.
+ p.evaluate(lose);p.wait_for_function('__bey.paused');p.evaluate('ext.restoreContext()');p.wait_for_function('!'+dark);p.tap('#resume-button');runs(p)
+ # They never come back. Nothing is fought in the dark, then the same battle waits on a new canvas; the second time on the simple view.
+ for flat in (False,True):
+  p.evaluate("()=>{window.was=__bey.match}");p.evaluate(lose);p.wait_for_function('__bey.paused');p.tap('#resume-button');t=p.evaluate('__bey.match.time');p.wait_for_timeout(600);assert p.evaluate(dark) is not True or p.evaluate('__bey.match.time')==t
+  p.wait_for_function(f"!({dark})&&__bey.paused");assert p.evaluate('__bey.match===was') and p.evaluate('__bey.display.is3D')!=flat;p.tap('#resume-button');runs(p);p.screenshot(path=str(OUT/f'friend-relit-{"flat" if flat else "3d"}.png'))
+ p.evaluate('()=>{const m=__bey.match;m.lock=null;m.blades[0].spin=0}');screen(p,'result');b.close();print('Graphics: a double burst, and graphics lost for a moment, for good and twice passed.')
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),headless=True,args=['--no-sandbox','--disable-webgl','--disable-features=WebRtcHideLocalIpsWithMdns'])   # a CI machine may not answer .local names
  if part in ('','online'):online(b)
@@ -136,5 +181,7 @@ with sync_playwright() as p:
  # The guest typed a wrong code and lost its server on purpose; nothing else may fail.
  assert not [u for u in bad if '/api/room/' not in u],bad
  if part in ('','table'):table(b)
+ if part in ('','hands'):hands(b)
+ if part in ('','graphics'):graphics(p)
  b.close()
 assert not errors,errors

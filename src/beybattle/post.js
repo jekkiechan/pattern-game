@@ -7,6 +7,14 @@ import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const pass = (uniforms, fragmentShader, extra={}) => new T.ShaderMaterial({uniforms, vertexShader:VERT, fragmentShader, depthTest:false, depthWrite:false, toneMapped:false, ...extra});
 const LEVELS = 5;
+// three.js gives a smoothed or baked target a depth buffer that nothing reads: beside a smoothed one it is a second
+// copy, 12 MB on an iPad. Take it off again. Safe to call at any time, and needed again after the graphics were lost.
+export function dropDepth(renderer, target) {
+ const gl = renderer.getContext(); if (gl.isContextLost()) return;
+ renderer.initRenderTarget(target); const p = renderer.properties.get(target), {state} = renderer; if (!p.__webglDepthbuffer) return;
+ state.bindFramebuffer(gl.FRAMEBUFFER, p.__webglFramebuffer); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); state.bindFramebuffer(gl.FRAMEBUFFER, null);
+ gl.deleteRenderbuffer(p.__webglDepthbuffer); p.__webglDepthbuffer = undefined;
+}
 
 export class Post {
  // `samples` smooths edges: 4 is right for ordinary screens, 2 is enough on dense ones.
@@ -70,6 +78,7 @@ export class Post {
   if (this.solid !== solid) { this.main?.dispose(); this.main = null; this.solid = solid; }
   if (this.main) this.main.setSize(w, h);
   else this.main = new T.WebGLRenderTarget(w, h, {...this.format(solid), samples:this.samples, resolveDepthBuffer:false});   // only its colour is read
+  dropDepth(this.renderer, this.main);
   const size = i => [Math.max(2, w >> i+1), Math.max(2, h >> i+1)];
   if (this.mips) this.mips.forEach((m, i) => m.setSize(...size(i)));
   else this.mips = Array.from({length:LEVELS}, (_, i) => new T.WebGLRenderTarget(...size(i), {...this.format(true), depthBuffer:false}));
@@ -88,12 +97,18 @@ export class Post {
  }
  blit(material, target) { this.quad.material = material; this.renderer.setRenderTarget(target); this.quad.render(this.renderer); }
  // `exposure` is read from renderer.toneMappingExposure so both paths match.
- render(scene, camera) {
+ // `rows`: {y, height}, the only rows of the picture to draw, in its own pixels from the bottom; `camera` must already show just those.
+ render(scene, camera, rows=null) {
   const r = this.renderer;
-  if (this.tier <= 0 || !this.main) { r.setRenderTarget(null); r.toneMapping = T.ACESFilmicToneMapping; r.render(scene, camera); return; }
+  if (this.tier <= 0 || !this.main) {
+   r.setRenderTarget(null); r.toneMapping = T.ACESFilmicToneMapping; const k = r.getPixelRatio(), whole = rows && r.getViewport(new T.Vector4());
+   if (rows) r.setViewport(0, rows.y/k, whole.z, rows.height/k); r.render(scene, camera); if (rows) r.setViewport(whole); return;
+  }
   const auto = r.autoClear;
   r.toneMapping = T.NoToneMapping;
-  r.setRenderTarget(this.main); r.clear(); r.render(scene, camera);
+  // render() clears by itself, after the shadows. A viewport, not a scissor: tablets then still start from an empty picture for free.
+  if (rows) this.main.viewport.set(0, rows.y, this.w, rows.height);
+  r.setRenderTarget(this.main); r.render(scene, camera); if (rows) this.main.viewport.set(0, 0, this.w, this.h);
   this.calls = r.info.render.calls; this.triangles = r.info.render.triangles;
   r.autoClear = false;
   const d = this.down.uniforms, u = this.up.uniforms, o = this.out.uniforms;

@@ -11,7 +11,7 @@ const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
 
 export class Mixer{
  constructor(ctx){
-  Object.assign(this,{ctx,rate:Math.min(48000,ctx.sampleRate),buffers:{},voices:[],last:{},keyRate:1,ducked:{depth:0,until:0},stats:{peak:0,stolen:0}});
+  Object.assign(this,{ctx,rate:Math.min(48000,ctx.sampleRate),buffers:{},voices:[],last:{},keyRate:1,queue:[],ducked:{depth:0,until:0},stats:{peak:0,stolen:0}});
   const gain=(value,target)=>{const node=ctx.createGain();node.gain.value=value;node.connect(target);return node;};
   // music, world (sfx + ambience), ui and reverb -> master -> rumble filter -> compressor -> soft ceiling -> on/off switch
   this.output=gain(1,ctx.destination);
@@ -33,9 +33,11 @@ export class Mixer{
  }
  // Synthesises the remaining tapes one at a time while the browser is idle, so the first clash never stutters.
  warm(){
-  const queue=Object.keys(LIBRARY),later=globalThis.requestIdleCallback?fn=>requestIdleCallback(fn,{timeout:400}):fn=>setTimeout(fn,30);
+  const queue=this.queue=Object.keys(LIBRARY),later=globalThis.requestIdleCallback?fn=>requestIdleCallback(fn,{timeout:150}):fn=>setTimeout(fn,30);
   const next=()=>{const name=queue.shift();if(!name)return;this.buffer(name);later(next);};later(next);
  }
+ // A fight waits for its launch: what is still missing is made now. On a slow phone it used to come in the middle of the round.
+ finish(){for(const name of this.queue.splice(0))this.buffer(name);}
 
  // ---- Effects ----
  // Plays a recipe from EFFECTS at time `t`. A voice is one effect: several tape layers sharing a gain and a pan.

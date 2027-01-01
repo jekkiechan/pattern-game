@@ -159,6 +159,8 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - One screen: upright, the players sit at the two ends, the far seat is turned round and the camera looks straight
   down; sideways, two upright columns. A finger belongs to the half it lands in. Only `blade 0`'s device gets the win
   online; a shared screen counts for nobody.
+- One screen always has fingers on it, and browsers send no `click` then: a button needed in a fight acts on the touch.
+  What answers a press or must keep time (marker, TAP!, cooldown start) goes in `FriendTable.live()`, every frame; `update()` runs only 12 times a second.
 - Friend battles need the trainer service. The copy without it offers one screen and links to the live game.
 
 ## Trainer Journey — The Wind Road
@@ -213,6 +215,18 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   per-pixel paint. The sky is drawn after everything solid for the same reason.
 - Tablets run out of memory bandwidth first. The battle's frame buffer is 4 bytes a pixel
   and has no alpha; only the showroom needs one. Full-screen passes and buffers cost dearly.
+- The next round keeps the blades, launchers, signature moves and shaders of the last one (`makeFighter(last)`, `cast()`): whatever a
+  round changes on them must be put back there. Setting a canvas's size, even to the same one, empties and rebuilds it: `resize()` asks first.
+- iPad Safari closes a page that holds too much memory. Only the scene on show keeps screen-sized buffers and a shadow map; on a page without
+  the 3D view `resize()` gives them all back. `tests/table_check.py memory` counts the bytes.
+- Lost graphics pause the battle and nothing is simulated meanwhile. After 3 seconds `newGraphics()` in `app.js` makes a new canvas and display:
+  anything that keeps its own reference to `display` must be in its list. `frame()` asks for the next frame first, so an error can never stop the game.
+- From straight above (`drawBattle()`), rows under the solid half of the seat panels and arena parts outside the picture are skipped.
+  The .47 there follows the 50% stop of `.seat` in `css/friend.css`.
+- A shader that leaves pixels out early (`return`, `discard`) before reading a texture or a derivative puts flickering specks on their
+  neighbours: pixels are worked out in blocks of four. Leave out only what is a few pixels away from anything seen (`floorPass`).
+- A quality tier never changes inside a fight: building its shaders froze the picture for seconds. Until the next round the picture only gets
+  softer (`soften()`). A sharper step that failed is not tried again for a week.
 - The governor steps down when one frame in ten is late, and leaves four frames undrawn first
   to see how fast the screen itself runs: in battery saver an iPad shows 30 a second whatever
   is drawn. Try changes against the pretend devices in `tests/governor.mjs`.

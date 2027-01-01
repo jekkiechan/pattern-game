@@ -18,6 +18,7 @@ follow the current workflow for additional suites as the project evolves.
 | Rival levels (`LEVELS`), League or story difficulty | `node tests/levels.mjs`, `node tests/tactics.mjs`, plus Beybattle source checks |
 | Balance/roster/arena rules | Above, plus holdout and affected-arena balance gates |
 | Playing a friend (`friend-*.js`, `server/rooms.js`) | `node tests/friend.mjs`, `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/friend_check.py`; also Beybattle source checks |
+| Two seats on one screen, the 3D frame, graphics memory, quality steps | `python tests/table_check.py`, `python tests/table_hitch_check.py`, `python tests/friend_check.py` (`table`, `hands`, `graphics`), `node tests/governor.mjs`; also Beybattle source checks |
 | Trainer Journey | `node tests/journey.mjs`, `python tests/journey_check.py`; rebuild if source changed |
 | Wind Road islands (`field-*.js`) | `node tests/field.mjs`, `python tests/field_check.py`, plus Trainer Journey checks |
 | Foam Rush | `npm run build`, `node tests/foam.mjs`, `python tests/foam_check.py` |
@@ -67,7 +68,12 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
   covers two real touches, keys, focus loss, saved steps and performance mode.
 - `tests/friend.mjs` plays whole battles between two simulated devices over bad networks and demands the same
   battle on both, a quick answer to every press and next to no freezes. `friend_check.py` does it with two real browsers
-  over WebRTC, then lets two versions meet, then two seats on one screen; `online`, `versions` or `table` runs one part.
+  over WebRTC, then lets two versions meet, then two seats on one screen; `online`, `versions`, `table`, `hands` (fingers held down, errors, late reloads) or `graphics`
+  (3D: a double burst, lost graphics) runs one part. All but `graphics` run without 3D, which once hid a freeze that only the 3D view had.
+- `table_check.py` counts graphics memory over shared rounds and looks for a blank or wrongly sized picture; `table_hitch_check.py` demands that
+  a shared round and the next one build nothing. Both count, never time, so they work on a machine without a graphics chip.
+- CI draws with the Chromium that the pinned Playwright brings, which can be older than the one on your machine and show shader faults that
+  yours hides. A picture check that fails only in CI is not chance: try that version (npm's `@sparticuz/chromium` has old ones) first.
   Two different phones on two networks still need a person.
 - Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
   physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving

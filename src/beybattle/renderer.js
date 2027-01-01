@@ -7,8 +7,8 @@ import {createBeast} from './beasts.js';
 import {createPodium} from './podium.js';
 import {BattleFX} from './vfx.js';
 import {FieldView} from './field-view.js';
-import {Post} from './post.js';
-import {Governor, PROBE} from './governor.js';
+import {Post, dropDepth} from './post.js';
+import {Governor, PROBE, soften} from './governor.js';
 import {Director, INTRO} from './camera.js';
 import {surfaceY, surfaceNormal, LIP_R} from './surface.js';
 import {ROSTER, ARENAS} from './roster.js';
@@ -48,7 +48,7 @@ export class Display {
   this.post = new Post(r, this.tier, (devicePixelRatio || 1) >= 1.9 && Math.min(screen.width, screen.height) >= 600 ? 2 : 4);
   this.camera = new T.PerspectiveCamera(38, 1, .1, 400);
   this.director = new Director(this.camera);
-  this.models = new Map(); this.beasts = new Map();
+  this.models = new Map(); this.beasts = new Map(); this.launchers = [];
   this.buildStudio();
   this.world = new T.Scene();
   // Follows the camera for close-ups. Always present, so shaders never recompile.
@@ -57,7 +57,8 @@ export class Display {
   this.hero2 = [new T.Vector3(), new T.Vector3()];
   this.width = this.height = 1;
   this.motion = motion;
-  this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(canvas.parentElement);
+  // The canvas moves from page to page, and its room can change after this frame was drawn: then draw at once, or an empty one is shown.
+  this.observer = new ResizeObserver(() => { if (this.resize()) this.render(0); }); this.observer.observe(canvas);
   this.select(0); this.resize();
  }
  get motion() { return this._motion; }
@@ -73,36 +74,53 @@ export class Display {
   if (this.stadium?.keyLight) this.stadium.keyLight.castShadow = tier > 0;
   if (this.field) this.field.sun.castShadow = tier > 0;
   this.resize();
+  if (this.mode === 'battle' && this.fighters) this.warm();   // mid-fight: one stop now, not one more at every first special
  }
  pixelRatio() {
   const area = this.width*this.height, sharpest = Math.min(devicePixelRatio || 1, [this.smooth || this.software ? 1 : 1.2, 1.5, 2][this.tier]);
   if (this.software) return Math.max(.4, Math.min(sharpest, Math.sqrt(4.2e5/area)));
-  return Math.max(.6, Math.min(sharpest, Math.max(1, Math.sqrt(PIXELS/area)))*(this.fixed || this.low ? 1 : this.governor.now.sharpness));
+  return Math.max(.6, Math.min(sharpest, Math.max(1, Math.sqrt(PIXELS/area)))*(this.fixed || this.low ? 1 : soften(this.governor.now, this.tier)));
  }
  // Step down one notch when frames stay slow: resolution, scenery, then effects.
  govern(raw) {
   if (this.fixed || this.low || !['battle', 'field'].includes(this.mode)) return false;
   const verdict = this.governor.frame(raw); if (verdict === 'probe') this.skip = PROBE;
   if (verdict !== 'step') return false;
-  this.tune(); return true;
+  if (this.mode === 'battle' && this.owed) { this.stadium?.setLowProfile(this.lean); this.resize(); } else this.tune(); return true;   // the tier itself waits for the next round
  }
  get lean() { return !this.fixed && this.governor.now.lean; }
  tune() { this.stadium?.setLowProfile(this.lean); this.quality(this.low); }
  // A new fight or map is the moment to try for a sharper picture.
- retune() { if (!this.fixed && !this.low && this.governor.begin()) this.tune(); }
+ retune() { if (!this.fixed && !this.low && (this.governor.begin() || this.owed)) this.tune(); }
+ // A tier the governor asked for in the middle of a fight, still to be put in place.
+ get owed() { return !this.fixed && !this.low && this.governor.now.tier !== this.tier; }
  // Two people see each other's specials for the same time; the AI rival's are shorter than yours.
  holdOf(i, spec) { return cutIn(spec, !i || this.even); }
  // even: two people are playing. above: they sit at the two ends of this one screen.
  players({even=false, above=false}={}) { this.even = even; this.above = this.director.above = above; }
  insets(top, bottom) { this.director.insets = {top, bottom}; if (this.mode === 'battle') this.resize(); }
- // Resizing empties the canvas: `stale` asks the app for one redraw, even while paused.
+ // Resizing empties the canvas: `stale` asks the app for one redraw, even while paused. Returns whether it did.
  resize() {
-  const rect = this.canvas.parentElement?.getBoundingClientRect(); if (!rect || rect.width < 1 || rect.height < 1) return;
+  const r = this.renderer, rect = this.canvas.parentElement?.getBoundingClientRect(); if (!rect) return;
+  // On a page without a picture, everything the size of the screen goes back: 155 MB on an iPad. Showing the picture sizes it again.
+  if (rect.width < 1 || rect.height < 1) { this.post.release(); this.shade(false); r.setDrawingBufferSize(1, 1, 1); this.stale = false; return false; }
   this.width = rect.width; this.height = rect.height;
   const ratio = this.pixelRatio();
-  this.renderer.setPixelRatio(ratio); this.renderer.setSize(rect.width, rect.height, false); this.post.resize(rect.width*ratio, rect.height*ratio, this.mode !== 'studio');
+  // Every size set on a canvas may cost it a new set of buffers, so set it once, and only to a new one.
+  const moved = r.getPixelRatio() !== ratio || this.canvas.width !== Math.floor(rect.width*ratio) || this.canvas.height !== Math.floor(rect.height*ratio);
+  if (moved) r.setDrawingBufferSize(rect.width, rect.height, ratio);
+  this.shade(); this.post.resize(rect.width*ratio, rect.height*ratio, this.mode !== 'studio');
   this.camera.aspect = rect.width/rect.height; this.camera.clearViewOffset(); this.camera.updateProjectionMatrix();
-  this.director.resize(rect.width, rect.height); this.stale = this.empty = true;
+  this.director.resize(rect.width, rect.height); this.stale = this.empty = true; return moved;
+ }
+
+ // Shadows are drawn anew every frame, so only the scene on show keeps a shadow picture. Its depth only sorts what casts them: 16 bits are plenty.
+ shade(shown=true) {
+  for (const [light, mode] of [[this.key, 'studio'], [this.stadium?.keyLight, 'battle']]) {
+   const s = light?.shadow, on = shown && this.tier > 0 && this.mode === mode; if (!s || on === !!s.map) continue;
+   if (!on) { s.map.dispose(); s.map = null; continue; }
+   const {x, y} = s.mapSize; s.map = new T.WebGLRenderTarget(x, y, {minFilter:T.NearestFilter, magFilter:T.NearestFilter, depthTexture:new T.DepthTexture(x, y, T.UnsignedShortType)}); s.camera.updateProjectionMatrix();
+  }
  }
 
  // --- the Wind Road ------------------------------------------------------
@@ -118,7 +136,7 @@ export class Display {
  // --- showroom ----------------------------------------------------------
  buildStudio() {
   const s = this.studio = new T.Scene(); this.bakeStudio();
-  const key = new T.SpotLight('#fff1dc', 90, 0, .5, .8); key.position.set(-3.6, 7.5, 4.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 5;
+  const key = this.key = new T.SpotLight('#fff1dc', 90, 0, .5, .8); key.position.set(-3.6, 7.5, 4.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 5;
   const rim = new T.DirectionalLight('#6fb4ff', 1.1); rim.position.set(4, 2.4, -5);
   s.add(key, key.target, rim, new T.HemisphereLight('#a9c6ee', '#0b1018', .35));
   this.pedestal = new T.Group(); s.add(this.pedestal);
@@ -126,23 +144,23 @@ export class Display {
  }
  bakeStudio() {
   const pm = new T.PMREMGenerator(this.renderer), env = studioEnvironment(); this.studioEnv?.dispose();
-  this.studioEnv = pm.fromScene(env, .02); this.studio.environment = this.studioEnv.texture; pm.dispose();
+  this.studioEnv = pm.fromScene(env, .02); dropDepth(this.renderer, this.studioEnv); this.studio.environment = this.studioEnv.texture; pm.dispose();
   env.traverse(o => { o.geometry?.dispose(); o.material?.dispose?.(); });
  }
  bakeWorld() {
   this.stadium.paint(this.renderer);
   const pm = new T.PMREMGenerator(this.renderer); this.worldEnv?.dispose();
-  this.worldEnv = pm.fromScene(this.stadium.environment, .03); pm.dispose(); this.world.environment = this.worldEnv.texture;
+  this.worldEnv = pm.fromScene(this.stadium.environment, .03); dropDepth(this.renderer, this.worldEnv); pm.dispose(); this.world.environment = this.worldEnv.texture;
  }
  // The browser took the graphics away and gave them back. Three.js uploads everything it
  // holds again; the baked reflections existed only on the graphics chip.
- restore() { this.bakeStudio(); if (this.stadium) this.bakeWorld(); this.resize(); if (this.fighters) this.warm(); }
+ restore() { this.ready = null; this.bakeStudio(); if (this.stadium) this.bakeWorld(); this.resize(); if (this.fighters && this.canvas.width > 1) this.warm(); }   // out of sight, the next battle does
  model(id) {
   if (!this.models.has(id)) this.models.set(id, makeBlade(ROSTER[id], {tier:Math.max(1, this.tier)}));
   return this.models.get(id);
  }
  select(id) {
-  this.closeField(); this.mode = 'studio';
+  this.closeField(); this.mode = 'studio'; if (this.owed) this.tune();
   const next = this.model(id);
   if (this.hero !== next) { this.hero?.removeFromParent(); this.hero = next; this.enter = 0; }
   next.position.set(0, 0, 0); next.scale.setScalar(1.18); next.rotation.set(0, next.rotation.y, 0); setSpinBlur(next, 0);
@@ -197,22 +215,28 @@ export class Display {
 
  // --- battle ------------------------------------------------------------
  battle(match) {
-  this.closeField(); this.retune(); this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null; this.clearBattle();
+  this.closeField(); const last = this.fighters; this.clearBattle(true); this.retune(); this.mode = 'battle'; this.match = match; this.guest?.beast.group.removeFromParent(); this.guest = null;
+  if (!this.post.solid) this.post.release();   // the showroom's picture, before the arena needs the room
   this.loadStadium(match.arena);
-  this.fighters = match.blades.map((b, i) => this.makeFighter(b, i));
+  this.fighters = match.blades.map((b, i) => this.makeFighter(b, i, last?.[i])); last?.forEach((f, i) => { if (f.model !== this.fighters[i].model) disposeBlade(f.model); });
   this.fx ??= new BattleFX({tier:this.tier, motion:this.motion, camera:this.camera, shake:n => this.director.shake(n)});
-  this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.even = this.even; this.fx.begin(match, this.fighters);
+  this.world.add(this.fx.group); this.fx.setTier(this.tier); this.fx.even = this.even;
+  // The next round of a match brings the same blades: their signature moves are kept, or six shaders would be built again every round.
+  if (this.fx.fighters && last?.every((f, i) => f.model === this.fighters[i].model)) { this.fx.match = match; this.fx.fighters = this.fighters; this.fx.clear(); } else this.fx.begin(match, this.fighters);
   this.landed = match.state !== 'ready'; this.ripTime = -1; this.finish = null; this.summon = null; this.excitement = .35;
   // Quality may have changed since a cached spirit was built.
   for (const [id, b] of this.beasts) if (b.tier !== this.tier) { b.dispose(); this.beasts.delete(id); }
   this.place(1, 0); this.director.reset(); this.resize(); this.trimModels();
   this.renderer.shadowMap.enabled = this.tier > 0;
-  this.warm();
+  // Everything on stage was drawn in the last round already: nothing to make ready.
+  const cast = this.cast(); if (!cast.every((o, i) => o === this.ready?.[i])) this.warm();
  }
+ // What a fight draws. New ones have shaders and shapes still to be built.
+ cast() { return [this.stadium, this.fx.layers, ...this.fx.signatures, ...this.fighters.flatMap(f => [f.model, f.launcher]), ...this.match.blades.map(b => this.beast(b.id))]; }
  // Both spirits included, everything the fight can show is made ready before it starts.
  warm() {
   const spirits = this.match.blades.map(b => this.beast(b.id).group).filter(g => !g.parent);
-  spirits.forEach(g => this.world.add(g)); this.rehearse(this.world, this.camera); spirits.forEach(g => g.removeFromParent());
+  spirits.forEach(g => this.world.add(g)); this.rehearse(this.world, this.camera); spirits.forEach(g => g.removeFromParent()); this.ready = this.cast();
  }
  // Hidden things and effects not yet in use are shown for one tiny drawing, then put back.
  rehearse(scene, camera) {
@@ -231,16 +255,23 @@ export class Display {
   this.arenaId = id; this.stadiumTier = this.tier; if (this.lean) s.setLowProfile(true); this.world.add(s.group); this.world.background = s.background ?? null; this.world.fog = s.fog ?? null;
   this.bakeWorld();
  }
- makeFighter(blade, i) {
-  const root = new T.Group(), model = this.model(blade.id).clone(true), cfg = blade.cfg;
-  model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(BLADE_SCALE); model.visible = true; root.add(model); this.world.add(root);
-  const launcher = makeLauncher(TEAM[i], {tier:this.tier}); launcher.scale.setScalar(BLADE_SCALE); launcher.rotation.y = i ? Math.PI : 0; this.world.add(launcher);
+ // `last`: who stood here in the last round. The same blade comes back as it is.
+ makeFighter(blade, i, last) {
+  const source = this.model(blade.id), same = last?.source === source, root = same ? last.root : new T.Group(), model = same ? last.model : source.clone(true), cfg = blade.cfg;
+  model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.setScalar(BLADE_SCALE); model.visible = root.visible = true; root.add(model); this.world.add(root);
+  const launcher = this.launcherOf(i); launcher.position.set(0, 0, 0); launcher.userData.prongs.rotation.y = 0; this.world.add(launcher);
   const height = model.userData.height*BLADE_SCALE;
-  return {root, model, launcher, height, blade, pos:new T.Vector3(), up:new T.Vector3(0, 1, 0), vel:new T.Vector3(), lean:new T.Vector2(), last:new T.Vector2(), speed:0, spin:1, turn:0, phase:i*2, fall:0, color:cfg.color, accent:cfg.accent, team:TEAM[i]};
+  return {root, model, source, launcher, height, blade, pos:new T.Vector3(), up:new T.Vector3(0, 1, 0), vel:new T.Vector3(), lean:new T.Vector2(), last:new T.Vector2(), speed:0, spin:1, turn:0, phase:i*2, fall:0, color:cfg.color, accent:cfg.accent, team:TEAM[i]};
  }
- clearBattle() {
+ // A seat's launcher is the same for every blade, so each seat keeps one.
+ launcherOf(i) {
+  const kept = this.launchers[i]; if (kept?.userData.tier === this.tier) return kept; if (kept) disposeLauncher(kept);
+  const made = this.launchers[i] = makeLauncher(TEAM[i], {tier:this.tier}); made.scale.setScalar(BLADE_SCALE); made.rotation.y = i ? Math.PI : 0; return made;
+ }
+ // `keep`: the blades may be needed again for the next round.
+ clearBattle(keep=false) {
   this.fx?.clear();
-  this.fighters?.forEach(f => { this.world.remove(f.root); disposeBlade(f.model); disposeLauncher(f.launcher); });
+  this.fighters?.forEach(f => { this.world.remove(f.root, f.launcher); if (!keep) disposeBlade(f.model); });
   this.fighters = null;
   if (this.summon) this.world.remove(this.summon.beast.group);
   this.beasts.forEach(b => b.group.removeFromParent());
@@ -321,7 +352,7 @@ export class Display {
  event(e) {
   const m = this.match, d = this.director, b = m.blades[e.i], fx = this.fx;
   if (e.type === 'launch') { this.pendingLaunch = e; return; }   // plays at touchdown
-  if (e.type === 'finish' && e.kind === 'burst') setSpinBlur(this.fighters[e.loser].model, 0);   // debris copies the parts as they are
+  if (e.type === 'finish' && e.kind === 'burst' && e.loser !== null) setSpinBlur(this.fighters[e.loser].model, 0);   // debris copies the parts as they are
   fx.event(e);
   const pause = breath(e, m, this.even); if (pause?.stop) d.hitStop(pause.stop); if (pause?.slow) d.slowMotion(...pause.slow);
   switch (e.type) {
@@ -399,7 +430,7 @@ export class Display {
   const rushing = playing && m.blades.some(b => b.rush > .2);
   p.zoom = damp(p.zoom, this.motion && this.tier > 1 && (rushing || d.shot === 'special' || d.shot === 'signature') ? .16 : 0, 8, raw);
   this.renderer.toneMappingExposure = this.stadium.exposure ?? 1;
-  this.draw(this.world);
+  this.drawBattle();
   return landed ? 'landed' : '';
  }
  updateBeast(raw) {
@@ -410,11 +441,20 @@ export class Display {
   if (s.spec?.face) s.beast.group.rotation.y = Math.atan2(this.camera.position.x-f.pos.x, this.camera.position.z-f.pos.z);
   s.beast.update(raw, t, this.motion, s.spec?.face ? 0 : 1);
  }
- draw(scene, camera=this.camera) {
+ // Two people at the two ends of one screen look straight down from a camera that stays put. Nothing is drawn under the
+ // outer half of their panels (`.seat` in css/friend.css is solid there, and .47 allows for a panel that has just shrunk), nor the parts of the arena beyond the picture.
+ drawBattle() {
+  const d = this.director, s = this.stadium, on = this.above && !this.show; if (!on) { if (s.sight) { s.sight = null; s.within(null); } return this.draw(this.world); }
+  const full = this.post.main?.height ?? this.canvas.height, k = full/this.height, {top, bottom} = d.insets, over = Math.floor(top*.47*k), under = Math.floor(bottom*.47*k), height = full-over-under;
+  d.narrow(over/k, under/k);
+  if (s.sight?.[0] !== over || s.sight[1] !== height || s.sight[2] !== this.canvas.width) { s.sight = [over, height, this.canvas.width]; s.within(d.reach()); }
+  this.draw(this.world, this.camera, {y:under, height}); d.widen();
+ }
+ draw(scene, camera=this.camera, rows=null) {
   if (this.skip > 0 && this.skip-- && !this.empty) return;   // the last picture stays up for a blink
   this.empty = false;
   this.renderer.shadowMap.enabled = this.tier > 0;
-  this.renderer.info.reset(); this.post.render(scene, camera);
+  this.renderer.info.reset(); this.post.render(scene, camera, rows);
  }
  cutInOn() { return this.cutIn > 0; }
  beastOnStage() { return !!this.summon; }

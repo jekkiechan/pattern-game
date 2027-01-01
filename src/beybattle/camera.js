@@ -48,6 +48,16 @@ export class Director {
   if (Math.abs(y) < 1) this.camera.clearViewOffset(); else this.camera.setViewOffset(this.width, this.height, 0, y, this.width, this.height);
  }
 
+ // For the drawing alone: only the rows left after `top` and `bottom`, in the same place on screen. widen() puts the view back.
+ narrow(top, bottom) { const v = this.camera.view, y = v?.enabled ? v.offsetY : 0; this.camera.setViewOffset(this.width, this.height, 0, y+top, this.width, this.height-top-bottom); }
+ widen() { this.applyInsets(this.inset); this.camera.updateProjectionMatrix(); }
+ // How far from the middle of the dish the picture reaches at height y, with room for a shake. Only for a camera above everything.
+ reach() {
+  const c = this.camera, {x, y, z} = this.pos; c.updateMatrixWorld();
+  const rays = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([u, v]) => new T.Vector3(u*1.01, v*1.01, .5).unproject(c).sub(c.position));
+  return at => Math.max(...rays.map(r => r.y < -.01 ? Math.hypot(x+r.x*(at-y)/r.y, z+r.z*(at-y)/r.y) : Infinity))+.3;
+ }
+
  // Scripted shots stay over the open floor: move in and widen the lens instead
  // of backing into the stands or the scenery.
  keepInside(limit=10.4) {

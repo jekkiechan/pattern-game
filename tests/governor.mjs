@@ -1,6 +1,6 @@
 // The frame governor, played against pretend devices: what a frame costs to draw, and how often the screen refreshes.
 import assert from 'node:assert/strict';
-import {Governor,PROBE,ladder} from '../src/beybattle/governor.js';
+import {Governor,PROBE,ladder,soften} from '../src/beybattle/governor.js';
 const box=()=>{const kept={};return {kept,getItem:key=>kept[key]??null,setItem:(key,value)=>{kept[key]=value;}};};
 // A frame waits for the next refresh; a frame left undrawn costs next to nothing.
 function play(governor,cost,seconds,hz=60){
@@ -29,4 +29,18 @@ for(const hz of [90,120])assert.deepEqual(play(new Governor(2,box()),gpu(6,4),60
 {const g=new Governor(2,box());for(let i=0;i<9;i++)assert.equal(g.frame(1),'','a hidden tab is not a slow frame');}
 {const g=new Governor(2,{getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}});assert(play(g,gpu(24,6),20).length>0,'blocked storage changes nothing');new Governor(2,null);}
 {const g=new Governor(0,box());assert.equal(play(g,gpu(400,90),30).length,3,'the ladder ends');}
-console.log('Frame governor: ladder, stutter, battery saver, refresh rates, memory and recovery passed.');
+// A match of short rounds on one shared screen: begin() runs before every round, and a special now and then costs half as much again.
+function round(governor,cost,hz=60){let drawn=governor.now.tier;governor.begin();drawn=governor.now.tier;let late=0,frozen=0,skip=0,time=0;
+ while(time<35){const hot=time%12>9,held=()=>cost({tier:drawn,sharpness:soften(governor.now,drawn)}),ms=skip>0?1:held()*(hot?1.5:1);if(skip){skip--;frozen++;}const frame=Math.max(1,Math.ceil(ms*hz/1000-1e-6))/hz;time+=frame;if(frame>1/hz+1e-6)late++;if(time>1&&governor.frame(frame)==='probe')skip=PROBE;}
+ return {late,frozen};
+}
+for(const load of [gpu(10,5),gpu(16,5),gpu(24,6)]){
+ const kept=box(),g=new Governor(2,kept),visit=(g,n)=>Array.from({length:n},()=>round(g,load).late);visit(g,2);
+ assert.deepEqual(visit(g,4),[0,0,0,0],'once its step is found, every later round is smooth');
+ assert.deepEqual(visit(new Governor(2,kept),4),[0,0,0,0],'and so is the next visit: a step that failed is not tried again each time');
+ const old=JSON.parse(kept.kept.beybattleGraphics);old.at-=8*864e5;kept.kept.beybattleGraphics=JSON.stringify(old);const later=new Governor(2,kept);round(later,load);assert.equal(later.begin(),true,'a week later it may ask again');
+}
+{const g=new Governor(2,box()),frozen=Array.from({length:8},()=>round(g,gpu(6,4),30).frozen);assert(frozen.filter(Boolean).length<=2,'a screen saving battery is not timed afresh, with a frozen picture, every round: '+frozen);assert.equal(g.step,0);
+ g.begin();for(let i=0;i<30;i++)g.frame(1/60);assert(!g.probed&&g.slot<1/55,'one quick frame ends that');}
+for(let drawn=1;drawn<3;drawn++)for(const now of ladder(2).filter(s=>s.tier<drawn))for(const load of [gpu(24,6),gpu(40,10)])assert(soften(now,drawn)<=now.sharpness*.5**(drawn-now.tier)&&load({tier:drawn,sharpness:soften(now,drawn)})<load({tier:drawn,sharpness:.64}),'a lower tier put off until the next round still makes this one lighter');
+console.log('Frame governor: ladder, stutter, battery saver, refresh rates, memory, recovery and the rounds of a shared match passed.');
