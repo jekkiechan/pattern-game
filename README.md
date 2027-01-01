@@ -208,7 +208,7 @@ CI requires these suites alongside existing checks.
 
 ## Run and build
 
-The game works offline once it has been opened online and finished downloading (about 15 MB). `npm run build` writes `sw.js`, which lists those files; rebuild and commit it after changing any page or asset. An update installs itself: it downloads in the background, and a page that is open reloads once, at a quiet moment on its home screen, never during a battle, a climb or an open dialog.
+The game works offline once it has been opened online and finished downloading (about 15 MB). `npm run build` writes `sw.js`, which lists those files; rebuild and commit it after changing any page or asset. An update installs itself: it downloads only the files that changed in the background, goes on where it stopped if the connection breaks, and a page that is open reloads once, at a quiet moment on its home screen, never during a battle, a climb or an open dialog.
 
 Serve this directory with `python -m http.server 8000`. The committed bundles run without installing packages or contacting a CDN. To change game or shared account source, run `npm ci` and `npm run build` (Node 20+). Commit the rebuilt `assets/beybattle.js` and `assets/accounts.js` alongside source changes. GitHub Pages publishes the repository root of `main`.
 

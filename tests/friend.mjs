@@ -162,4 +162,16 @@ for (const k of Object.keys(NETS)) { const r = summary[k], late = {'across the w
 // Names are shown on the other device, so markup never gets through.
 { const d = devices({seed:17}); d.b.m.me.name = '" onx=`<img&'; d.b.m.me.blade = 999; d.join(); d.run(300); assert(!/[<>&"`]/.test(d.a.m.friend.name) && d.a.m.friend.name.length <= 20); assert.equal(d.a.m.friend.blade, 0);
  for (const odd of ['map', '5', 'length', 1.5, -1, null]) { d.b.m.set({blade:odd, rip:[1, 1e999]}); d.run(300); assert.equal(d.a.m.friend.blade, 0); assert(d.a.m.friend.rip[1] <= 1); } }
+// The wire opens when both of its ways are open, and they open in any order. What the friend says before that must wait
+// for it: a greeting that was dropped left the host looking at the code for ever, with the friend already in the lobby.
+{
+ const ears = {addEventListener() {}, removeEventListener() {}}; globalThis.document = ears; globalThis.addEventListener = globalThis.removeEventListener = () => {};
+ const {FriendLink} = await import('../src/beybattle/friend-link.js'), heard = [], pc = {close() {}}, way = label => ({label, readyState:'connecting', close() {}});
+ const link = new FriendLink({open:() => heard.push('open'), sure:m => heard.push(m.say), fast() {}, down() {}}), sure = way('sure'), fast = way('fast'); link.pc = pc;
+ link.channel(sure, pc); sure.readyState = 'open'; sure.onopen(); sure.onmessage({data:'{"say":"hello"}'}); sure.onmessage({data:'{"say":"ready"}'}); assert.deepEqual(heard, []);
+ link.channel(fast, pc); fast.readyState = 'open'; fast.onopen(); assert.deepEqual(heard, ['open', 'hello', 'ready'], 'the first words are kept, in order'); sure.onmessage({data:'{"say":"go"}'}); assert.equal(heard.at(-1), 'go');
+ // A wire that breaks before it opened takes its words with it.
+ link.drop(); link.pc = pc; const again = way('sure'); link.channel(again, pc); again.readyState = 'open'; again.onmessage({data:'{"say":"old"}'}); link.drop(); assert.deepEqual(link.early, []);
+ delete globalThis.document;
+}
 console.log('Friend battles passed: same result on both devices over 6 networks, pause, lost line, sleep, reload, old copies, hostile packets, mirror and steady arithmetic.', JSON.stringify(summary));

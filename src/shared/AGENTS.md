@@ -25,6 +25,9 @@ relay when `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set; the token never reach
 the whole release, and the open page reloads once when it is at rest: no open dialog, no recent tap, and
 `window.patternAtRest()` true where a page defines it (Beybattle, Foam Rush and Skybound: only on their home screens). Without
 one, the page must be hidden or near its top. A page that keeps unsaved work anywhere else must define it.
+An update must survive a phone that sleeps or loses its signal: `sw.js` copies unchanged files from the copy it has (by their
+print in `FILES`), retries each download and keeps what it saved, and the page asks again after a failed try. It once had to
+fetch every file in one go, and a single failure left players on the old version.
 `patternOutdated()` and `patternRenew()` are for two players who need the same version now: ask, then reload past the saved copy.
 
 `save-data.js` validates League, story, Skybound and Foam Rush slots on client and server, and
