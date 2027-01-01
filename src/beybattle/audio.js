@@ -48,7 +48,7 @@ export class Sound{
  // Called about twelve times a second during a battle: drives the two whirring tops and how much of the arrangement plays.
  battle(state){
   if(!state||!this.live||this.paused)return;
-  safely(()=>{this.mixer.beds.battle(state);if(this.player)this.player.energy=mix(this.player.energy,clamp(state.energy??.5),.12);});
+  safely(()=>{if(!state.playing)this.mixer.finish();this.mixer.beds.battle(state);if(this.player)this.player.energy=mix(this.player.energy,clamp(state.energy??.5),.12);});
  }
  crowd(level){this.crowdLevel=clamp(+level||0);if(this.live)safely(()=>this.mixer.beds.crowd(this.crowdLevel));}
  pause(value){if(!!value===this.paused)return;this.paused=!!value;if(this.context)safely(()=>this.mixer.freeze(this.paused));this.sync();}

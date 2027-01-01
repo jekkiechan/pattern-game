@@ -49,7 +49,8 @@ void main(){vec2 p=(vUv-.5)*${WEAR_SPAN.toFixed(1)};float r=length(p),a=atan(p.y
  gl_FragColor=vec4(scuffs(p),smoothstep(.62,.95,arcs)*(.4+.6*smoothstep(.45,.7,grain(p,.05).g)),1.);}`;
 // Graphics memory is lost with the context, so `paint` can run again.
 function wearMap(kit) {
- const size = kit.pick(1024, 1024, 2048), target = new T.WebGLRenderTarget(size, size, {depthBuffer:false, generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter, anisotropy:4});
+ const size = kit.pick(1024, 1024, 2048), target = new T.WebGLRenderTarget(size, size, {format:T.RGBFormat, internalFormat:'RGB565', depthBuffer:false,   // two bytes a texel do for marks this faint
+  generateMipmaps:true, minFilter:T.LinearMipmapLinearFilter, anisotropy:4});
  return {texture:target.texture, dispose() { target.dispose(); }, paint(renderer) {
   const material = new T.ShaderMaterial({uniforms:{uNoise:kit.u.uNoise}, defines:{SIZE:size.toFixed(1)}, vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader:WEAR(WEAR_SEED[kit.arena.id]), depthTest:false, depthWrite:false, toneMapped:false});
   const quad = new FullScreenQuad(material), before = renderer.getRenderTarget(); renderer.setRenderTarget(target); quad.render(renderer); renderer.setRenderTarget(before); quad.dispose(); material.dispose();

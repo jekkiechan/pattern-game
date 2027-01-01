@@ -23,7 +23,7 @@ export class FriendTable {
    <div class="seat-pad">${ACTS.map(([act, word]) => `<button type="button" class="action ${act}" data-act="${act}"><span class="action-symbol">${icon(act)}</span><span><b>${word}</b><small></small></span><kbd>${CAPS[KEYS[i][act]]}</kbd><i></i></button>`).join('')}</div>
    <button type="button" class="seat-launch g-btn blue"><span class="launch-meter" aria-hidden="true"><span class="sweet-spot"></span><i></i></span><b>Let it rip!</b></button>
    <button type="button" class="seat-clash g-btn"><b></b></button></section>`).join('');
-  this.seats = [...root.children].map(el => ({el, line:el.querySelector('.seat-line'), bar:el.querySelector('.spin-track > div'), ghost:el.querySelector('.spin-track > i'), dots:el.querySelector('.score-dots'), marker:el.querySelector('.launch-meter i'), until:0, buttons:Object.fromEntries(ACTS.map(([act]) => [act, el.querySelector('.'+act)]))}));
+  this.seats = [...root.children].map(el => ({el, line:el.querySelector('.seat-line'), bar:el.querySelector('.spin-track > div'), ghost:el.querySelector('.spin-track > i'), dots:el.querySelector('.score-dots'), marker:el.querySelector('.launch-meter i'), clash:el.querySelector('.seat-clash'), until:0, buttons:Object.fromEntries(ACTS.map(([act]) => { const b = el.querySelector('.'+act); return [act, {el:b, words:b.querySelector('small'), fill:b.lastElementChild}]; }))}));
   // Act on the press: four thumbs are down at once here, and only the first finger ever sends a click.
   root.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || e.button) return; e.preventDefault(); this.push(b, e); });
   root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !e.detail) this.push(b); });   // keyboards and assistive tech
@@ -66,7 +66,8 @@ export class FriendTable {
  owner(x, y) { const r = this.viewport.getBoundingClientRect(); return this.facing ? +(y < r.top+r.height/2) : +(x > r.left+r.width/2); }
  down(e) {
   if (!this.active || e.button || e.target.id !== 'scene' || !this.on.ready()) return; const i = this.owner(e.clientX, e.clientY);
-  if (this.raw?.lock) return this.tap(i, e); if (this.raw?.state !== 'playing' || this.touches[i]) return;
+  // A finger that came down before the launch, or for a clash, and stays is steering as soon as there is something to steer.
+  if (this.raw.lock) this.tap(i, e); if (this.raw.state === 'over' || this.touches[i]) return;
   this.touches[i] = {id:e.pointerId, x:e.clientX, y:e.clientY, fromX:e.clientX, fromY:e.clientY, at:performance.now(), down:e.timeStamp}; e.target.setPointerCapture(e.pointerId);
  }
  up(e) {
@@ -92,19 +93,33 @@ export class FriendTable {
   if (e.type === 'lock-end') SEATS.forEach((_, i) => this.say(i, e.winner === null ? 'Even clash!' : e.winner === i ? 'Clash won!' : 'Clash lost'));
   if (e.type === 'finish') SEATS.forEach((_, i) => this.say(i, e.winner === null ? 'It’s a tie!' : e.winner === i ? 'You win the round!' : 'Good try!', 9));
  }
+ get phase() { const m = this.raw; return m.state === 'ready' ? 'ready' : m.state === 'over' ? 'over' : m.lock ? 'clash' : 'play'; }
+ // Every frame: what has to move with the picture, and a press or a new phase the moment it happens. Bars and words can wait for
+ // the next update, twelve a second; a thumb on a button cannot.
+ live(clock) {
+  const m = this.raw; this.clock = clock;
+  if (this.phase !== this.root.dataset.phase || this.seats.some((s, i) => { const b = m.blades[i]; return b.dashCD > s.dashCD || b.guardCD > s.guardCD || b.energy < s.energy-50; })) this.update(clock, true);
+  this.seats.forEach((s, i) => {
+   const spin = m.blades[i].spin/100; if (s.shown !== spin) { s.shown = spin; s.bar.style.transform = `scaleX(${spin.toFixed(4)})`; }
+   if (m.state !== 'ready' && !m.lock) return;
+   if (!m.lock) { if (this.pulls[i] === null) s.marker.style.transform = `translateX(${(wave(clock)*98).toFixed(2)}%)`; return; }
+   const word = clashWord(m.lock, i, m.lockClock); write(s.clash.firstElementChild, word); s.clash.classList.toggle('now', word === 'TAP!'); s.clash.classList.toggle('navy', word !== 'TAP!');
+  });
+ }
  update(clock, ready) {
-  const m = this.raw; this.clock = clock; this.root.dataset.phase = m.state === 'ready' ? 'ready' : m.state === 'over' ? 'over' : m.lock ? 'clash' : 'play';
+  const m = this.raw; this.clock = clock; this.root.dataset.phase = this.phase;
   this.seats.forEach((s, i) => {
    const b = m.blades[i], foe = m.blades[1-i], ago = performance.now() > s.until, road = b.specialType === 'road' && b.specialTime > 0, rushed = !road && foe.rush > 0 && Math.hypot(b.x-foe.x, b.z-foe.z) < 3.8, move = answer(m, i), act = move?.now, press = act ? move.button : rushed ? 'guard' : '';
-   s.bar.style.transform = s.ghost.style.transform = `scaleX(${b.spin/100})`; s.el.classList.toggle('danger', b.spin < 25 && m.state === 'playing');
+   s.dashCD = b.dashCD; s.guardCD = b.guardCD; s.energy = b.energy;
+   // The white of lost spin waits until the spin stands still. Moved along with the bar it would start its wait over and over, twelve times a second, and never leave.
+   if (s.spin !== b.spin) s.spin = b.spin; else if (s.lost !== b.spin) { s.lost = b.spin; s.ghost.style.transform = `scaleX(${b.spin/100})`; } s.el.classList.toggle('danger', b.spin < 25 && m.state === 'playing');
    if (s.score !== this.score[i]) { s.score = this.score[i]; s.dots.innerHTML = [0, 1].map(n => `<i class="${n < s.score ? 'won' : ''}"></i>`).join(''); }
-   if (m.state === 'ready') { if (this.pulls[i] === null) { s.marker.style.left = wave(clock)*98+'%'; s.el.classList.remove('pulled'); } if (ago) write(s.line, 'Stop it in the blue!'); return; }
+   if (m.state === 'ready') { if (this.pulls[i] === null) s.el.classList.remove('pulled'); if (ago) write(s.line, 'Stop it in the blue!'); return; }
    const lap = m.lapping(b), special = b.energy >= 100 || lap, on = m.state === 'playing' && ready;
    for (const [act, off, k, words] of [['dash', b.dashCD > 0, 1-b.dashCD/COOLDOWN.dash, b.dashCD > 0 ? b.dashCD.toFixed(1)+' s' : b.counterReady > 0 ? 'Counter!' : move?.out ? 'Escape!' : b.high > 0 && !solid(foe) ? 'Downhill!' : 'Attack'], ['guard', b.guardCD > 0, 1-b.guardCD/COOLDOWN.guard, b.guardCD > 0 ? b.guardCD.toFixed(1)+' s' : 'Block'], ['special', !special, b.energy/100, lap ? 'Dive!' : special ? SPECIAL_NOW[b.cfg.special].ready : Math.floor(b.energy)+'%']]) {
-    const el = s.buttons[act]; el.disabled = !on || off; el.style.setProperty('--k', k.toFixed(3)); write(el.querySelector('small'), words);
+    const x = s.buttons[act], full = k.toFixed(3); x.el.disabled = !on || off; write(x.words, words); if (x.full !== full) { x.full = full; x.fill.style.setProperty('--k', full); }   // on the fill itself: on the button, everything inside it would be styled again
    }
-   s.buttons.special.classList.toggle('ready', special); s.buttons.dash.classList.toggle('counter-ready', b.counterReady > 0 && on); s.buttons.dash.classList.toggle('high', b.high > 0 && b.dashCD <= 0 && !move?.out && !solid(foe) && on); s.buttons.dash.classList.toggle('incoming', press === 'dash' && b.dashCD <= 0 && on); s.buttons.guard.classList.toggle('incoming', press === 'guard' && b.guardCD <= 0 && on);
-   if (m.lock) { const button = s.el.querySelector('.seat-clash'), word = clashWord(m.lock, i, m.lockClock); write(button.firstElementChild, word); button.classList.toggle('now', word === 'TAP!'); button.classList.toggle('navy', word !== 'TAP!'); }
+   const {dash, guard, special:star} = s.buttons; star.el.classList.toggle('ready', special); dash.el.classList.toggle('counter-ready', b.counterReady > 0 && on); dash.el.classList.toggle('high', b.high > 0 && b.dashCD <= 0 && !move?.out && !solid(foe) && on); dash.el.classList.toggle('incoming', press === 'dash' && b.dashCD <= 0 && on); guard.el.classList.toggle('incoming', press === 'guard' && b.guardCD <= 0 && on);
    if (ago) write(s.line, m.lock ? 'One tap, as the rings meet!' : act ? move.warn : rushed && b.guard <= 0 ? 'Guard!' : move ? move.warn : road ? stateOf(b).line : m.clashReady ? 'Next hit: clash!' : b.spin < 25 ? 'Low spin!' : special ? 'Special is ready!' : m.time < 6 ? 'Hold the arena to steer' : '');
   });
  }

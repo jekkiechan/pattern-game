@@ -33,12 +33,12 @@ export class ClashRing {
  }
  // Every frame. True while a tap now would count.
  update(match, seats=[0]) {
-  const l = match.lock; this.root.hidden = !l; if (!l) return false;
+  const l = match.lock; if (this.root.hidden === !!l) this.root.hidden = !l; if (!l) return false;
   const {left:x0, top:y0, right:x1, bottom:y1} = this.room ?? {left:0, top:0, right:this.display.width, bottom:this.display.height};
   const r = Math.min(MOST, Math.max(30, (Math.min(x1-x0, y1-y0)/2-EDGE)/(1+WIDE))), out = r*(1+WIDE)+EDGE, c = this.display.project(l.x, l.z, .45), left = BEAT-match.lockClock;
   const keep = (v, from, to) => to-from < out*2 ? (from+to)/2 : Math.max(from+out, Math.min(to-out, v));
-  this.root.style.transform = `translate(${keep(c.x, x0, x1).toFixed(1)}px,${keep(c.y, y0, y1).toFixed(1)}px)`; this.root.style.setProperty('--r', r.toFixed(1)+'px');
-  const show = (ring, scale, on) => { ring.hidden = !on; if (on) ring.style.transform = `translate(-50%,-50%) scale(${scale.toFixed(3)})`; };
+  this.root.style.transform = `translate(${keep(c.x, x0, x1).toFixed(1)}px,${keep(c.y, y0, y1).toFixed(1)}px)`; if (this.r !== r) { this.r = r; this.root.style.setProperty('--r', r.toFixed(1)+'px'); }   // five rings are drawn again for it
+  const show = (ring, scale, on) => { if (ring.hidden === on) ring.hidden = !on; if (on) ring.style.transform = `translate(-50%,-50%) scale(${scale.toFixed(3)})`; };
   const open = seats.some(i => l.marks[i] < 0), hot = open && Math.abs(left) <= GOOD;
   show(this.ring, size(left), open && left > -GOOD);
   this.ring.classList.toggle('hot', Math.abs(left) <= PERFECT); this.zone.classList.toggle('hot', hot);

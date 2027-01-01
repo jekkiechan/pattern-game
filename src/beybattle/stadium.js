@@ -2,7 +2,7 @@
 // Rules are only displayed here: update() turns match time and safe radius into hazard glow.
 import {FINAL} from './engine.js';
 import * as T from 'three';
-import {Kit, linear, noiseTexture} from './stadium-kit.js';
+import {Kit, linear, noiseTexture, FLOOR_Y} from './stadium-kit.js';
 import {buildBowl} from './stadium-bowl.js';
 import {LOOKS, WORLDS} from './stadium-worlds.js';
 
@@ -29,6 +29,16 @@ function buildEnvironment(kit, skyDome) {
  return scene;
 }
 
+// How near the middle a part comes and how low it hangs: enough to say that a camera looking straight down can never see it.
+function nearest(mesh) {
+ const {position, iPos, iTo, iSize, iShape} = mesh.geometry.attributes, at = iPos || iTo || position, mirror = mesh.material.defines?.MIRROR, {x, y, z} = mesh.position; let near = Infinity, low = Infinity;
+ for (let i = 0; i < at.count; i++) {
+  const spare = iShape ? iShape.getX(i)+iShape.getY(i) : iSize ? Math.hypot(iSize.getX(i), iSize.getZ(i))/2 : mesh.isMesh ? .2 : 1.2;   // its own width; flakes and sparks also drift
+  near = Math.min(near, Math.hypot(at.getX(i)+x, at.getZ(i)+z)-spare); low = Math.min(low, mirror ? 2*FLOOR_Y-(at.getY(i)+y+(iSize?.getY(i) ?? 0)) : at.getY(i)+y);
+ }
+ return {mesh, near, low};
+}
+
 export function createStadium(arena, {tier=2, motion=true}={}) {
  const look = LOOKS[arena.id], noise = noiseTexture(), flashColor = new T.Color(), baseRadius = arena.id === 'void' ? 5.1 : 5.7;
  const u = {uTime:{value:0}, uMotion:{value:motion ? 1 : 0}, uExcite:{value:0}, uCheer:{value:0}, uFlash:{value:new T.Color(0, 0, 0)}, uFog:{value:linear(look.fog[0])}, uFogK:{value:look.fog[1]}, uDim:{value:1}, uNoise:{value:noise},
@@ -37,7 +47,9 @@ export function createStadium(arena, {tier=2, motion=true}={}) {
  const {key, pulse} = buildLights(kit), dome = kit.sky(look.sky), {fence, flames, wear} = buildBowl(kit);
  WORLDS[arena.id](kit);
  const environment = buildEnvironment(kit, dome);
- let flashLevel = 0, cheerLevel = 0; const lamps = kit.group.children.filter(o => o.isLight && o !== pulse), levels = lamps.map(l => l.intensity);
+ let flashLevel = 0, cheerLevel = 0, low = false, reach = null, parts = null;
+ // `fence` and `flames` come and go with the rules, in update().
+ const show = () => { parts ??= kit.group.children.filter(o => !o.isLight && o.geometry && o !== fence && o !== flames).map(nearest); for (const p of parts) p.mesh.visible = !(low && kit.extras.includes(p.mesh)) && (!reach || p.near < reach(p.low)); }; const lamps = kit.group.children.filter(o => o.isLight && o !== pulse), levels = lamps.map(l => l.intensity);
 
  return {
   group:kit.group, paint:wear.paint, environment, background:null, fog:null, exposure:look.exposure, keyLight:key,
@@ -60,7 +72,9 @@ export function createStadium(arena, {tier=2, motion=true}={}) {
   dim(k) { u.uDim.value = 1-.86*k; lamps.forEach((l, i) => { l.intensity = levels[i]*(1-.8*k); }); },
   cheer(level=1) { cheerLevel = Math.max(cheerLevel, Math.min(1.2, level)); },
   // Drops the decorative transparent layers and reflections when frames run long.
-  setLowProfile(low) { for (const mesh of kit.extras) mesh.visible = !low; },
+  setLowProfile(on) { low = on; show(); },
+  // far(y): how far from the middle the picture reaches at that height, for a camera that stays put; null draws everything.
+  within(far) { reach = far; show(); },
   dispose() {
    const owned = new Set([noise, wear]);
    for (const root of [kit.group, environment]) root.traverse(o => { if (o.geometry) owned.add(o.geometry); if (o.material) { owned.add(o.material); if (o.material.uniforms?.uAtlas) owned.add(o.material.uniforms.uAtlas.value); } if (o.isLight) o.dispose?.(); });

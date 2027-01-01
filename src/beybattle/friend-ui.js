@@ -31,7 +31,8 @@ export class FriendPlay {
   root.addEventListener('input', e => { if (e.target.id !== 'friend-code') return; prepare(); e.target.value = letters(e.target.value); this.$('friend-join').disabled = e.target.value.length < 4; });
   this.$('friend-blades').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (!b) return; this.$('friend-blades').close(); this.picked(+b.dataset.id); });
   // Leaving the page says goodbye. Should the browser bring this very page back, start it afresh.
-  addEventListener('pagehide', () => { this.left = !!(this.kind || this.link); if (this.renewing) this.link?.close(); else this.leave(); }); addEventListener('pageshow', e => { if (e.persisted && this.left) window.location.reload(); });
+  // One screen has nobody to say goodbye to: its battle is still there, paused, when the page comes back.
+  addEventListener('pagehide', () => { if (this.shared) return; this.left = !!(this.kind || this.link); if (this.renewing) this.link?.close(); else this.leave(); }); addEventListener('pageshow', e => { if (e.persisted && this.left) window.location.reload(); });
  }
  // --- where we are
  // A code joins at once; `back` is a host whose page went to get a newer version and still has its room.
@@ -95,9 +96,12 @@ export class FriendPlay {
  async renew(force) {
   const {link} = this, host = this.hosting && link?.key;
   try { if (!force && Date.now()-(+sessionStorage.friendRenewed || 0) < 60000) return false; sessionStorage.friendRenewed = Date.now(); if (host) sessionStorage.friendRoom = JSON.stringify({code:link.code, key:link.key, last:link.last}); } catch { if (!force) return false; }
-  this.renewing = true; this.say('Getting the newest game. This takes a few seconds.'); await window.patternRenew?.().catch(() => {});
+  this.renewing = true; this.say('Getting the newest game. This takes a few seconds.'); await window.patternRenew?.().catch(() => {}); if (!this.renewing) return false;
   window.history.replaceState(null, '', window.location.pathname+window.location.search+(host ? '#host' : this.kind === 'online' && !this.hosting ? '#join-'+this.code : '#friend')); window.location.reload(); return true;
  }
+ // The page plays on until the new one arrives, which can take seconds. Whoever starts something else first keeps this
+ // version: the reload is called off, or it would land in the middle of their battle.
+ stay() { if (this.renewing && this.kind !== 'online') { this.renewing = false; window.stop(); } }
  kept() { try { const room = JSON.parse(sessionStorage.friendRoom); delete sessionStorage.friendRoom; return typeof room.code === 'string' && room.key ? room : null; } catch { return null; } }
 
  // --- buttons
@@ -106,6 +110,7 @@ export class FriendPlay {
  host() { this.begin(true); }
  join(code) { if (code.length === 4) { this.code = code; this.begin(false); } }
  share() {
+  this.stay();
   const owned = this.app.owned(), mine = this.app.blade(); this.foe = owned.includes(this.foe) ? this.foe : owned.find(id => id !== mine) ?? mine;
   this.kind = 'table'; this.table.open([mine, this.foe], this.app.arena()); this.show('lobby');
  }
@@ -164,6 +169,7 @@ export class FriendPlay {
  }
  fail(why) { this.leave(); this.app.enter(); this.show('choose', SORRY[why] || SORRY.offline); if (why === 'missing' || why === 'away') { const box = this.$('friend-code'); if (box) { box.value = this.code; this.$('friend-join').disabled = false; } } }
  leave() {
+  this.stay();
   const {link, duel} = this; this.link = this.duel = null; this.kind = null; this.table.close(); this.awake(false);
   if (duel) { duel.leave(); setTimeout(() => link.close(), 300); } else link?.close();   // let the goodbye get out first
  }

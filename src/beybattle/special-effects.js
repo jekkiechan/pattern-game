@@ -98,7 +98,7 @@ export class SpecialEffects {
  // The small card hangs under the scoreboard, so the spin it talks about stays readable.
  under(s, el) {
   const board = document.getElementById('scoreboard').getBoundingClientRect();
-  el.style.top = board.bottom-el.parentElement.getBoundingClientRect().top+8+'px'; s.at = this.shape(el);
+  el.style.top = board.bottom-el.parentElement.getBoundingClientRect().top+8+'px'; s.at = this.shape();
  }
  place(s, el, i) {
   const box = n => n?.getBoundingClientRect(), view = box(el.parentElement), board = box(document.getElementById('scoreboard')), buttons = [...document.querySelectorAll('#action-bar .action')].map(box).filter(r => r.width).sort((a, b) => a.left-b.left);
@@ -113,18 +113,20 @@ export class SpecialEffects {
   const one = Math.min(tall*.4, room/(text.length*.555)), two = Math.min(tall*.265, room/(longest*.555)), size = Math.max(one, two);
   el.style.setProperty('--size', size.toFixed(1)+'px'); el.style.setProperty('--tall', tall+'px'); el.style.setProperty('--art', art.toFixed(0)+'px');
   el.style.left = left-view.left+'px'; el.style.width = wide+'px'; el.style.right = 'auto'; el.classList.toggle('boxed', wide < view.width-20); el.classList.toggle('slim', tall < 86 || tight && two > one);   // no room for the tier line over a title of two rows
-  el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = this.shape(el);
+  el.style.top = (i ? (board?.bottom ?? view.top)-view.top+8 : low-view.top-tall)+'px'; s.at = this.shape();
   if (this.options.motion) { const boxed = tight && wide < view.width-20; this.display.nameBand?.(i ? 'above' : 'below', i ? boxed ? 0 : tall+8 : boxed ? tall*.9 : tall+10);
    // In a sideways battle the arena runs under the scoreboard, but a summoned figure must not.
    if (boxed && board) this.display.nameBand?.('above', board.bottom-view.top+6); }
  }
- shape(el) { return el.parentElement.clientWidth+'x'+el.parentElement.clientHeight; }
+ // Asked every frame, so never by measuring the page: the display fills the same box and knows its size.
+ shape() { return this.display.width+'x'+this.display.height; }
  // Lets the page hide its hints and tags while a big move plays.
  cutIn(on) { document.body.classList.toggle('cut-in', on); if (!on) for (const side of ['above', 'below']) this.display.nameBand?.(side, 0); }
  // The card snaps open, holds, and snaps shut. All by the battle clock, so pause freezes it.
  card(s, el, i, motion) {
   const t = s.age, left = s.life-t, side = i ? 1 : -1, open = motion ? 1-(1-clamp(t/.24))**4 : 1, shut = motion ? clamp(left/.16) : 1;
-  if (this.display.width && s.at !== this.shape(el)) this.place(s, el, i);
+  if (this.display.width && s.at !== this.shape()) this.place(s, el, i);
+  if (this.shared && this.display.above) return;   // players at the two ends of a screen see no card (css/friend.css)
   el.style.opacity = shut; el.style.transform = motion ? `translateX(${(side*-26*(1-shut)).toFixed(1)}px) scaleY(${(.06+.94*open).toFixed(3)})` : 'none';
   const art = el.querySelector('.special-portrait'), a = motion ? clamp((t-.06)/.34) : 1, pop = 1+2.2*(a-1)**3+1.2*(a-1)**2;
   art.style.transform = motion ? `translateX(${(side*(1-pop)*90).toFixed(1)}px) rotate(${(side*(1-a)*70+side*-t*(s.rank > 2 ? 14 : 8)).toFixed(1)}deg) scale(${(.6+.4*pop).toFixed(3)})` : 'none'; art.style.opacity = a;
@@ -198,7 +200,7 @@ export class SpecialEffects {
    if (s.rank && s.age >= s.life && !el.hidden) this.cutIn(this.active.some((a, k) => k !== i && a?.rank && a.age < a.life));
    el.hidden = s.age >= s.life;
    if (s.rank) { if (!el.hidden) this.card(s, el, i, motion); } else {
-   if (this.display.width && s.at !== this.shape(el)) this.under(s, el);
+   if (this.display.width && s.at !== this.shape()) this.under(s, el);
    el.style.opacity = motion ? bannerLife : 1;
    el.style.transform = motion ? `translateX(${(i ? 1 : -1) * 18 * (1-clamp(s.age/.16))}px)` : 'none';
    el.querySelector('i').style.transform = `scaleX(${clamp(1-s.age/1.35)})`; }
