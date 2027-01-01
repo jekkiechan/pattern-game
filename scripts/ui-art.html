@@ -45,7 +45,8 @@ const ICONS={
  rocket:()=>{const g=group(lathe([[0,1.3],[.2,1.08],[.42,.6],[.46,.1],[.4,-.5],[.3,-.72],[0,-.72]],WHITE()),lathe([[0,1.34],[.21,1.1],[.35,.78],[0,.78]],RED()),mesh(new T.SphereGeometry(.2,28,20),CYAN(),0,.34,.34));for(let i=0;i<3;i++){const f=mesh(extrude(poly([[0,.2],[.42,-.36],[.42,-.86],[0,-.5]]),.05,.05),RED());const a=group(f);f.position.x=.38;a.rotation.y=i*Math.PI*2/3+.5;g.add(a);}g.add(lathe([[0,-1.5],[.12,-1.2],[.26,-.86],[.2,-.72],[0,-.72]],mat('#ffb01f',{emissive:'#ff6a00',emissiveIntensity:1})));g.rotation.set(.1,.2,-.62);return g;},
  gem:()=>{const g=mesh(new T.OctahedronGeometry(1,0),mat('#3df0c4',{flatShading:true,roughness:.08,emissive:'#0a8a70',emissiveIntensity:.6}));g.scale.set(.78,1.08,.6);g.rotation.set(.1,.5,0);return g;},
  chest:()=>{const wood=WOOD(),m=GOLD(),lid=mesh(new T.CylinderGeometry(.62,.62,1.9,40,1,false,0,Math.PI),wood,0,.22);lid.rotation.z=Math.PI/2;const g=group(mesh(new RoundedBoxGeometry(1.94,.86,1.24,4,.06),wood,0,-.3),lid);for(const x of [-.78,.78]){const b=mesh(new T.CylinderGeometry(.66,.66,.2,40,1,false,0,Math.PI),m,x,.22);b.rotation.z=Math.PI/2;g.add(b,mesh(new T.BoxGeometry(.2,.88,1.32),m,x,-.3));}g.add(mesh(new RoundedBoxGeometry(2,.16,1.3,3,.05),m,0,.14),mesh(new RoundedBoxGeometry(.4,.46,.2,3,.07),m,0,.04,.68),mesh(new T.SphereGeometry(.08,16,12),NAVY(),0,.02,.8));g.rotation.set(.3,-.5,0);return g;},
- heart:()=>{const s=new T.Shape();s.moveTo(0,-.95);s.bezierCurveTo(-1.5,.05,-1.1,1.1,-.45,.98);s.bezierCurveTo(-.15,.94,0,.66,0,.5);s.bezierCurveTo(0,.66,.15,.94,.45,.98);s.bezierCurveTo(1.1,1.1,1.5,.05,0,-.95);const g=mesh(extrude(s,.36,.14,6),RED());g.rotation.set(-.06,.34,0);return g;}
+ heart:()=>{const s=new T.Shape();s.moveTo(0,-.95);s.bezierCurveTo(-1.5,.05,-1.1,1.1,-.45,.98);s.bezierCurveTo(-.15,.94,0,.66,0,.5);s.bezierCurveTo(0,.66,.15,.94,.45,.98);s.bezierCurveTo(1.1,1.1,1.5,.05,0,-.95);const g=mesh(extrude(s,.36,.14,6),RED());g.rotation.set(-.06,.34,0);return g;},
+ blaster:()=>{const g=group(),tip=mat('#ff7a1a'),body=mesh(extrude(poly([[-.62,.34],[.5,.34],[.62,.2],[.62,-.1],[.16,-.16],[.02,-.34],[-.3,-.34],[-.46,-1],[-.9,-.92],[-.7,-.2],[-.86,.1]]),.34,.09,5),BLUE());const along=(rad,len,m,x,y=.1)=>{const c=mesh(new T.CylinderGeometry(rad,rad,len,36),m,x,y);c.rotation.z=Math.PI/2;return c;};g.add(body,mesh(extrude(poly([[-.5,.3],[.3,.3],[.2,.12],[-.56,.12]]),.44,.05,3),GOLD()),along(.42,.5,WHITE(),.5),along(.2,.5,GOLD(),.9));for(let i=0;i<6;i++){const a=i*Math.PI/3,c=along(.115,.2,tip,.78,.1+Math.sin(a)*.27);c.position.z=Math.cos(a)*.27;g.add(c);}const mouth=along(.23,.14,tip,1.14);g.add(mouth,tube([[.05,-.3,0],[.1,-.62,0],[-.16,-.72,0],[-.34,-.62,0]],.06,GOLD()));const d=group(along(.13,.44,CYAN(),0,0),along(.15,.2,tip,.3,0));d.position.set(1.02,.82,.2);d.rotation.z=.16;g.add(d);g.rotation.set(.1,-.5,.16);return g;}
 };
 window.iconNames=Object.keys(ICONS);
 /** Dark sticker outline and a soft shadow, drawn around the finished picture. */
@@ -65,7 +66,7 @@ window.renderIcon=async name=>{
  const small=Object.assign(document.createElement('canvas'),{width:N,height:N}),g=small.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(r.domElement,10,8,N-20,N-20);
  return sticker(small,N,N,5).toDataURL('image/png');
 };
-const TONES={gold:[['#fff7c2','#ffcf1a','#ff8a00'],'#a03c00'],ice:[['#ffffff','#d6edff','#6fb4ff'],'#1b48c4'],mint:[['#eafff4','#4ff7b6','#08b57c'],'#06705a']};
+const TONES={gold:[['#fff7c2','#ffcf1a','#ff8a00'],'#a03c00'],ice:[['#ffffff','#d6edff','#6fb4ff'],'#1b48c4'],mint:[['#eafff4','#4ff7b6','#08b57c'],'#06705a'],coral:[['#fff0c9','#ffa23a','#ff4b22'],'#a32408']};
 // Pattern Arcade is the one stacked logo: its fight on the left, two lines of name beside it.
 const STACK={size:.72,drop:-1035,gap:190,beside:.8};
 window.renderLogo=async(parts,name)=>{
@@ -93,7 +94,7 @@ window.renderLogo=async(parts,name)=>{
  cam.position.set(0,0,dist);cam.lookAt(0,0,0);r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0,0);r.render(scene,cam);
  const c=Object.assign(document.createElement('canvas'),{width:W,height:H}),g=c.getContext('2d');g.drawImage(r.domElement,0,0);
  if(stacked)return (await lockup(c)).toDataURL('image/png');
- const done=sticker(c,W,H,13,{ink:'#0a1140',shadow:.5,glow:name==='skybound'?'#ffffff':'#4cc4ff'});
+ const done=sticker(c,W,H,13,{ink:'#0a1140',shadow:.5,glow:name==='skybound'||name==='foamrush'?'#ffffff':'#4cc4ff'});
  const out=Object.assign(document.createElement('canvas'),{width:1000,height:Math.round(1000*H/W)}),o=out.getContext('2d');o.imageSmoothingQuality='high';o.drawImage(done,0,0,out.width,out.height);return out.toDataURL('image/png');
 };
 // Closes the slivers and notches of sky a sticker line would leave between letters: on a phone they read as dirt.

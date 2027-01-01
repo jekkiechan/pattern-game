@@ -1,6 +1,6 @@
 """Renders the interface's 3D artwork in code: game logos and chunky icons. Output: assets/ui/.
 
-Serve the repository (after npm ci), then:  python scripts/ui-art.py [logos] [icons]
+Serve the repository (after npm ci), then:  python scripts/ui-art.py [logos] [icons] [one name ...]
 Needs the tests' Playwright plus fonttools, brotli, skia-pathops and Pillow. GAME_URL and CHROMIUM_PATH
 work as in the browser suites. The Pattern Arcade logo wears scripts/art/clash.webp: run
 scripts/arcade-art.py icons first if that changes. Letter shapes come from the self-hosted Pattern Display.
@@ -19,8 +19,8 @@ def letters(text):
  for ch in text:
   name=cmap[ord(ch)];pen=SVGPathPen(glyphs);outline=pathops.Path();glyphs[name].draw(outline.getPen(glyphSet=glyphs));outline.simplify();outline.draw(pen);out.append([pen.getCommands(),glyphs[name].width])
  return out
-want=sys.argv[1:] or ['logos','icons']
-LOGOS={'beybattle':[['BEY','ice'],['BATTLE','gold']],'skybound':[['SKY','ice'],['BOUND','mint']],'windroad':[['WIND','mint'],['ROAD','gold']],'arcade':[['PATTERN','gold'],['ARCADE','ice']]}
+want=sys.argv[1:] or ['logos','icons'];only=[w for w in want if w not in ('logos','icons')] # or name single pictures: foamrush blaster
+LOGOS={'beybattle':[['BEY','ice'],['BATTLE','gold']],'skybound':[['SKY','ice'],['BOUND','mint']],'windroad':[['WIND','mint'],['ROAD','gold']],'foamrush':[['FOAM','ice'],['RUSH','coral']],'arcade':[['PATTERN','gold'],['ARCADE','ice']]}
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),args=['--no-sandbox','--enable-unsafe-swiftshader'])
  page=b.new_page();page.on('pageerror',lambda e:print('page error',e));page.on('console',lambda m:print(m.text) if m.type=='error' else None)
@@ -28,8 +28,10 @@ with sync_playwright() as p:
  def save(name,url,q=86):
   im=Image.open(io.BytesIO(base64.b64decode(url.split(',')[1])));im=im.crop(im.split()[3].point(lambda a:255 if a>6 else 0).getbbox()) if name.startswith('logo') else im
   im.save(OUT/f'{name}.webp',quality=q,alpha_quality=90,method=6);print(name,im.size,(OUT/f'{name}.webp').stat().st_size)
- if 'logos' in want:
-  for name,parts in LOGOS.items():save('logo-'+name,page.evaluate('a=>renderLogo(...a)',[[[letters(t),tone] for t,tone in parts],name]))
- if 'icons' in want:
-  for name in page.evaluate('iconNames'):save(name,page.evaluate('n=>renderIcon(n)',name))
+ if 'logos' in want or set(only)&set(LOGOS):
+  for name,parts in LOGOS.items():
+   if 'logos' in want or name in only:save('logo-'+name,page.evaluate('a=>renderLogo(...a)',[[[letters(t),tone] for t,tone in parts],name]))
+ if 'icons' in want or only:
+  for name in page.evaluate('iconNames'):
+   if 'icons' in want or name in only:save(name,page.evaluate('n=>renderIcon(n)',name))
  b.close()

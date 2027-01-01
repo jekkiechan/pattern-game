@@ -3,7 +3,7 @@
 <head><meta name="trainer-service" content="disabled">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
-<meta name="description" content="Pattern Arcade: smash rivals in Beybattle, bring the wind back on The Wind Road, and leap through the clouds in Skybound. Free to play, right in your browser.">
+<meta name="description" content="Pattern Arcade: smash rivals in Beybattle, blast the wind-up toys in Foam Rush, bring the wind back on The Wind Road, and leap through the clouds in Skybound. Free to play, right in your browser.">
 <title>Pattern Arcade · Tap a game and play</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070b16">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="assets/fonts/pattern-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/premium.css?v=5"><link rel="stylesheet" href="css/accounts.css?v=5"><link rel="stylesheet" href="css/game-ui.css?v=2"><link rel="stylesheet" href="css/arcade.css?v=14"></head>
+<link rel="stylesheet" href="css/premium.css?v=5"><link rel="stylesheet" href="css/accounts.css?v=5"><link rel="stylesheet" href="css/game-ui.css?v=2"><link rel="stylesheet" href="css/arcade.css?v=15"></head>
 <body class="arcade">
 <div class="arcade-sky" aria-hidden="true"><i></i></div>
 <header class="arcade-bar">
@@ -27,6 +27,10 @@
 <span class="scene" aria-hidden="true"><img class="arena" src="assets/arcade/stadium.webp" width="1400" height="1101" alt=""><i class="beam b1"></i><i class="beam b2"></i><i class="beam b3"></i></span>
 <span class="pop" aria-hidden="true"><i class="flare"></i><img class="spirit" src="assets/arcade/pattern-spirit.webp" width="780" height="532" alt=""><span class="hero-blade"><img src="assets/arcade/pattern-still.webp" width="900" height="737" alt="" fetchpriority="high"><canvas id="hero-spin"></canvas></span></span>
 <span class="game-copy"><h2 id="battle-name"><img src="assets/ui/logo-beybattle.webp" width="902" height="223" alt="Beybattle"></h2><span class="game-progress" id="battle-progress"></span><span class="play g-btn shine" id="battle-play">Play</span></span></a>
+<a class="game foam" href="foam-rush.html" aria-labelledby="foam-name foam-play" aria-describedby="foam-progress">
+<span class="scene" aria-hidden="true"><img class="land-view" src="assets/arcade/foam-room.webp" width="1200" height="760" alt=""></span>
+<span class="pop" aria-hidden="true"><img class="blaster" src="assets/arcade/foam-pattern.webp" width="760" height="820" alt=""></span>
+<span class="game-copy"><h2 id="foam-name"><img src="assets/ui/logo-foamrush.webp" width="902" height="221" alt="Foam Rush"></h2><span class="game-progress" id="foam-progress"></span><span class="play g-btn blue" id="foam-play">Play</span></span></a>
 <a class="game road" href="beybattle.html#story" aria-labelledby="road-name road-play" aria-describedby="road-progress">
 <span class="scene" aria-hidden="true"><img class="land-view" src="assets/arcade/road.webp" width="1200" height="1000" alt=""></span>
 <span class="pop cast" aria-hidden="true"><img src="assets/trainers/yuki.webp" width="660" height="880" alt=""><img src="assets/trainers/ren.webp" width="660" height="880" alt=""><img src="assets/trainers/trainer.webp" width="660" height="880" alt=""></span>
@@ -43,5 +47,5 @@
 <div id="welcome-trainer" hidden><button id="manage-trainer" class="g-btn navy">My trainer</button></div><div id="guest-progress-invite" class="guest-progress-invite" hidden><p>Already played on this device?</p><button id="bring-guest-progress" class="g-btn">Bring my guest progress</button></div></div>
 </section>
 <dialog id="trainer-dialog" aria-label="Pattern Arcade trainer"></dialog>
-<script src="assets/accounts.js?v=16"></script><script src="js/arcade.js?v=7"></script></body>
+<script src="assets/accounts.js?v=17"></script><script src="js/arcade.js?v=8"></script></body>
 </html>

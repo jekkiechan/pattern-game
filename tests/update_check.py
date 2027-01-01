@@ -18,7 +18,7 @@ class Site(http.server.SimpleHTTPRequestHandler):
   return str(changed) if Site.release=='new' and changed.is_file() else str(ROOT/name)
 
 def second_release(folder):
- for page in ['index.html','beybattle.html','beyblade-climber.html','how-to-play.html']:
+ for page in ['index.html','beybattle.html','foam-rush.html','beyblade-climber.html','how-to-play.html']:
   (folder/page).write_text((ROOT/page).read_text().replace('<html ','<html data-release="new" ',1))
  (folder/'sw.js').write_text(re.sub("VERSION='[^']+'","VERSION='second'",(ROOT/'sw.js').read_text(),count=1))
 
@@ -77,6 +77,11 @@ def climb(browser,base):
  context,page,errors=visit(browser,base,'beyblade-climber.html',start);page.wait_for_timeout(3000);assert page.loads==1,'reloaded in the middle of a climb'
  page.evaluate("paused=false;showHome('climb')");renewed(page);assert not errors,errors;context.close();print('Climb left alone, home updated',flush=True)
 
+def blast(browser,base):
+ def start(page):page.wait_for_selector('#play-button:not([disabled])');page.click('#play-button');page.wait_for_function("window.foamRush?.game?.mode==='mission'")
+ context,page,errors=visit(browser,base,'foam-rush.html',start);page.wait_for_timeout(3000);assert page.loads==1,'reloaded in the middle of a mission'
+ page.click('#pause-button');page.click('#leave-button');page.click('.dock-tab[data-tab=play]');renewed(page);assert not errors,errors;context.close();print('Foam Rush left alone, home updated',flush=True)
+
 def friends(browser,base):
  # Two players need one version at once: the page can ask, and get the new one without waiting for the whole offline copy.
  Site.release='old';context=browser.new_context(viewport={'width':390,'height':844});page=context.new_page();page.goto(base+'beybattle.html?offline');ready(page)
@@ -88,7 +93,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  second_release(Path(folder));server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Site,directory=folder))
  threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}/'
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader'])
- for part in [menus,reading,climb,battle,friends]:
+ for part in [menus,reading,climb,blast,battle,friends]:
   if len(sys.argv)<2 or part.__name__ in sys.argv[1:]:part(browser,base)
  browser.close()
 print('Update checks passed: new versions arrive at rest, never during play.')

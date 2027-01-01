@@ -1,8 +1,19 @@
 # Pattern Spin League
 
-[Play Beybattle](https://pattern-games.vercel.app/beybattle.html) · [Pattern Arcade](https://pattern-games.vercel.app/) · [Skybound](https://pattern-games.vercel.app/beyblade-climber.html)
+[Play Beybattle](https://pattern-games.vercel.app/beybattle.html) · [Pattern Arcade](https://pattern-games.vercel.app/) · [Foam Rush](https://pattern-games.vercel.app/foam-rush.html) · [Skybound](https://pattern-games.vercel.app/beyblade-climber.html)
 
 Beybattle is a 3D spinning-top game for ages 8–12. Blades hang from launchers over a sculpted stadium bowl in front of a live crowd, drop in, orbit, grind and smash; every blade carries a giant 3D spirit that rises on its special. The League Run has nine tiers, from Novice to God, with named rivals, changing stadiums and increasingly tactical AI. Win a first-to-two duel to unlock the next tier; earn two optional skill stars and replay without losing your best result. The lobby is one full screen with your blade spinning on a champion's podium, a big Battle button and a dock for the league, the story, the blades and the lessons. You start with four blades and win the other 29 in the League Run; THE PATTERN, the strongest blade in the game, is the prize for beating him in God tier. The game is made for iPads and phones first, held either way, and works with a keyboard and mouse too. Quick Duel, three-duel Championship and guided Practice remain available. **2 players** battles a friend, online or on one screen.
+
+## Foam Rush
+
+The wind-up toys at the Parcel Dock are wound far too tight, and THE PATTERN has a foam-dart blaster. One thumb runs, the other blasts; hold the button and it aims for you, drag it to aim yourself. Every toy has a golden key on its back, and a dart there counts double. Everything here is a toy: nobody is hurt, the Windups pop and calm down.
+
+- **Nine missions** in three places (Parcel Dock, Paint Works, Clock Heart): clear the waves, power up the pads, beat the boss. Three stars each: finish it, get hit twice or less, and pop enough keys or beat the boss fast. A worse try never takes a star away.
+- **Endless Rush.** Pick one of three parts after every wave, with a boss every fifth. From wave 6 the toys are wound tighter and get faster, and the screen says so. They never get more health or hit harder.
+- **Four heroes.** THE PATTERN (Hexfire: every sixth dart is gold) is yours from the start and a touch stronger, as his bars show. Win mission 2 for Zip (Twin Snaps), mission 3 for Mallow (Big Puff) and mission 6 for Wren (Longfeather). Each has a special of their own.
+- **Controls.** Touch: stick, Blast, Roll, Special. Keyboard and mouse: WASD or arrows, mouse to aim and blast, Space to roll, E for the special, P to pause.
+
+The first mission teaches by doing. Stars, heroes, best wave and switches save on the device or with a trainer. Without WebGL 2 the same game is drawn flat, from above. All art, models and sounds are made in code; `scripts/foam-art.py` renders the stills.
 
 ## Skybound
 
@@ -101,13 +112,13 @@ Every page shares one look: deep navy with cyan and gold, leaning buttons, tiles
 
 ## Trainer accounts on Vercel
 
-The arcade home page is the starting point for both games: choose **Create trainer**,
+The arcade home page is the starting point for every game: choose **Create trainer**,
 **Sign in**, or **Play as a guest for now**. Signup asks only for a trainer name
 (used to sign in) and password (8–128 characters). No email is needed. Existing
 accounts keep their usernames and display names. Each trainer keeps separate
 Beybattle stars, wins, trophies and Wind Road progress, plus Skybound stages,
-medals, best height, gems, Bey and settings. The active trainer appears in each game header;
-the signed-in arcade shows progress in both games. Guest play remains available,
+medals, best height, gems, Bey and settings, and Foam Rush stars, hero and best wave. The active trainer appears in each game header;
+the signed-in arcade shows progress in every game. Guest play remains available,
 including on GitHub Pages.
 
 After signup choose **Download my code** and ask a grown-up to keep the recovery
@@ -122,7 +133,7 @@ play queues saves locally; keep the device's browser data until syncing finishes
 The trainer window shows whether saves reached the cloud, and a notice under the
 logo appears when something needs an answer; tap it to open that window. Concurrent
 device edits require choosing **this device** or **cloud save** in Trainer before
-sync resumes. League, story and Skybound saves resolve separately; keeping one version
+sync resumes. League, story, Skybound and Foam Rush saves resolve separately; keeping one version
 replaces the other. A session that expires must sign in again to upload pending
 progress. Storage-blocked browsers can still play, but should keep the tab open
 until cloud saving succeeds.
@@ -189,7 +200,7 @@ revisions; another user's ID in the payload cannot select their save.
 cross-origin rejection, single-use recovery, session revocation and rate limits.
 `node tests/account-server.mjs` starts an isolated in-memory account test server
 on port 8000; then run `python tests/accounts_check.py` for real browser flows,
-cross-device restoration in both games, offline conflicts, selective guest imports,
+cross-device restoration, offline conflicts, selective guest imports,
 two-field signup and mobile arcade/dialog layouts. These test tools
 never connect to production. The same server runs `python tests/friend_check.py`: two browsers
 meet by code, battle, pause, lose the line, leave and rematch, then two seats share one screen at 13 sizes.
@@ -197,7 +208,7 @@ CI requires these suites alongside existing checks.
 
 ## Run and build
 
-The game works offline once it has been opened online and finished downloading (about 14 MB). `npm run build` writes `sw.js`, which lists those files; rebuild and commit it after changing any page or asset. An update installs itself: it downloads in the background, and a page that is open reloads once, at a quiet moment on its home screen, never during a battle, a climb or an open dialog.
+The game works offline once it has been opened online and finished downloading (about 15 MB). `npm run build` writes `sw.js`, which lists those files; rebuild and commit it after changing any page or asset. An update installs itself: it downloads in the background, and a page that is open reloads once, at a quiet moment on its home screen, never during a battle, a climb or an open dialog.
 
 Serve this directory with `python -m http.server 8000`. The committed bundles run without installing packages or contacting a CDN. To change game or shared account source, run `npm ci` and `npm run build` (Node 20+). Commit the rebuilt `assets/beybattle.js` and `assets/accounts.js` alongside source changes. GitHub Pages publishes the repository root of `main`.
 
@@ -248,7 +259,7 @@ Some mobile, school and hotel networks refuse direct lines. Setting `TURN_KEY_ID
 - **Watch.** **How to play** on the home screen (or **?** anywhere) shows ten short clips recorded from the real game: how to win, launch, dash, guard, counter, special, spin clash, knock-out, steering and high ground. Each has one short line of text.
 - **Try it.** Every clip has a **Try it!** button. It opens the real arena with the real buttons, points a hand at the one to tap, slows time until you do, and quietly tries again after a miss. Practice cannot be lost, and it returns you to the battle you came from.
 - **First battle.** A new player is offered the warm-up once, with a one-tap skip.
-- **Picture guide.** `how-to-play.html` has the same clips for both games, with the full rules folded away underneath.
+- **Picture guide.** `how-to-play.html` has the same clips, and Foam Rush’s and Skybound’s own, with the full rules folded away underneath.
 
 One or two clips play at a time to keep phones cool. With reduced motion or performance mode, or when a video cannot load, each lesson becomes three numbered pictures. Links open lessons directly: `beybattle.html#learn-guard` shows a clip, `beybattle.html#try-guard` starts its practice and `beybattle.html#blade-31` shows a blade.
 

@@ -8,7 +8,7 @@ PASSWORD='spinning-tops-123'
 SUFFIX=str(time.time_ns())[-9:]
 NEPHEW='kid_'+SUFFIX
 UNCLE='adult_'+SUFFIX
-def ready(page):page.wait_for_function('window.patternAccounts && (window.__bey || window.patternClimberReady || window.patternArcadeReady)')
+def ready(page):page.wait_for_function('window.patternAccounts && (window.__bey || window.patternClimberReady || window.patternArcadeReady || window.foamRush?.view)')
 def open_account(page):page.click('#trainer-button')
 def close_account(page):page.click('#trainer-dialog .dialog-close')
 def create(page,username,name):
@@ -82,9 +82,13 @@ with sync_playwright() as p:
  sky_result=page.evaluate('''()=>{window.requestAnimationFrame=()=>0;startStage(0);for(let frame=0;frame<12000&&state==='playing';frame++){player.prevFocus=focus;autopilot();update();for(const e of events.splice(0)){show(e);happen(e);}if(frame%5===0){look(1);drawBg();drawWorld(1);}}return {state,medals:progress.medals[0],rescues:run.rescues}}''')
  assert sky_result=={'state':'clear','medals':7,'rescues':0},sky_result
  page.click('#result-map');synced(page)
- print('Switch accounts and isolate both games',flush=True)
+ # A mission won in Foam Rush belongs to this trainer too.
+ page.goto(BASE+'/foam-rush.html');ready(page);assert page.locator('#trainer-button').inner_text()==NEPHEW;page.click('#play-button');page.wait_for_function("foamRush.game?.mode==='mission'");page.evaluate('foamRush.game.win()');page.wait_for_selector('#result-dialog[open]');page.click('#result-leave');page.click('.dock-tab[data-tab=play]');synced(page)
+ foam_stars=page.evaluate("patternAccounts.read('foamRush').stars[0]");assert foam_stars&1
+ print('Switch accounts and isolate every game',flush=True)
  signout(page);create(page,UNCLE,'Uncle');synced(page)
- assert page.locator('#medal-total').inner_text()=='0'
+ assert page.evaluate("!patternAccounts.read('foamRush',null)?.stars.some(Boolean)")
+ page.goto(BASE+'/beyblade-climber.html');ready(page);assert page.locator('#medal-total').inner_text()=='0'
  assert page.locator('[data-blade=pattern]').get_attribute('aria-pressed')=='true'
  page.goto(BASE+'/beybattle.html');ready(page)
  assert page.locator('#league-preview-stars').inner_text()=='0 / 27 ★'
@@ -106,6 +110,7 @@ with sync_playwright() as p:
  assert remote.locator('#medal-total').inner_text()=='3'
  assert remote.locator('[data-blade=nimbus]').get_attribute('aria-pressed')=='true'
  assert remote.locator('#sound-button').text_content()=='Sound Off'
+ remote.goto(BASE+'/foam-rush.html');ready(remote);assert remote.evaluate("patternAccounts.read('foamRush').stars[0]")==foam_stars and 'MISSION 2' in remote.locator('#play-view').inner_text().upper()
  remote.goto(BASE+'/beybattle.html');ready(remote)
  # Offline changes persist locally, then encounter a newer cloud revision.
  context.set_offline(True);page.click('#settings-button');page.locator('#music-setting').uncheck();page.locator('#settings-dialog .dialog-close').click()
@@ -128,7 +133,7 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':width,'height':height});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),f'Header overflow at {width}';page.screenshot(path=str(OUT/f'arcade-{width}.png'),full_page=True);open_account(page);page.click('#account-recovery');page.screenshot(path=str(OUT/f'account-{width}.png'))
   assert page.locator('#trainer-dialog').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1');close_account(page)
  # A long trainer name never pushes a page sideways or covers the next button, on the smallest phones either.
- for path in ['','beybattle.html','beyblade-climber.html','how-to-play.html']:
+ for path in ['','beybattle.html','foam-rush.html','beyblade-climber.html','how-to-play.html']:
   page.goto(BASE+'/'+path);ready(page) if path!='how-to-play.html' else page.wait_for_function('window.patternAccounts')
   for width in (320,390):
    page.set_viewport_size({'width':width,'height':844});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(path,width,'too wide')

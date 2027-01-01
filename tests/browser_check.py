@@ -220,7 +220,7 @@ def body(browser):
  page.click('[data-tier="1"]');assert page.locator('#setup-mode').inner_text()=='APPRENTICE TIER' and 'TIER' in page.locator('#rival-tier').inner_text().upper()
  # Climber has its own real-input route suite in climber_check.py.
  climber={'suite':'tests/climber_check.py','stages':10}
- for path in ['index.html','how-to-play.html','beyblade-climber.html']:
+ for path in ['index.html','how-to-play.html','foam-rush.html','beyblade-climber.html']:
   load(mobile,path);assert mobile.evaluate('document.documentElement.scrollWidth<=innerWidth');mobile.screenshot(path=str(OUT/(path+'.png')))
  return ['nothing built or uploaded mid-fight','first battle offer','help and practice return to the same battle','entrance scene/skip/short rounds/off switch','spin clash on the beat by button, keys and arena taps','high ground','flick dash','over finish','optional blade details','roster/search','keyboard actions','pause/blur','round/duel/rematch','championship/trophy','touch controls','four viewport sizes','WebGL fallback','nine-tier progression/persistence','blades won in the league','Climber responsive navigation'],{'renderer':render,'climber':climber}
 run('tests/browser_check.py',body)

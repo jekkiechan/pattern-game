@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><title>Foam Rush art</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {Cast} from '/src/foamrush/cast.js';
+import {heroPose,toyPose} from '/src/foamrush/poses.js';
+import {View} from '/src/foamrush/view.js';
+import {Game} from '/src/foamrush/engine.js';
+import {TOYS,PLACES} from '/src/foamrush/config.js';
+// --- cut-outs: one model on nothing, lit like the factory, with the arcade's dark sticker line.
+const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18;r.setPixelRatio(1);
+const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+function bounds(c,floor=12){const {width:w,height:h}=c,p=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]>floor){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}return [x0,y0,x1-x0+1,y1-y0+1];}
+function model(id,{turn=0,pitch=.2,fov=24,pose=null,props=[]}={}){
+ const scene=new T.Scene(),key=new T.DirectionalLight('#fff1d6',3.1),rim=new T.DirectionalLight('#5fc4ff',2.4),low=new T.DirectionalLight('#ff8ad0',.8);key.position.set(-4,7,7);rim.position.set(5,3,-5);low.position.set(-4,-4,3);scene.add(key,rim,low,new T.HemisphereLight('#bcd2ff','#4a3a8c',1.7));
+ const cast=new Cast(scene,1.5);cast.shadow(false);cast.need(id,1);const m=new T.Matrix4().makeRotationY(turn);if(pose?.root)m.multiply(new T.Matrix4().compose(new T.Vector3(...pose.root.p),new T.Quaternion().setFromEuler(new T.Euler(...pose.root.r)),new T.Vector3().setScalar(pose.root.s??1)));
+ cast.clear();cast.put(id,m,pose);if(id==='merry'){cast.need('horse',4);for(let i=0;i<4;i++){const a=i*Math.PI/2+.5;cast.put('horse',new T.Matrix4().makeRotationY(turn).multiply(new T.Matrix4().makeTranslation(Math.cos(a)*2.2,.3+.2*(i%2),Math.sin(a)*2.2)).multiply(new T.Matrix4().makeRotationY(-a+Math.PI)),toyPose({type:'horse',k:TOYS.horse,mode:'walk',t:1,span:1,mind:{},wind:i,phase:0,dizzy:0},1,0,true));}}
+ for(const [what,x,y,z,ry,rx,s] of props){cast.need(what,4);cast.put(what,new T.Matrix4().makeRotationY(turn).multiply(new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx||0,ry||0,0)),new T.Vector3().setScalar(s||1))),null,0,1.5);}
+ cast.flush();const N=1500,cam=new T.PerspectiveCamera(fov,1,.1,80),D=id==='merry'||TOYS[id]?.boss?15:9,mid=TOYS[id]?.boss?1.9:1.05;cam.position.set(0,mid+Math.sin(pitch)*D,Math.cos(pitch)*D);cam.lookAt(0,mid,0);r.setSize(N,N,false);r.setClearColor(0,0);r.render(scene,cam);const c=canvas(N,N);c.getContext('2d').drawImage(r.domElement,0,0);cast.drop();return c;
+}
+// Crop to the picture, fit it in a box, draw a line round it.
+function sticker(c,w,h,{line=4,pad=8,part=null,ink='#0b1446',shadow=.35}={}){
+ let [x,y,bw,bh]=bounds(c);if(part){[x,y,bw,bh]=[x+bw*part[0],y+bh*part[1],bw*part[2],bh*part[3]];}const k=Math.min((w-pad*2)/bw,(h-pad*2)/bh),flat=canvas(w,h),f=flat.getContext('2d'),dx=(w-bw*k)/2,dy=(h-bh*k)/2,small=canvas(w,h),s=small.getContext('2d');s.imageSmoothingQuality='high';s.filter='saturate(1.3) contrast(1.04)';s.drawImage(c,x,y,bw,bh,dx,dy,bw*k,bh*k);
+ f.drawImage(small,0,0);f.globalCompositeOperation='source-in';f.fillStyle=ink;f.fillRect(0,0,w,h);const o=canvas(w,h),g=o.getContext('2d');if(shadow){g.save();g.globalAlpha=shadow;g.filter=`blur(${line*1.2}px)`;g.drawImage(flat,0,line*1.4);g.restore();}for(let i=0;i<36&&line;i++){const a=i/36*Math.PI*2;g.drawImage(flat,Math.cos(a)*line,Math.sin(a)*line);}g.drawImage(small,0,0);return o;
+}
+const rest={walk:0,go:0,kick:0,drum:0,load:0,act:0,down:0,won:0,lean:[0,1],time:1.3,calm:true},url=(c,q=.84)=>c.toDataURL('image/webp',q);
+const asToy=(type,more={})=>({type,k:TOYS[type],mode:'walk',t:1,span:1,mind:{turn:0,...more.mind},wind:.4,phase:0,dizzy:0,open:false,flash:0,hp:TOYS[type].hp,id:1,y:0,...more});
+window.stills={
+ // Head and shoulders for the heroes' page and the dock.
+ heroes:()=>['pattern','zip','mallow','wren'].map(id=>{const c=model(id,{turn:.42,pitch:.1,pose:heroPose({...rest,id})});const [,,w,h]=bounds(c),side=Math.min(1,h*.66/w);return [`foam/${id}.webp`,url(sticker(c,256,256,{part:[(1-side)/2-.02,0,side,.66],pad:4,line:3}))];}),
+ toys:()=>['scuttle','pepper','hopper','bumper','twirl','clatter','merry','overwind'].map(id=>[`foam/toy-${id}.webp`,url(sticker(model(id,{turn:.5,pitch:id==='merry'?.16:.24,pose:toyPose(asToy(id),.6,0,true)}),320,320,{pad:12}))]),
+ // THE PATTERN for the arcade's card, with the Hexfire up and a golden dart on its way.
+ card:()=>[['arcade/foam-pattern.webp',url(sticker(model('pattern',{turn:.62,pitch:.08,pose:heroPose({...rest,id:'pattern',kick:.3,go:.35,walk:2.1})}),760,820,{line:6,pad:14}),.8)]],
+ // The three places, without anyone in the way of the words on top.
+ places:async()=>{const box=document.createElement('div');box.style.cssText='position:fixed;left:0;top:0;width:1200px;height:760px';const c=document.createElement('canvas');box.append(c);document.body.append(box);const v=new View(c,{motion:false}),out=[];
+  for(let p=0;p<3;p++){const g=new Game({mode:'demo',place:p,seed:5});const types=[['scuttle','pepper','scuttle','hopper'],['hopper','bumper','pepper','scuttle'],['twirl','bumper','scuttle','hopper']][p];types.forEach((t,i)=>{const a=i*1.55+.5,o=g.spawn(t,Math.cos(a)*6,Math.sin(a)*3.4-.5);o.mode='walk';o.face=Math.atan2(-o.z,-o.x);o.pface=o.face;});for(const k of types)v.cast.need(k,4);v.open(g);for(const k of types)v.cast.need(k,6);v.cam.set=false;for(const o of g.toys)o.landed=0;for(const m of [...v.cast.sets.keys()])void m;
+   const follow=v.follow;v.follow=()=>{v.camera.position.set(-1.5,9.5,15.5);v.camera.lookAt(0,.2,-.8);};v.time=2;v.draw(1,0);v.draw(1,.001);v.follow=follow;const o=canvas(1000,620);o.getContext('2d').drawImage(c,0,0,c.width,c.height,-20,-70,1040,1040*c.height/c.width);out.push([`foam/place-${PLACES[p].id}.webp`,url(o,.72)]);if(!p){const big=canvas(1200,760);big.getContext('2d').drawImage(c,0,0,c.width,c.height,0,0,1200,760);out.push(['arcade/foam-room.webp',url(big,.72)]);}}
+  return out;}
+};
+window.ready=true;
+</script>

@@ -9,6 +9,15 @@ const newCode=()=>randomBytes(20).toString('hex').match(/.{1,8}/g).join('-');
 const normalizeCode=value=>String(value||'').replace(/-/g,'').trim().toLowerCase();
 const publicUser=user=>({id:user.id,name:user.name,username:user.username});
 
+// A new game brings a new kind of save, and the database keeps its own list of kinds. Before the first new save, each
+// instance checks that list once and makes it longer if a game is missing, so no step after a deployment can be missed.
+// It only ever adds kinds: an older version that is still running finds its own games there and changes nothing.
+const SLOT_RULE=`ALTER TABLE trainer_progress DROP CONSTRAINT IF EXISTS trainer_progress_slot_check, ADD CONSTRAINT trainer_progress_slot_check CHECK (slot IN (${SLOTS.map(slot=>`'${slot}'`).join(',')}))`;
+async function knowAllGames(database){
+ const rule=(await database.query("SELECT pg_get_constraintdef(oid) AS text FROM pg_constraint WHERE conname='trainer_progress_slot_check' AND conrelid='trainer_progress'::regclass")).rows[0]?.text||'';
+ if(!SLOTS.every(slot=>rule.includes(`'${slot}'`)))await database.query(SLOT_RULE);
+}
+
 export function createApp({database,auth,recovery,baseURL,ice=createIce()}){
  async function throttle(key,max){
   const result=await database.query(`INSERT INTO trainer_throttle (key,count,expires_at) VALUES ($1,1,now()+interval '5 minutes')
@@ -16,6 +25,7 @@ export function createApp({database,auth,recovery,baseURL,ice=createIce()}){
    expires_at=CASE WHEN trainer_throttle.expires_at<now() THEN now()+interval '5 minutes' ELSE trainer_throttle.expires_at END RETURNING count`,[hash(key)]);
   return result.rows[0].count<=max;
  }
+ let known;
  const rooms=createRooms({database,throttle,json,ice});
  return async function handle(request){
   try{
@@ -88,6 +98,8 @@ export function createApp({database,auth,recovery,baseURL,ice=createIce()}){
     const {slot,data,revision}=await request.json();
     if(!SLOTS.includes(slot)||!Number.isSafeInteger(revision)||revision<0)return json({error:'Invalid save'},400);
     let clean;try{clean=validateProgress(slot,data);}catch{return json({error:'Invalid save'},400);}
+    // If the check itself fails, the games already on the list must still save.
+    if(revision===0)await (known??=knowAllGames(database).catch(error=>{known=null;console.error('Save list not updated:',error.code||error.name);}));
     const result=revision===0?await database.query(`INSERT INTO trainer_progress (user_id,slot,data) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING data,revision`,[userId,slot,clean]):
      await database.query(`UPDATE trainer_progress SET data=$3,revision=revision+1,updated_at=now() WHERE user_id=$1 AND slot=$2 AND revision=$4 RETURNING data,revision`,[userId,slot,clean,revision]);
     if(!result.rowCount){const current=await database.query('SELECT data,revision FROM trainer_progress WHERE user_id=$1 AND slot=$2',[userId,slot]);return json({error:'Save conflict',current:current.rows[0]},409);}
