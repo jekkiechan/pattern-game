@@ -6,7 +6,7 @@ import {readdir,readFile,writeFile} from 'node:fs/promises';
 const walk=async dir=>(await Promise.all((await readdir(dir,{withFileTypes:true})).map(entry=>
  entry.isDirectory()?walk(`${dir}/${entry.name}`):[`${dir}/${entry.name}`]))).flat();
 // Lesson clips play from mp4; the webm copies are only a fallback, so they are not downloaded.
-const files=['index.html','beybattle.html','beyblade-climber.html','how-to-play.html','manifest.webmanifest',
+const files=['index.html','beybattle.html','foam-rush.html','beyblade-climber.html','how-to-play.html','manifest.webmanifest',
  ...(await Promise.all(['assets','css','js'].map(walk))).flat()].filter(f=>!f.endsWith('.webm')&&!f.split('/').pop().startsWith('.')).sort();
 const hash=createHash('sha256');
 for(const file of files)hash.update(file).update(await readFile(file));

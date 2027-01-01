@@ -190,7 +190,7 @@ body:not(.reduced-motion) .coach-burst.go i { animation:coach-burst .7s cubic-be
 .guide-hero { display:grid; gap:26px; align-items:center; scroll-margin-top:20px; }
 .hero-words p { max-width:24em; margin:20px 0 24px; font-size:clamp(19px,2.2vw,25px); }
 .hero-go { display:grid; gap:14px; justify-items:start; }
-.guide-tabs { display:flex; gap:8px; } .guide-tabs a { display:grid; place-items:center; min-height:52px; padding:0 18px; border-radius:10px; background:#ffffff1a; color:#fff; font:italic 800 18px/1 var(--font-display); text-transform:uppercase; text-decoration:none; } .guide-tabs a:active { background:#28598e; }
+.guide-tabs { display:flex; flex-wrap:wrap; gap:8px; } .guide-tabs a { display:grid; place-items:center; min-height:52px; padding:0 18px; border-radius:10px; background:#ffffff1a; color:#fff; font:italic 800 18px/1 var(--font-display); text-transform:uppercase; text-decoration:none; } .guide-tabs a:active { background:#28598e; }
 .guide-game { scroll-margin-top:0; }
 /* clip cards: the clip is the card */
 .moves { display:grid; gap:44px 22px; }
@@ -224,6 +224,7 @@ body:not(.reduced-motion) .coach-burst.go i { animation:coach-burst .7s cubic-be
 .rules ul { padding:2px 18px 18px 22px; } .rules li { position:relative; padding:6px 0 6px 18px; font-size:17px; line-height:1.5; color:#d5e2f5; } .rules li::before { content:''; position:absolute; left:0; top:16px; width:8px; height:8px; background:var(--you); transform:skewX(-14deg); } .rules b { color:#fff; }
 .rules table { width:calc(100% - 36px); margin:0 18px 18px; border-collapse:collapse; font-size:16px; } .rules th, .rules td { padding:10px 10px 10px 0; text-align:left; line-height:1.4; border-top:1px solid #ffffff1f; color:#d5e2f5; vertical-align:top; } .rules th { color:#fff; }
 .guide-end { margin-top:40px; }
+.guide-game.foam { --you:#ffa98c; margin-top:90px; } .guide-game.foam > h2:first-child { font-size:clamp(58px,9vw,112px); background:none; color:#ffa98c; padding:0; clip-path:none; margin-bottom:6px; text-shadow:0 5px 0 #0b1730; } .styles .zip { --tone:#ffb27a; } .styles .mallow { --tone:#ffb0d6; } .styles .wren { --tone:#7df3cb; }
 .guide-game.sky { --you:#9df0d0; margin-top:90px; } .guide-game.sky > h2:first-child { font-size:clamp(58px,9vw,112px); background:none; color:#9df0d0; padding:0; clip-path:none; margin-bottom:6px; text-shadow:0 5px 0 #0b1730; } .guide-lead { font-size:clamp(19px,2.2vw,25px); margin-bottom:30px !important; }
 .guide-page a:focus-visible, .guide-page summary:focus-visible, .guide-page button:focus-visible, #help-dialog button:focus-visible, #first-dialog button:focus-visible { outline:4px solid #fff; outline-offset:3px; }
 @media (min-width:640px) {

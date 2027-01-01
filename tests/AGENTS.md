@@ -20,6 +20,7 @@ follow the current workflow for additional suites as the project evolves.
 | Playing a friend (`friend-*.js`, `server/rooms.js`) | `node tests/friend.mjs`, `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/friend_check.py`; also Beybattle source checks |
 | Trainer Journey | `node tests/journey.mjs`, `python tests/journey_check.py`; rebuild if source changed |
 | Wind Road islands (`field-*.js`) | `node tests/field.mjs`, `python tests/field_check.py`, plus Trainer Journey checks |
+| Foam Rush | `npm run build`, `node tests/foam.mjs`, `python tests/foam_check.py` |
 | Skybound | `node tests/climb.mjs`, `python tests/climber_check.py` |
 | Updates and offline play (`update.js`, `sw-template.js`) | `python tests/update_check.py` (serves two releases itself; name parts to run some) |
 | Shared HTML/CSS/assets | Browser suites for every affected game/mode; review screenshots |
@@ -27,13 +28,13 @@ follow the current workflow for additional suites as the project evolves.
 | Accounts/persistence | `npm run test:accounts`, then `node tests/account-server.mjs` and `python tests/accounts_check.py`; also Beybattle, journey and Skybound suites |
 | Instruction-only documentation | Check paths, commands, scope and consistency; gameplay tests are unnecessary |
 
-`npm test` runs engine, rival levels, frame governor, two-player netcode, journey, islands, Skybound climb, auto-merge policy and the default
-balance gate. `journey_check`, `field_check`, `climber_check`, `layout_check` and
+`npm test` runs engine, rival levels, frame governor, two-player netcode, journey, islands, Skybound climb, Foam Rush missions, auto-merge policy and the default
+balance gate. `journey_check`, `field_check`, `climber_check`, `foam_check`, `layout_check` and
 `lessons_check` run their parts side by side;
 name a part to run it alone.
 Suites are split so each stays well under its 15-minute CI job; shared helpers are in
 `tests/browser_common.py`. Install dependencies with `npm ci`. CI checks that rebuilding leaves
-`assets/beybattle.js` and `assets/accounts.js` unchanged relative to the committed bundles.
+`assets/beybattle.js`, `assets/foamrush.js` and `assets/accounts.js` unchanged relative to the committed bundles.
 
 ## Browser setup and acceptance
 
@@ -71,6 +72,9 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
 - Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
   physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving
   rescues, medals/tiers, gems, old saves, touch burst and blocked storage.
+- Foam Rush coverage: `foam.mjs` plays all nine missions with all four heroes as a careful player and as a beginner,
+  holds the guide's numbers to `config.js`, and keeps THE PATTERN first in the Endless Rush. `foam_check.py` draws every
+  mission, then checks lessons, keys, mouse, two thumbs at every size, the flat picture, saves and blocked storage.
 - CI draws in software at a few frames a second, and below about nine an island runs slower
   than real time. Wait on game state or the island's own clock (`pause`, `steady` in
   `field_check.py`), never on a fixed number of real seconds. Leave single waits without a

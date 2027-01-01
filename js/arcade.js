@@ -2,6 +2,7 @@
  const $=id=>document.getElementById(id);
  const TIERS=[['Novice','#a9c8d6'],['Apprentice','#86dcb5'],['Advanced','#72cafa'],['Elite','#afabff'],['Champion','#ffbb74'],['Legendary','#ffb52e'],['Mythical','#ff5fc8'],['Transcendent','#3fe6ff'],['God','#ffe27a']];
  const WORLDS=['#7dffd9','#a5d9ff','#ffb27a','#d7b8ff','#ffe27a'];
+ const ROOMS=['#5cc8ff','#ff7fd0','#ffc24a'];
  const CLIMB_RANKS=['Novice','Apprentice','Elite','Champion','Legendary','God'];
  const PLACES=['Kite Hill','Whispering Cedars','Lantern Crossing','Mirror Lake','Ember Pass','The Sky Spire'];
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -20,21 +21,22 @@
   return `<span class="rungs" aria-hidden="true">${values.map((n,i)=>`<i class="${i===next?'next':''}${i===values.length-1?' last':''}" style="--c:${color(i)};--h:${46+54*i/(values.length-1)}%">${[1,2,3].map(k=>`<s class="${n>=k?'on':''}"></s>`).join('')}</i>`).join('')}</span>`;
  }
  function renderProgress(accounts,user){
-  const league=accounts.read('beybattleLeague',null),story=accounts.read('patternTrainerJourney',null),sky=accounts.read('climberSkybound',null);
-  const stars=Array.from({length:9},(_,i)=>Math.min(3,league?.league?.medals?.[i]||0)),medals=Array.from({length:10},(_,i)=>bits(sky?.medals?.[i]||0));
+  const league=accounts.read('beybattleLeague',null),story=accounts.read('patternTrainerJourney',null),sky=accounts.read('climberSkybound',null),foam=accounts.read('foamRush',null);
+  const stars=Array.from({length:9},(_,i)=>Math.min(3,league?.league?.medals?.[i]||0)),medals=Array.from({length:10},(_,i)=>bits(sky?.medals?.[i]||0)),toys=Array.from({length:9},(_,i)=>bits(foam?.stars?.[i]||0));
   const beaten=stars.filter(Boolean).length,cleared=medals.filter(Boolean).length,seals=story?.completed||0,met=story?.starter!==null&&story?.starter!==undefined;
-  const battled=!!(league?.wins||beaten||met),climbed=cleared>0||sky?.best>0,played=battled||climbed;
+  const battled=!!(league?.wins||beaten||met),climbed=cleared>0||sky?.best>0,blasted=toys.some(Boolean)||foam?.best>0,calmed=toys.filter(Boolean).length,played=battled||climbed||blasted;
   $('battle-progress').innerHTML=rungs(stars,i=>TIERS[i][1])+`<span class="goal">${!battled?'9 rivals. <b>1 final boss.</b>':beaten===9?'<b>League champion!</b> '+add(stars)+' / 27 stars':`Next: <b>${TIERS[beaten][0]} tier</b>`}</span>`;
   $('road-progress').innerHTML=`<span class="goal">${!met?'The wind has stopped. <b>Find out why.</b>':seals>5?'<b>The wind is free!</b>':`<b>Chapter ${seals+1}</b> · ${PLACES[seals]}`}</span>`;
   $('sky-progress').innerHTML=rungs(medals,i=>WORLDS[i>>1])+`<span class="goal">${climbed?`<b>${add(medals)} / 30 medals</b> · ${sky.best?`best ${sky.best} m`:CLIMB_RANKS[cleared>>1]}`:'10 stages. <b>1 huge sky.</b>'}</span>`;
-  $('battle-play').textContent=battled&&(league?.wins||beaten)?'Continue':'Play';$('road-play').textContent=met?'Continue':'Play';$('sky-play').textContent=climbed?'Continue':'Play';
+  $('foam-progress').innerHTML=rungs(toys,i=>ROOMS[i/3|0])+`<span class="goal">${blasted?`<b>${add(toys)} / 27 stars</b>${foam.best?` · wave ${foam.best}`:calmed<9?` · mission ${Math.min(9,toys.findIndex(n=>!n)+1)}`:''}`:'Blast the toys. <b>Hit the key!</b>'}</span>`;
+  $('battle-play').textContent=battled&&(league?.wins||beaten)?'Continue':'Play';$('road-play').textContent=met?'Continue':'Play';$('sky-play').textContent=climbed?'Continue':'Play';$('foam-play').textContent=blasted?'Continue':'Play';
   $('games-heading').textContent=played?'Keep going!':'Pick a game';
   const stats=$('trainer-stats');stats.hidden=!played;
-  stats.innerHTML=[[add(stars),27,'stars','star'],[seals,6,'seals','seal'],[add(medals),30,'medals','medal']].map(([n,total,name,art])=>`<li class="counter" aria-label="${n} of ${total} ${name}"><img src="assets/ui/${art}.webp" alt=""><b>${n}</b><small>/${total}</small></li>`).join('');
+  stats.innerHTML=[[add(stars),27,'stars','star'],[add(toys),27,'Foam Rush stars','blaster'],[seals,6,'seals','seal'],[add(medals),30,'medals','medal']].map(([n,total,name,art])=>`<li class="counter" aria-label="${n} of ${total} ${name}"><img src="assets/ui/${art}.webp" alt=""><b>${n}</b><small>/${total}</small></li>`).join('');
   $('trainer-blade').src=`assets/blades/${battled&&Number.isInteger(league?.player)?league.player:31}.webp`;
   document.querySelector('.trainer-badge').style.setProperty('--badge',beaten&&beaten<9?TIERS[beaten-1][1]:'var(--tier-god)');
   // The games' own motion and performance switches count here too.
-  stage?.calm(league?.motion===false||league?.low===true||sky?.reduced===true);
+  stage?.calm(league?.motion===false||league?.low===true||sky?.reduced===true||foam?.reduced===true||foam?.low===true);
   return played;
  }
  function render(accounts,verified){
@@ -52,7 +54,7 @@
    $('welcome-trainer').hidden=false;$('manage-trainer').onclick=()=>openWhenReady();
    if(verified&&accounts.hasGuestProgress){$('guest-progress-invite').hidden=false;$('bring-guest-progress').onclick=()=>accounts.openImport();}
   }else{
-   $('welcome-heading').textContent=played?'Welcome back!':accounts.enabled?'Save your stars':'Ready to spin?';
+   $('welcome-heading').textContent=played?'Welcome back!':accounts.enabled?'Save your stars':'Ready to play?';
    $('welcome-copy').textContent=accounts.enabled?'Make a trainer. Keep your stars on any device. No email.':'Your stars save on this device. Want them everywhere? Play at pattern-games.vercel.app.';
    // A host without accounts never shows a sign-in that cannot work.
    $('welcome-actions').hidden=!accounts.enabled;$('trainer-button').hidden=!accounts.enabled;$('welcome-guest').hidden=!accounts.enabled;$('welcome-trainer').hidden=true;

@@ -22,6 +22,7 @@ export const ICONS={
  star:icon('star'),
  steps:shape('<path d="M1 17h8v4H1zm7-7h8v4H8zm7-7h8v4h-8z"/>'),
  portal:shape('<path d="M12 1c5.500 0 9 5 9 11s-3.500 11-9 11-9-5-9-11S6.500 1 12 1zm0 4c-3 0-5 3-5 7s2 7 5 7 5-3 5-7-2-7-5-7zm0 3.500L13.300 11l2.700 1-2.700 1-1.300 2.500L10.700 13 8 12l2.700-1z"/>'),
+ blast:icon('blast'),key:icon('key'),heart:icon('heart'),part:icon('bolt'),pad:icon('perfect'),trophy:icon('trophy'),clock:icon('clock'),
  play:icon('play'),
  pause:icon('pause'),
  replay:icon('retry'),
@@ -64,7 +65,21 @@ export const SKY_LESSONS=[
  {id:'sky-portal',icon:'portal',name:'Portal',line:'Flags save you. Reach the portal!',steps:['Touch the flag','Keep climbing','Portal!'],
   alt:'The Bey lands on an island with a green flag, which saves its place. It climbs on and lands in the glowing portal at the top. Stage clear.'},
 ];
-export const lesson=id=>LESSONS.find(l=>l.id===id)||SKY_LESSONS.find(l=>l.id===id);
+export const FOAM_LESSONS=[
+ {id:'foam-blast',icon:'blast',name:'Blast',line:'Run and hold Blast. It aims for you!',keys:['W','A','S','D'],steps:['Slide to run','Hold Blast','Pop!'],
+  alt:'A thumb slides the stick and THE PATTERN runs across a toy room. The Blast button is held down. Foam darts fly at three red wind-up toys and they pop.'},
+ {id:'foam-key',icon:'key',name:'Hit the key',line:'Tin front? Run round and hit the key!',steps:['Darts bounce off','Run round','Key pop!'],
+  alt:'Foam darts bounce off the tin front of a purple toy bull. THE PATTERN runs round behind it and shoots the golden key on its back. It pops.'},
+ {id:'foam-roll',icon:'dash',name:'Roll',line:'Roll right through trouble!',keys:['Space'],steps:['Trouble!','Tap Roll','Safe!'],
+  alt:'A blue toy spits red balls. A finger taps the green Roll button and THE PATTERN rolls through the balls without losing a heart.'},
+ {id:'foam-special',icon:'special',name:'Special',line:'Button gold? Let it go!',keys:['E'],steps:['It is ready','Tap it','Full Pattern!'],
+  alt:'Six toys stand around THE PATTERN. A finger taps the gold Special button. Golden darts fly out in every direction and the toys pop.'},
+ {id:'foam-pads',icon:'pad',name:'Pads',line:'Stand on the gold pad. Fill it up!',steps:['Step on it','Keep blasting','Pad done!'],
+  alt:'THE PATTERN steps on a gold hexagon on the floor. It fills up while he stands there and blasts a toy that comes close. The pad turns blue and the next one lights up.'},
+ {id:'foam-rush',icon:'trophy',name:'Endless Rush',line:'Pick a new part after every wave!',steps:['Clear the wave','Pick a part','More darts!'],
+  alt:'The last toy of a wave pops. Three cards appear and a finger taps Split Tips. In the next wave three darts fly out at once.'},
+];
+export const lesson=id=>LESSONS.find(l=>l.id===id)||SKY_LESSONS.find(l=>l.id===id)||FOAM_LESSONS.find(l=>l.id===id);
 
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
 const playing=[];   // clips holding a video, oldest first

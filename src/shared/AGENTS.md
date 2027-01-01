@@ -1,7 +1,7 @@
 # Pattern Arcade accounts
 
 Read the root and server guides before changing account behavior. This shared
-layer is loaded on the arcade, both games and the field guide. `entry.js` exposes
+layer is loaded on the arcade, every game and the field guide. `entry.js` exposes
 `patternAccountsReady` and the resolved `patternAccounts` storage instance.
 Games must await it before reading progress; Skybound's boot loader then loads
 its classic scripts in order so the existing global simulation stays intact.
@@ -21,13 +21,13 @@ answer, gone after a while. With `wait=1` a call is held for up to 8 s until the
 The battle never passes through the server. `server/ice.js` hands out STUN, plus a
 relay when `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set; the token never reaches the browser.
 
-`update.js` (called by `entry.js` on all four pages) installs new versions. `sw.js` takes over as soon as it has saved
+`update.js` (called by `entry.js` on all five pages) installs new versions. `sw.js` takes over as soon as it has saved
 the whole release, and the open page reloads once when it is at rest: no open dialog, no recent tap, and
-`window.patternAtRest()` true where a page defines it (Beybattle and Skybound: only on their home screens). Without
+`window.patternAtRest()` true where a page defines it (Beybattle, Foam Rush and Skybound: only on their home screens). Without
 one, the page must be hidden or near its top. A page that keeps unsaved work anywhere else must define it.
 `patternOutdated()` and `patternRenew()` are for two players who need the same version now: ask, then reload past the saved copy.
 
-`save-data.js` validates League, story and Skybound slots on client and server, and
+`save-data.js` validates League, story, Skybound and Foam Rush slots on client and server, and
 drops any field it does not know. Skybound saves without `best` are from before Storm Run.
 Changing the allowed slots also needs the SQL constraint migration, applied
 before production deployment. Preserve session/expected-user/revision checks.

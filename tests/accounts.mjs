@@ -3,14 +3,15 @@ import {readFile} from 'node:fs/promises';
 import {accountFixture} from './account-fixture.mjs';
 import {requestURL} from '../server/request.js';
 import {createIce} from '../server/ice.js';
+import {createApp} from '../server/app.js';
 
 const base='http://localhost:8000',fixture=await accountFixture(base);
 assert.equal(requestURL({url:'/api/trainer?__trainer_route=auth%2Fget-session&disableCookieCache=true'},base).href,base+'/api/auth/get-session?disableCookieCache=true');
 assert.equal(requestURL({url:'/api/trainer',query:{__trainer_route:'auth/sign-up/email'}},base).pathname,'/api/auth/sign-up/email');
 assert.equal(requestURL({url:'/api/auth/get-session'},base).pathname,'/api/auth/get-session');
-function player(){let cookie='',id;return {get id(){return id;},async request(path,body,method=body?'POST':'GET',extra={}){
+function player(){let cookie='',id;return {handle:fixture.handle,get id(){return id;},async request(path,body,method=body?'POST':'GET',extra={}){
  const [route,query]=path.split('?'),url=requestURL({url:'/api/trainer?__trainer_route='+encodeURIComponent(route)+(query?'&'+query:'')},base);
- const response=await fixture.handle(new Request(url,{method,headers:{origin:base,'content-type':'application/json',cookie,...(id?{'x-trainer-id':id}:{}),...extra},...(body?{body:JSON.stringify(body)}:{})}));
+ const response=await this.handle(new Request(url,{method,headers:{origin:base,'content-type':'application/json',cookie,...(id?{'x-trainer-id':id}:{}),...extra},...(body?{body:JSON.stringify(body)}:{})}));
  for(const value of response.headers.getSetCookie()){const part=value.split(';')[0];const name=part.split('=')[0];cookie=cookie.split('; ').filter(c=>!c.startsWith(name+'=')).concat(part).filter(Boolean).join('; ');}
  const data=await response.json();if(data.user)id=data.user.id;return {status:response.status,data,cookies:response.headers.getSetCookie()};
  }};}
@@ -23,6 +24,16 @@ try{
  }
  assert.notEqual(nephew.id,uncle.id);
  const duplicate=await anonymous.request('auth/sign-up/email',{username:'NEPHEW',name:'Copy',password:'spinning-tops-123'});assert.notEqual(duplicate.status,200);
+ // A new game goes live before anyone runs the migration: the first save finds the old list of games and makes it longer.
+ await fixture.database.query("ALTER TABLE trainer_progress DROP CONSTRAINT trainer_progress_slot_check; ALTER TABLE trainer_progress ADD CONSTRAINT trainer_progress_slot_check CHECK (slot IN ('beybattleLeague','patternTrainerJourney','climberSkybound'))");
+ const firstFoam=await nephew.request('trainer/progress',{slot:'foamRush',revision:0,data:{version:1,stars:[7,1],hero:'zip',best:9}},'PUT');assert.equal(firstFoam.status,200,JSON.stringify(firstFoam));
+ const foamSave=(await nephew.request('trainer/progress')).data.saves.foamRush.data;assert.deepEqual(foamSave.stars,[7,1,0,0,0,0,0,0,0]);assert.equal(foamSave.best,9);assert.equal(foamSave.hero,'zip');
+ assert((await fixture.database.query("SELECT pg_get_constraintdef(oid) AS text FROM pg_constraint WHERE conname='trainer_progress_slot_check'")).rows[0].text.includes('foamRush'),'the list of games stays, and stays closed');
+ await fixture.database.query("DELETE FROM trainer_progress WHERE slot='foamRush'");   // the steps below go back to a list without it
+ // If that check cannot run, the other games still save.
+ const unlucky=createApp({database:{query:(text,...rest)=>/pg_constraint/.test(text)?Promise.reject(Object.assign(new Error('no'),{code:'42501'})):fixture.database.query(text,...rest)},auth:fixture.auth,recovery:null,baseURL:base});
+ uncle.handle=unlucky;const unluckySave=await uncle.request('trainer/progress',{slot:'climberSkybound',revision:0,data:{medals:[1]}},'PUT');uncle.handle=fixture.handle;
+ assert.equal(unluckySave.status,200,JSON.stringify(unluckySave));await fixture.database.query('DELETE FROM trainer_progress WHERE user_id=$1',[uncle.id]);
  const save={slot:'beybattleLeague',revision:0,data:{wins:4,trophies:1,league:{medals:[3,2]}}};
  assert.equal((await nephew.request('trainer/progress',save,'PUT')).status,200);
  const bootstrap=await nephew.request('trainer/bootstrap',null,'GET',{'x-trainer-id':uncle.id});

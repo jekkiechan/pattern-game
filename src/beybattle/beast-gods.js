@@ -15,7 +15,7 @@ const shard = (K, p, r, rot, seed, o={}) => K.at(p, rot, 1, () => K.slab(Array.f
 // ---- THE PATTERN: order -------------------------------------------------------
 // The king of the honeycomb: black-violet plate edged in gold, a horned helm, and wings made of the
 // same hexagon tiles his special lights on the floor. Only his spirit carries every colour at once.
-const PRISM = [[1, .05, .3], [.62, .07, 1], [.1, .18, 1], [0, .5, 1], [0, .8, .42], [1, .5, .02]];
+export const PRISM = [[1, .05, .3], [.62, .07, 1], [.1, .18, 1], [0, .5, 1], [0, .8, .42], [1, .5, .02]];
 export function pattern(K) {
  const plate = [.085, .05, .26], under = [.05, .03, .15], gold = [1, .43, .035], ember = [1, .7, .22];
  const prism = t => { const x = clamp(t)*(PRISM.length-1), i = Math.min(PRISM.length-2, Math.floor(x)); return mix3(PRISM[i], PRISM[i+1], x-i); };
@@ -74,7 +74,7 @@ export function pattern(K) {
  }};
 }
 // A crowned war helm: dark cheeks, a gold face plate split by a ridge, and eyes that burn through the gap.
-function helm(K, {plate, gold, ember, prism}) {
+export function helm(K, {plate, gold, ember, prism}) {
  const bone = 'head', up = FRONT;
  K.orb([0, .08, -.12], [.6, .74, .6], {color:plate, bone, n:14, mat:M});
  K.slab([[0, .42], [.3, .56], [.62, .34], [.56, -.2], [.34, -.66], [0, -.92], [-.34, -.66], [-.56, -.2], [-.62, .34], [-.3, .56]], {depth:.38, bevel:.8, dome:.16, color:[.03, .015, .09], rim:plate, bone, mat:M});

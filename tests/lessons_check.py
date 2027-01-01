@@ -103,7 +103,7 @@ def screens(browser):
  for w,h in [(320,568),(390,844),(844,390),(820,1180),(1180,820),(1440,900)]:
   guide=browser.new_context(viewport={'width':w,'height':h},is_mobile=w<1400,has_touch=w<1400).new_page();observe(guide);guide.goto(BASE+'/how-to-play.html');guide.wait_for_selector('html[data-guide=ready]')
   assert guide.evaluate('document.documentElement.scrollWidth<=innerWidth'),('guide overflow',w)
-  assert guide.locator('[data-lesson]').count()==16 and guide.locator('.rules details').evaluate_all('(all)=>all.length>=14&&all.every(d=>!d.open)')
+  assert guide.locator('[data-lesson]').count()==22 and guide.locator('.rules details').evaluate_all('(all)=>all.length>=14&&all.every(d=>!d.open)')
   height=guide.evaluate('document.documentElement.scrollHeight');most=1 if w<700 else 2
   for y in range(0,height,int(h*.8)):
    guide.evaluate('y=>scrollTo(0,y)',y);guide.wait_for_timeout(120);assert guide.locator('video').count()<=most

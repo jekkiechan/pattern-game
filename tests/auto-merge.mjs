@@ -4,7 +4,7 @@ import autoMerge from '../.github/scripts/auto-merge.cjs';
 const success = () => ({
  run: {id:9,event:'pull_request',conclusion:'success',path:'.github/workflows/ci.yml',
   head_repository:{full_name:'owner/game'},head_sha:'tested-head',head_branch:'feature'},
- jobs: ['Build and gameplay tests','Browser / browser_check','Browser / lessons_check','Browser / touch_check','Browser / climber_check',
+ jobs: ['Build and gameplay tests','Browser / browser_check','Browser / lessons_check','Browser / touch_check','Browser / climber_check','Browser / foam_check',
   'Browser / journey_check','Browser / special_effects_check','CI passed'].map(name=>({name,conclusion:'success'})),
  pr: {number:16,state:'open',draft:false,base:{ref:'main'},author_association:'OWNER',
   head:{sha:'tested-head',ref:'feature',repo:{full_name:'owner/game'}},mergeable:true,mergeable_state:'clean'},
@@ -39,6 +39,7 @@ for(const [name,change] of [
  ['missing browser job',d=>d.jobs.splice(2,1)],
  ['missing special effects job',d=>d.jobs=d.jobs.filter(j=>j.name!=='Browser / special_effects_check')],
  ['missing lessons job',d=>d.jobs=d.jobs.filter(j=>j.name!=='Browser / lessons_check')],
+ ['missing Foam Rush job',d=>d.jobs=d.jobs.filter(j=>j.name!=='Browser / foam_check')],
  ['missing touch job',d=>d.jobs=d.jobs.filter(j=>j.name!=='Browser / touch_check')],
  ['skipped test',d=>d.jobs[0].conclusion='skipped'],
  ['failed browser',d=>d.jobs[1].conclusion='failure'],

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta name="trainer-service" content="disabled">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<meta name="description" content="Grab a foam blaster with THE PATTERN and calm down a factory of over-wound toys. Nine missions, four heroes and an Endless Rush. A free touch and keyboard game from Pattern Arcade.">
+<title>Foam Rush · Pattern Arcade</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1d55">
+<link rel="icon" type="image/svg+xml" href="assets/arcade/favicon.svg">
+<link rel="apple-touch-icon" href="assets/arcade/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pattern"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preload" href="assets/fonts/pattern-display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/ui/logo-foamrush.webp" as="image">
+<link rel="stylesheet" href="css/premium.css?v=5"><link rel="stylesheet" href="css/accounts.css?v=5"><link rel="stylesheet" href="css/game-ui.css?v=2"><link rel="stylesheet" href="css/foamrush.css?v=1"></head>
+<body data-tab="play">
+<div id="stage"><canvas id="game" tabindex="-1" aria-label="The toy factory. W A S D or the arrow keys run, hold the mouse button to blast, Space rolls, E is your special, P pauses."></canvas></div>
+<div id="menu">
+<div class="veil" aria-hidden="true"></div>
+<header class="foam-head">
+ <a class="g-square" href="index.html" aria-label="Pattern Arcade home"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#home"/></svg></a>
+ <img class="head-logo" src="assets/ui/logo-foamrush.webp" width="902" height="221" alt="">
+ <span class="counter" id="star-box"><img src="assets/ui/star.webp" alt="Stars"><b id="star-total">0</b><small>/27</small></span>
+ <button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button>
+ <button class="g-square" id="settings-button" aria-label="Settings"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#gear"/></svg></button>
+</header>
+<main id="home-screen">
+<section id="play-view" class="tab-view">
+ <h1><span class="sr-only">Foam Rush</span><img src="assets/ui/logo-foamrush.webp" width="902" height="221" alt=""></h1>
+ <div class="up-next"><span class="stage-chip"><b id="next-number">Mission 1</b><span id="next-name">First Parcel</span></span>
+  <button class="g-btn shine" id="play-button" disabled><b>Play!</b></button></div>
+ <button class="g-card rush-card" id="rush-card"><span class="pop" aria-hidden="true"><img id="rush-boss" src="assets/foam/toy-clatter.webp" width="320" height="320" alt=""></span><span class="card-words"><strong class="inked">Endless Rush</strong><span id="rush-line">How many waves?</span></span></button>
+ <a class="side-btn learn" href="how-to-play.html#foamrush"><img src="assets/ui/learn.webp" alt=""><span>How to play</span></a>
+</section>
+<section id="missions-view" class="tab-view" hidden aria-labelledby="missions-title"><h2 class="inked" id="missions-title">Missions</h2><div id="places"></div></section>
+<section id="rush-view" class="tab-view" hidden aria-labelledby="rush-title"><div class="sheet">
+ <h2 class="inked" id="rush-title">Endless Rush</h2><p>Pick a new part after every wave. Meet a boss every fifth one.</p>
+ <div class="rush-best"><img src="assets/ui/crown.webp" alt=""><b id="rush-best">0</b><small>Your best wave</small></div>
+ <div id="boss-ladder" class="boss-ladder" role="list" aria-label="Bosses on the way"></div>
+ <button class="g-btn shine" id="rush-start"><b>Rush!</b></button></div>
+</section>
+<section id="heroes-view" class="tab-view" hidden aria-labelledby="hero-name"><div class="hero-sheet">
+ <div id="hero-faces" class="hero-faces" role="group" aria-label="Choose a hero"></div>
+ <h2 class="inked" id="hero-name">The Pattern</h2><p id="hero-role"></p>
+ <div id="hero-bars" class="bars"></div>
+ <div class="hero-kit"><p><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#blast"/></svg><span><b id="hero-blaster"></b><span id="hero-rule"></span></span></p><p><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#special"/></svg><span><b id="hero-special"></b><span id="hero-special-rule"></span></span></p></div>
+ <button class="g-btn" id="hero-go"></button></div>
+</section>
+<p class="save-note" id="save-note">Your stars save on this device.</p><p class="trainer-status-strip"><span id="trainer-status" role="status" aria-live="polite">Loading your trainer…</span></p>
+</main>
+<nav class="dock" aria-label="Foam Rush">
+ <a class="dock-tab" href="beybattle.html"><img src="assets/ui/battle.webp" alt=""><span>Battle</span></a>
+ <button class="dock-tab" data-tab="missions"><img src="assets/ui/map.webp" alt=""><span>Missions</span></button>
+ <button class="dock-tab" data-tab="play" aria-current="page"><img src="assets/ui/blaster.webp" alt=""><span>Play</span></button>
+ <button class="dock-tab" data-tab="rush"><img src="assets/ui/crown.webp" alt=""><span>Rush</span></button>
+ <button class="dock-tab" data-tab="heroes"><img src="assets/foam/pattern.webp" alt=""><span>Heroes</span></button>
+</nav>
+</div>
+<section id="play-screen" hidden aria-label="Foam Rush">
+ <div id="edges" aria-hidden="true"></div>
+ <div class="hud"><button class="g-square" id="pause-button" aria-label="Pause"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#pause"/></svg></button><span id="hearts" role="img" aria-label="Hearts"></span>
+  <div class="hud-mid"><b class="inked" id="goal-text"></b><span class="goal-track" aria-hidden="true"><i id="goal-fill"></i></span></div>
+  <span class="counter" id="third-box"><svg class="ico" aria-hidden="true"><use id="third-icon" href="assets/ui/icons.svg#key"/></svg><b id="third-count">0</b><small id="third-of"></small></span></div>
+ <div id="coach" role="status" hidden><img id="coach-face" alt="" hidden><span id="coach-words"></span></div><div id="toast" class="inked" hidden></div>
+ <div class="stick" id="stick" aria-hidden="true"><i></i></div>
+ <div class="pads"><button id="special-button"><i id="special-fill"></i><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#special"/></svg><b id="special-label">0%</b></button>
+  <button id="roll-button" aria-label="Roll"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#dash"/></svg><b>Roll</b></button>
+  <button id="fire-button" aria-label="Blast. Hold to keep blasting, drag to aim."><i id="ammo-ring"></i><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#blast"/></svg><b id="ammo">18</b></button></div>
+</section>
+<dialog id="parts-dialog" class="slab-dialog" aria-labelledby="parts-title"><div class="slab"><h2 id="parts-title" class="long">Pick a part</h2><p class="slab-note" id="parts-note"></p><div id="parts-list" class="parts-list"></div></div></dialog>
+<dialog id="pause-dialog" class="slab-dialog" aria-label="Paused"><div class="slab"><h2>Paused</h2><p class="slab-note" id="pause-note"></p>
+ <button class="g-btn slab-go" id="resume-button"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#play"/></svg><b>Keep going</b></button>
+ <div class="tiles four"><button class="tile-btn" id="restart-button"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg><span>Restart</span></button><button class="tile-btn leave" id="leave-button"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#exit"/></svg><span>Leave</span></button><button class="tile-btn" data-switch="sound"></button><button class="tile-btn" data-switch="motion"></button></div></div></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title"><form method="dialog"><button class="dialog-close" aria-label="Close settings"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#close"/></svg></button></form><h2 id="settings-title">Settings</h2><div class="tiles three"><button class="tile-btn" data-switch="sound"></button><button class="tile-btn" data-switch="motion"></button><button class="tile-btn" data-switch="gauge"></button></div></dialog>
+<dialog id="result-dialog" class="slab-dialog result" aria-labelledby="result-title"><div class="slab"><h2 id="result-title">All calm!</h2><p class="slab-note" id="result-note"></p><div id="result-stars" class="result-stars"></div><p id="result-copy"></p><div id="result-hero" class="result-hero" hidden></div>
+ <button class="g-btn slab-go" id="next-button"></button><div class="result-row"><button class="text-button" id="again-button"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#retry"/></svg>Again</button><button class="text-button" id="result-leave"><svg class="ico" aria-hidden="true"><use href="assets/ui/icons.svg#map"/></svg>Missions</button></div></div></dialog>
+<p class="sr-only" id="game-status" aria-live="polite"></p>
+<div class="splash" id="splash"><img src="assets/ui/logo-foamrush.webp" width="902" height="221" alt="Foam Rush"><span class="splash-bar" aria-hidden="true"><i></i></span><p>Winding up the toys…</p></div>
+<noscript>Turn on JavaScript to play. <a href="index.html">Back to Pattern Arcade</a>.</noscript>
+<dialog id="trainer-dialog" aria-label="Pattern Arcade trainer"></dialog>
+<script src="assets/accounts.js?v=17"></script><script type="module" src="assets/foamrush.js?v=1"></script></body></html>

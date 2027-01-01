@@ -316,8 +316,61 @@ def sky_portal(b,base,q):
  t.js('()=>{put(8);}');climb(t,8,finger=False);climb(t,9,until='player.vy>1');t.mark(2);climb(t,9);climb(t,10);t.leave();t.word('YES!',.9);t.run(.2);t.mark(3);t.mark('poster');t.run(1)
  return t
 
+# --- Foam Rush -------------------------------------------------------------------
+def foam(browser,base,start,hero='pattern'):
+ """The real play screen. `start` is the button that opens it. Two thumbs work the real stick and the real buttons."""
+ t=Take(browser,base,save="localStorage.setItem('foamRush',JSON.stringify({version:1,stars:[1,1,1,1,1,1,1,1,1],hero:'%s',best:9,sound:false}));"%hero)
+ t.page.goto(f'{base}/foam-rush.html?quality={t.quality}');t.page.wait_for_function("window.foamRush?.view",polling=50);t.page.wait_for_selector('#play-button:not([disabled])',state='attached')
+ t.js('s=>document.querySelector(s).click()',start);t.js(RECORDER)
+ t.js(r"""()=>{const css=document.createElement('style');css.textContent='.hud,#edges,#toast,#coach{visibility:hidden!important}#play-screen .pads{transform:scale(.86);transform-origin:100% 100%}#stick:not([style]){opacity:0}';document.head.append(css);rec.size(.8);
+  const g=foamRush.game,field=document.getElementById('play-screen'),step=g.step.bind(g);g.queue=[];g.waves=[];g.toys=[];g.rest=1e9;g.events.length=0;
+  // The game's own clock, with nobody in the room but the toys this lesson needs.
+  window.stage={g,cast:{},thumb:null,down:false,park:true,put(type,x,z,more={}){const t=g.spawn(type,x,z);Object.assign(t,{x,z,px:x,pz:z,mode:'walk'},more);stage.cast[type]=t;if(more.still)stage.hold.push([t,x,z,more.face]);return t;},hold:[],
+   at(x,z,face=-Math.PI/2){const h=g.hero;Object.assign(h,{x,z,px:x,pz:z,vx:0,vz:0,face,pface:face,hp:g.maxHearts});}};
+  const touch=(type,x,y)=>field.dispatchEvent(new PointerEvent(type,{pointerId:41,pointerType:'touch',button:0,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+  const base=[86,innerHeight-92];
+  // `go(dx,dy)`: the left thumb pushes the stick that way. No arguments: it lets go.
+  window.go=(dx,dy)=>{if(dx===undefined){if(stage.down)touch('pointerup',...base);stage.down=false;rec.press(false);rec.leave();return;}const p=[base[0]+dx*46,base[1]+dy*46];if(!stage.down){touch('pointerdown',...base);stage.down=true;rec.press();}touch('pointermove',...p);rec.touch(...p);};
+  const fire=document.getElementById('fire-button');window.blast=on=>{const r=fire.getBoundingClientRect(),o={pointerId:42,pointerType:'touch',button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2,bubbles:true,cancelable:true};fire.dispatchEvent(new PointerEvent(on?'pointerdown':'pointerup',o));};
+  window.toward=(x,z)=>{const h=g.hero,d=Math.hypot(x-h.x,z-h.z);if(d<.25){go(0,0);return;}go((x-h.x)/d,(z-h.z)/d);};
+  g.step=()=>{for(const [t,x,z,face] of stage.hold)if(g.toys.includes(t)){t.x=x;t.z=z;if(face!==undefined&&t.mode!=='dizzy')t.face=face;}stage.each?.(g);step();};}""")
+ return t
+def settled(t,ms=700):t.advance(ms)
+def foam_blast(b,base,q):
+ t=foam(b,base,'[data-mission="0"]');t.js("()=>{stage.at(-1.5,2.6);stage.put('scuttle',-3.2,-2.4,{still:true});stage.put('scuttle',.2,-3.2,{still:true});stage.put('scuttle',2.6,-1.6,{still:true});}");settled(t)
+ t.js("()=>{stage.each=()=>toward(1.2,1.6);}");t.run(.7);t.mark(1);t.js('()=>blast(true)');t.run(.5);t.mark(2);t.need(3,1,'foamRush.game.toys.length<2');t.mark(3);t.mark('poster');t.js("()=>{stage.each=()=>toward(-.6,2.2);}");t.need(3,1,'foamRush.game.toys.length<1');t.js('()=>{blast(false);stage.each=null;go();}');t.run(.6)
+ return t
+def foam_key(b,base,q):
+ t=foam(b,base,'[data-mission="0"]');t.js("()=>{stage.at(4.6,2.4);stage.put('bumper',1.4,-.8,{still:true,face:.8});}");settled(t);t.js('()=>blast(true)');t.run(.5);t.mark(1)
+ t.js("()=>{blast(false);stage.each=()=>toward(4.9,-2);}");t.run(.75);t.mark(2);t.js("()=>{stage.each=()=>toward(1.2,-4);}");t.run(.55);t.js('()=>{blast(true);}')
+ t.need(3,.9,'foamRush.game.stats.keys>0||!foamRush.game.toys.length');t.run(.12,.5);t.mark(3);t.mark('poster');t.js('()=>{blast(false);stage.each=null;go();}');t.run(.7)
+ return t
+def foam_roll(b,base,q):
+ t=foam(b,base,'[data-mission="0"]');t.js("()=>{stage.at(-2.4,1.6);stage.put('pepper',1.8,-2.2,{still:true});}");settled(t)
+ t.js("()=>{const g=foamRush.game;g.who='pepper';const h=g.hero;for(let k=-2;k<=2;k++)g.ball(1.8,-2.2,Math.atan2(h.z+2.2,h.x+.7-1.8)+k*.2,4.4);stage.each=()=>go(.9,-.1);}");t.run(.42,.8);t.mark(1);t.js('()=>{stage.each=null;}');t.point('#roll-button');t.run(.2,.25);t.tap('#roll-button','pointerdown');t.run(.16,.7);t.mark(2);t.word('WHOOSH!',.5);t.run(.3,.7);t.mark(3);t.mark('poster');t.lift('#roll-button');t.run(.35)
+ t.leave();t.js("()=>{blast(true);}");t.need(3,1,'foamRush.game.toys.length<1');t.js('()=>{blast(false);go();}');t.run(.5)
+ return t
+def foam_special(b,base,q):
+ t=foam(b,base,'[data-mission="0"]');t.js("()=>{const g=foamRush.game;stage.at(0,.4);g.hero.power=100;for(const [k,a] of [['scuttle',.2],['scuttle',1.5],['hopper',2.6],['scuttle',3.7],['pepper',4.7],['scuttle',5.6]])stage.put(k,Math.cos(a)*4.2,.4+Math.sin(a)*3.4);}");settled(t,300)
+ t.point('#special-button');t.run(.7,.6);t.mark(1);t.tap('#special-button','pointerdown');t.run(.3,.8);t.mark(2);t.lift('#special-button');t.leave();t.need(3,.9,'foamRush.game.toys.length<3');t.mark(3);t.mark('poster');t.run(1.1)
+ return t
+def foam_pads(b,base,q):
+ t=foam(b,base,'[data-mission="1"]');t.js("()=>{const g=foamRush.game;g.rest=0;g.drip=1e9;const [x,z]=g.map.pads[0];stage.pad=[x,z];stage.at(x+(x>0?-3.4:3.4),z+(z>0?-2.6:2.6));g.charge=.1;stage.put('scuttle',x+(x>0?-4.6:4.6),z);stage.each=()=>{g.drip=1e9;toward(...stage.pad);};}");settled(t,80)
+ t.js("()=>{document.head.append(Object.assign(document.createElement('style'),{textContent:'.hud .goal-bar,#goal,#goal *{visibility:visible!important}'}));}")
+ t.run(.5);t.mark(1);t.js('()=>blast(true)');t.run(1.2);t.mark(2);t.js('()=>{foamRush.game.charge=Math.max(foamRush.game.charge,.86);}');t.need(4,1,'foamRush.game.pad>0');t.run(.15);t.mark(3);t.mark('poster');t.js('()=>{blast(false);stage.each=null;go();}');t.run(.7)
+ return t
+def foam_rush(b,base,q):
+ t=foam(b,base,'#rush-start');t.js("()=>{const g=foamRush.game;stage.at(0,2);g.wave=2;stage.put('scuttle',1.4,-2.6,{still:true});}");settled(t,400)
+ t.js('()=>blast(true)');t.need(3,1,'foamRush.game.toys.length<1');t.run(.2);t.mark(1);one='#parts-list .part:nth-child(1)'
+ # A dialog is drawn above everything, so the finger moves into it for a moment.
+ t.js("()=>{blast(false);const g=foamRush.game;g.offers=['split','bounce','heart'];g.state='pick';g.emit('pick-part',{offers:g.offers});}");t.advance(40);t.js("()=>document.getElementById('parts-dialog').append(document.getElementById('rec'))")
+ t.run(.7);t.point(one);t.run(.6);t.mark(2);t.tap(one);t.js("()=>{document.body.append(document.getElementById('rec'));const g=foamRush.game;g.rest=1e9;g.queue=[];g.toys=[];for(const [x,z] of [[-2.2,-2.4],[0,-3.4],[2.4,-2.2]])stage.put('scuttle',x,z,{still:true});}");t.leave();t.run(.35);t.js('()=>blast(true)')
+ t.need(3,1,'foamRush.game.toys.length<3');t.mark(3);t.mark('poster');t.run(1);t.js('()=>blast(false)');t.run(.3)
+ return t
+
 CLIPS={'goal':goal,'launch':launch,'dash':dash,'guard':guard,'counter':counter,'special':special,'clash':clash,'gate':gate,'steer':steer,'hill':hill,
- 'sky-steer':sky_steer,'sky-burst':sky_burst,'sky-platforms':sky_platforms,'sky-bop':sky_bop,'sky-storm':sky_storm,'sky-portal':sky_portal}
+ 'sky-steer':sky_steer,'sky-burst':sky_burst,'sky-platforms':sky_platforms,'sky-bop':sky_bop,'sky-storm':sky_storm,'sky-portal':sky_portal,
+ 'foam-blast':foam_blast,'foam-key':foam_key,'foam-roll':foam_roll,'foam-special':foam_special,'foam-pads':foam_pads,'foam-rush':foam_rush}
 
 # --- still pictures -----------------------------------------------------------
 BARE="()=>{const s=document.createElement('style');s.textContent='.battle-screen>*:not(.arena-view),.arena-view>*:not(canvas),.toast{visibility:hidden!important}';document.head.append(s);}"
@@ -410,8 +463,8 @@ def main():
  parser.add_argument('--out',help='write somewhere else, for a trial');parser.add_argument('--base',help='use this running server');parser.add_argument('--keep',help='also leave every frame in this folder')
  args=parser.parse_args();every=[*CLIPS,*STILLS]
  if args.list:print('\n'.join(every));return 0
- names=[n for n in every if not args.names or n in args.names or any(n.startswith(a+'-') for a in args.names if a in('arena','finish','sky'))]
- unknown=[n for n in args.names if n not in every and n not in('arena','finish','sky')]
+ names=[n for n in every if not args.names or n in args.names or any(n.startswith(a+'-') for a in args.names if a in('arena','finish','sky','foam'))]
+ unknown=[n for n in args.names if n not in every and n not in('arena','finish','sky','foam')]
  if unknown or not names:parser.error('unknown: '+', '.join(unknown))
  out=Path(args.out).resolve() if args.out else OUT;out.mkdir(parents=True,exist_ok=True);server=None;base=args.base
  if not base:

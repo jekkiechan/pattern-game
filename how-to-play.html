@@ -9,20 +9,20 @@
 <link rel="apple-touch-icon" href="assets/arcade/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pattern"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="description" content="Watch every Beybattle and Skybound move in short clips from the real games, then try it yourself.">
+<meta name="description" content="Watch every Beybattle, Foam Rush and Skybound move in short clips from the real games, then try it yourself.">
 <title>How to play · Pattern Arcade</title>
 <link rel="preload" href="assets/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/premium.css?v=5">
 <link rel="stylesheet" href="css/league.css?v=11">
 <link rel="stylesheet" href="css/game-ui.css?v=2">
-<link rel="stylesheet" href="css/lessons.css?v=5">
+<link rel="stylesheet" href="css/lessons.css?v=6">
 <link rel="stylesheet" href="css/accounts.css?v=5">
 </head><body class="guide-page">
 <header class="app-header"><a class="arcade-link" href="index.html"><img src="assets/ui/logo-arcade.webp" width="975" height="346" alt="Pattern Arcade"></a><a class="g-btn guide-play-link" href="beybattle.html">Play<span class="roomy">&nbsp;Beybattle</span></a><button id="trainer-button" aria-haspopup="dialog" disabled>Sign in</button></header>
 <div class="trainer-status-strip"><span id="trainer-status" role="status" aria-live="polite">Loading your trainer…</span></div>
 <main class="guide">
 <section class="guide-hero" id="goal">
- <div class="hero-words"><h1>Watch it.<br>Then do it!</h1><p>Empty their spin bar to win a round. Win two rounds to win the battle!</p><div class="hero-go"><a class="button primary" href="beybattle.html#try">Practice now</a><nav class="guide-tabs" aria-label="Games"><a href="#beybattle">Beybattle</a><a href="#climber">Skybound</a></nav></div></div>
+ <div class="hero-words"><h1>Watch it.<br>Then do it!</h1><p>Empty their spin bar to win a round. Win two rounds to win the battle!</p><div class="hero-go"><a class="button primary" href="beybattle.html#try">Practice now</a><nav class="guide-tabs" aria-label="Games"><a href="#beybattle">Beybattle</a><a href="#foamrush">Foam Rush</a><a href="#climber">Skybound</a></nav></div></div>
  <div class="move-clip" data-lesson="goal"><img src="assets/lessons/goal.webp?v=3" width="576" height="720" decoding="async" alt="Two spinning tops fight in a round arena. Each hit empties the orange spin bar of the rival. The bar runs out, the rival falls over and you win the round."></div>
 </section>
 <section id="beybattle" class="guide-game">
@@ -110,6 +110,61 @@
  </div>
  <a class="button primary guide-end" href="beybattle.html">Play Beybattle!</a>
 </section>
+<section id="foamrush" class="guide-game foam">
+ <h2>Foam Rush</h2>
+ <p class="guide-lead">The wind-up toys are wound too tight. Pop them with foam darts!</p>
+ <div class="moves four six">
+  <article class="move" id="foam-blast">
+   <div class="move-clip" data-lesson="foam-blast"><img src="assets/lessons/foam-blast.webp?v=10" width="576" height="720" loading="lazy" decoding="async" alt="A thumb slides the stick and THE PATTERN runs across a toy room. The Blast button is held down. Foam darts fly at three red wind-up toys and they pop."></div>
+   <div class="move-words"><h3><span data-icon="blast"></span>Blast</h3><p>Run and hold Blast. It aims for you!</p><span class="guide-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
+  </article>
+  <article class="move" id="foam-key">
+   <div class="move-clip" data-lesson="foam-key"><img src="assets/lessons/foam-key.webp?v=10" width="576" height="720" loading="lazy" decoding="async" alt="Foam darts bounce off the tin front of a purple toy bull. THE PATTERN runs round behind it and shoots the golden key on its back. It pops."></div>
+   <div class="move-words"><h3><span data-icon="key"></span>Hit the key</h3><p>Tin front? Run round and hit the key!</p></div>
+  </article>
+  <article class="move" id="foam-roll">
+   <div class="move-clip" data-lesson="foam-roll"><img src="assets/lessons/foam-roll.webp?v=10" width="576" height="720" loading="lazy" decoding="async" alt="A blue toy spits red balls. A finger taps the green Roll button and THE PATTERN rolls through the balls without losing a heart."></div>
+   <div class="move-words"><h3><span data-icon="dash"></span>Roll</h3><p>Roll right through trouble!</p><span class="guide-keys"><kbd>Space</kbd></span></div>
+  </article>
+  <article class="move" id="foam-special">
+   <div class="move-clip" data-lesson="foam-special"><img src="assets/lessons/foam-special.webp?v=10" width="576" height="720" loading="lazy" decoding="async" alt="Six toys stand around THE PATTERN. A finger taps the gold Special button. Golden darts fly out in every direction and the toys pop."></div>
+   <div class="move-words"><h3><span data-icon="special"></span>Special</h3><p>Button gold? Let it go!</p><span class="guide-keys"><kbd>E</kbd></span></div>
+  </article>
+  <article class="move" id="foam-pads">
+   <div class="move-clip" data-lesson="foam-pads"><img src="assets/lessons/foam-pads.webp?v=10" width="576" height="720" loading="lazy" decoding="async" alt="THE PATTERN steps on a gold hexagon on the floor. It fills up while he stands there and blasts a toy that comes close. The pad turns blue and the next one lights up."></div>
+   <div class="move-words"><h3><span data-icon="pad"></span>Pads</h3><p>Stand on the gold pad. Fill it up!</p></div>
+  </article>
+  <article class="move" id="foam-rush">
+   <div class="move-clip" data-lesson="foam-rush"><img src="assets/lessons/foam-rush.webp?v=10" width="576" height="720" loading="lazy" decoding="async" alt="The last toy of a wave pops. Three cards appear and a finger taps Split Tips. In the next wave three darts fly out at once."></div>
+   <div class="move-words"><h3><span data-icon="trophy"></span>Endless Rush</h3><p>Pick a new part after every wave!</p></div>
+  </article>
+ </div>
+ <h2>Pick your hero</h2>
+ <ul class="styles">
+  <li class="pattern"><img src="assets/foam/pattern.webp" width="64" height="64" loading="lazy" alt=""><b>THE PATTERN</b><span>Hexfire. Every 6th dart is gold!</span></li>
+  <li class="zip"><img src="assets/foam/zip.webp" width="64" height="64" loading="lazy" alt=""><b>Zip</b><span>Twin Snaps. Very fast, short reach.</span></li>
+  <li class="mallow"><img src="assets/foam/mallow.webp" width="64" height="64" loading="lazy" alt=""><b>Mallow</b><span>Big Puff. Foam balls that burst.</span></li>
+  <li class="wren"><img src="assets/foam/wren.webp" width="64" height="64" loading="lazy" alt=""><b>Wren</b><span>Longfeather. One dart, straight through.</span></li>
+ </ul>
+ <h2>Three stars on every mission</h2>
+ <ul class="medals">
+  <li><span data-icon="trophy"></span><b>Finish it</b></li>
+  <li><span data-icon="heart"></span><b>Get hit 2 times or less</b></li>
+  <li><span data-icon="key"></span><b>Pop enough keys, or beat the boss fast</b></li>
+ </ul>
+ <h2>Extra rules for experts</h2>
+ <div class="rules">
+  <details><summary>All the controls</summary><table><thead><tr><th>To…</th><th>Touch</th><th>Keyboard and mouse</th></tr></thead><tbody><tr><th>Run</th><td>Slide your left thumb</td><td>WASD or arrows</td></tr><tr><th>Blast</th><td>Hold Blast. It aims for you</td><td>Hold the mouse button, F or J</td></tr><tr><th>Aim yourself</th><td>Hold Blast and drag</td><td>Point with the mouse</td></tr><tr><th>Roll</th><td>Green Roll button</td><td>Space or Shift</td></tr><tr><th>Special</th><td>Gold button, when it is full</td><td>E, or the right mouse button</td></tr><tr><th>Pause</th><td>Pause button</td><td>P or Escape</td></tr></tbody></table></details>
+  <details><summary>Darts and reloading</summary><ul><li>Darts fall on the floor. Run over them to pick them up again.</li><li>Out of darts? You reload by yourself. You also reload when you stop blasting for a moment.</li><li>A dart in the key hits <b>twice</b> as hard.</li><li>THE PATTERN’s gold darts go through toys and hit <b>3 times</b> as hard.</li></ul></details>
+  <details><summary>The toys</summary><ul><li><b>Scuttle:</b> runs up and pinches. Step aside and it falls over.</li><li><b>Pepper:</b> shoots foam balls. Roll through them.</li><li><b>Hopper:</b> jumps where you are. Leave the circle.</li><li><b>Bumper:</b> tin in front. Let it hit a wall, then pop the key.</li><li><b>Twirl:</b> spins and sprays. Wait till it gets dizzy.</li></ul></details>
+  <details><summary>The three bosses</summary><ul><li><b>Captain Clatter:</b> roll through the drum rings. Then shoot his key.</li><li><b>Madam Merry:</b> pop her four ponies. Then she runs down.</li><li><b>Professor Overwind:</b> roll through the clock hands. Hit him when he runs down.</li></ul></details>
+  <details><summary>Rooms</summary><ul><li><b>Belts</b> carry you along, and the toys too.</li><li><b>Wet paint</b> is slow going for everyone.</li><li><b>The clock hand</b> hits you and the toys. Lead them into it!</li><li>Darts fly over low rails, but not over crates.</li></ul></details>
+  <details><summary>Winning heroes</summary><ul><li>THE PATTERN is yours from the start. He is a touch better at most things, and the bars show it.</li><li>Win mission 2 for <b>Zip</b>, mission 3 for <b>Mallow</b> and mission 6 for <b>Wren</b>.</li><li>Each hero has a blaster and a special of their own.</li></ul></details>
+  <details><summary>Endless Rush</summary><ul><li>Pick one of three parts after every wave. You can have three of each.</li><li>A boss comes every <b>5</b> waves. Then you move to the next place.</li><li>From wave <b>6</b> the toys are wound tighter and get faster. They never hit harder.</li><li>Your best wave is kept, even after a bad run.</li></ul></details>
+  <details><summary>Saving and comfort</summary><ul><li>Your stars, heroes and best wave save on this device, or with your trainer.</li><li>A worse try never takes a star away.</li><li>Sound, motion and performance switches are in Settings. Switching tabs pauses the game.</li><li>No 3D graphics? You get a flat view with the same rules.</li></ul></details>
+ </div>
+ <a class="button primary guide-end" href="foam-rush.html">Start blasting!</a>
+</section>
 <section id="climber" class="guide-game sky">
  <h2>Skybound</h2>
  <p class="guide-lead">Bounce up through the sky. Reach the portal, or outrun the storm!</p>
@@ -168,6 +223,6 @@
 </section>
 </main>
 <dialog id="trainer-dialog" aria-label="Pattern Arcade trainer"></dialog>
-<script src="assets/accounts.js?v=16"></script>
-<script type="module" src="js/guide.js?v=7"></script>
+<script src="assets/accounts.js?v=17"></script>
+<script type="module" src="js/guide.js?v=8"></script>
 </body></html>
