@@ -56,7 +56,7 @@ const take = () => { const line = spare; spare = null; clearTimeout(bin); if (li
 
 export class FriendLink {
  // on: open(), down(), sure(message), fast(packet), away(yes), error(why). why: offline, missing, away, blocked, lost, busy
- constructor(on, {base='api/room'}={}) { this.on = on; this.base = base; this.closed = false; this.up = false; this.pc = null; this.last = ''; this.ever = false; this.wakers = new Set();
+ constructor(on, {base='api/room'}={}) { this.on = on; this.base = base; this.closed = false; this.up = false; this.pc = null; this.early = []; this.last = ''; this.ever = false; this.wakers = new Set();
   this.stir = () => { if (!document.hidden) this.wake(); }; document.addEventListener('visibilitychange', this.stir); addEventListener('online', this.stir); }
  api(path, init) { return ask(this.base+path, init); }
  // Sleep, but not through anything worth waking for: the page coming back, the network, a broken line, the end.
@@ -134,13 +134,15 @@ export class FriendLink {
  channel(ch, pc) {
   if (!['sure', 'fast'].includes(ch.label)) return ch.close();
   this[ch.label+'Way'] = ch;
-  ch.onopen = () => { if (pc === this.pc && !this.up && this.sureWay?.readyState === 'open' && this.fastWay?.readyState === 'open') { this.up = this.ever = true; this.wake(); this.on.open(); } };
+  ch.onopen = () => { if (pc === this.pc && !this.up && this.sureWay?.readyState === 'open' && this.fastWay?.readyState === 'open') { this.up = this.ever = true; this.wake(); this.on.open(); for (const m of this.early.splice(0)) this.on.sure(m); } };
   ch.onclose = () => { if (pc === this.pc) this.drop(); };
-  ch.onmessage = e => { if (pc !== this.pc || typeof e.data !== 'string' || e.data.length > 40000) return; let data; try { data = JSON.parse(e.data); } catch { return; } this.on[ch.label](data); };
+  ch.onmessage = e => { if (pc !== this.pc || typeof e.data !== 'string' || e.data.length > 40000) return; let data; try { data = JSON.parse(e.data); } catch { return; }
+   // The friend's side may open first and say hello at once. Nobody listens here yet, and it is never said twice.
+   if (this.up) this.on[ch.label](data); else if (ch.label === 'sure' && this.early.length < 50) this.early.push(data); };
   if (ch.readyState === 'open') ch.onopen();
  }
  drop() {
-  const pc = this.pc, was = this.up; this.pc = this.sureWay = this.fastWay = null; this.up = false;
+  const pc = this.pc, was = this.up; this.pc = this.sureWay = this.fastWay = null; this.up = false; this.early = [];
   pc?.close(); if (was) this.wake(); if (was && !this.closed) this.on.down();
  }
  sure(message) { if (this.up && this.sureWay.readyState === 'open') this.sureWay.send(JSON.stringify(message)); }

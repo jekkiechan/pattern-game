@@ -145,6 +145,8 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
 - Read online events from `friends.events()`, never from `match.events`: `Sync.news()` shows each once. An event with
   words, a camera shot or a score waits until it is certain; only sparks and clinks (`QUICK`) may rest on a guess.
 - Slow motion online comes from `tempo.js`, not the display: a device that drew none would run ahead and have to stop.
+- The two sides of a line never open at the same moment. What arrives on `sure` before this side is up waits in `early`:
+  a dropped greeting once left one host in ten looking at the code while the friend stood in the lobby.
 - Joining is quick because everything that can be done before the tap is (`warm`, `prepare`, `Line` in `friend-link.js`).
   Do not add a call or a fixed wait between the tap and the lobby; `friend_check.py` counts the calls.
 - Both devices must run the same rules. `fingerprint()` in `friend-sync.js` notices a changed rule, blade or
