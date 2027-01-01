@@ -72,6 +72,8 @@ the configured Chromium, system Chromium when available, or Playwright's downloa
   (3D: a double burst, lost graphics) runs one part. All but `graphics` run without 3D, which once hid a freeze that only the 3D view had.
 - `table_check.py` counts graphics memory over shared rounds and looks for a blank or wrongly sized picture; `table_hitch_check.py` demands that
   a shared round and the next one build nothing. Both count, never time, so they work on a machine without a graphics chip.
+- CI draws with the Chromium that the pinned Playwright brings, which can be older than the one on your machine and show shader faults that
+  yours hides. A picture check that fails only in CI is not chance: try that version (npm's `@sparticuz/chromium` has old ones) first.
   Two different phones on two networks still need a person.
 - Skybound coverage must draw all 40 stage/Bey routes and a long Storm Run with unchanged
   physics and finite geometry. Include 30/60/120 Hz display timing, star-preserving

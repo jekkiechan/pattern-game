@@ -223,6 +223,8 @@ narrator and journal use Noto Serif. The build entry is `app.js`; generated outp
   anything that keeps its own reference to `display` must be in its list. `frame()` asks for the next frame first, so an error can never stop the game.
 - From straight above (`drawBattle()`), rows under the solid half of the seat panels and arena parts outside the picture are skipped.
   The .47 there follows the 50% stop of `.seat` in `css/friend.css`.
+- A shader that leaves pixels out early (`return`, `discard`) before reading a texture or a derivative puts flickering specks on their
+  neighbours: pixels are worked out in blocks of four. Leave out only what is a few pixels away from anything seen (`floorPass`).
 - A quality tier never changes inside a fight: building its shaders froze the picture for seconds. Until the next round the picture only gets
   softer (`soften()`). A sharper step that failed is not tried again for a week.
 - The governor steps down when one frame in ten is late, and leaves four frames undrawn first

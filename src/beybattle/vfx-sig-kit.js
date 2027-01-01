@@ -58,7 +58,9 @@ export function floorPass(glsl, uniforms, tier, {order=8, extra={}}={}) {
   ${glsl}
   void main(){vec2 p=vP;px=max(1e-4,.7*(length(dFdx(p))+length(dFdy(p))));float r=length(p);
    float k=sstep(6.04,5.8,r),d=99.;if(uOther.z>.0){d=length(p-uOther.xy)-length(p-uAt.xz);k*=mix(1.,sstep(-.12,.12,d),uOther.z);}
-   if(k<=0.){gl_FragColor=vec4(0.);return;}   // the other move's half: with two players both are often on, and neither should paint the whole dish
+   // Most of the other move's half is left out: with two players both are often on, and neither should paint the whole dish. Only well past the
+   // seam, though: pixels are worked out in blocks of four that share their texture sizes, and a missing one puts specks on its neighbours.
+   if(r>6.04+3.*px||(uOther.z>=1.&&d<-.12-6.*px)){gl_FragColor=vec4(0.);return;}
    vec4 c=lay(p,r);c.rgb+=uB*exp(-abs(d)*7.)*uOther.z*.9;
    emit(c.rgb*k*uFade,c.a*k*uFade);}`], {...uniforms, uDisc:disc, ...extra});
  material.precision = 'highp';
