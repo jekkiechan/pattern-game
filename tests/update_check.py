@@ -6,11 +6,15 @@ from playwright.sync_api import Error,sync_playwright
 
 ROOT=Path(__file__).parent.parent
 class Site(http.server.SimpleHTTPRequestHandler):
- release='old'
+ release='old';broken={};asked=[]   # broken: how many more times a file of the second release answers with an error
  def log_message(self,*args):pass
  def send_head(self):
   # Python would call a file unchanged when both releases were written in the same second.
-  del self.headers['If-Modified-Since'];return super().send_head()
+  del self.headers['If-Modified-Since'];name=self.path.split('?')[0].lstrip('/')
+  if Site.release=='new':
+   Site.asked.append(name)
+   if Site.broken.get(name):Site.broken[name]-=1;self.send_error(503);return None
+  return super().send_head()
  def end_headers(self):self.send_header('Cache-Control','no-cache');super().end_headers()
  def translate_path(self,path):
   # The second release differs in its pages and its worker; every other file is shared.
@@ -50,6 +54,19 @@ def visit(browser,base,path,start=None):
 def renewed(page):
  try:page.wait_for_function(fresh)
  except Exception:print('No update:',page.loads,page.evaluate("[document.hidden,scrollY,!!document.getElementById('new-version'),!!document.querySelector('dialog[open]'),document.readyState]"),flush=True);raise
+
+def patchy(browser,base):
+ """A weak signal: a download that fails is tried again, and a try that fails altogether goes on later where it stopped."""
+ Site.broken={'how-to-play.html':2};Site.asked=[];context,page,errors=visit(browser,base,'index.html');renewed(page)
+ got=[name for name in Site.asked if name!='sw.js'];assert Site.asked.count('how-to-play.html')>=3,got
+ # Only what changed is downloaded again: the five pages, and what the page itself asks for after its reload.
+ assert not [name for name in got if name.startswith('assets/') and name.rsplit('.')[-1] in ('mp4','webp','woff2','png')],got
+ assert not errors,errors;context.close();print('Two failed downloads, and the update still came; unchanged files were not downloaded again',flush=True)
+ Site.release='old';Site.broken={'how-to-play.html':5};Site.asked=[];context=browser.new_context(viewport={'width':390,'height':844},has_touch=True,reduced_motion='reduce');context.set_default_timeout(90000)
+ context.add_init_script("{const real=setTimeout;window.setTimeout=(f,ms,...a)=>real(f,ms===30e3?500:ms,...a);}")   # the wait before the page asks again
+ page=context.new_page();page.goto(base+'index.html?offline');ready(page);page.wait_for_timeout(2500);publish(page)
+ renewed(page);assert Site.asked.count('sw.js')>=2 and Site.asked.count('beybattle.html')==1,('it started again from nothing',Site.asked)
+ context.close();Site.broken={};print('A broken update went on by itself where it stopped',flush=True)
 
 def battle(browser,base):
  def start(page):page.wait_for_function('window.__bey');page.evaluate("__bey.setup('duel')");page.click('#start-match');page.wait_for_function("__bey.screen==='battle'")
@@ -93,7 +110,7 @@ with tempfile.TemporaryDirectory() as folder,sync_playwright() as p:
  second_release(Path(folder));server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Site,directory=folder))
  threading.Thread(target=server.serve_forever,daemon=True).start();base=f'http://127.0.0.1:{server.server_port}/'
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH') or shutil.which('chromium'),args=['--no-sandbox','--enable-unsafe-swiftshader'])
- for part in [menus,reading,climb,blast,battle,friends]:
+ for part in [menus,patchy,reading,climb,blast,battle,friends]:
   if len(sys.argv)<2 or part.__name__ in sys.argv[1:]:part(browser,base)
  browser.close()
 print('Update checks passed: new versions arrive at rest, never during play.')

@@ -4,8 +4,28 @@
 const CACHE=`pattern-${VERSION}`;
 const url=path=>new URL(path,self.registration.scope).href;
 
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>
- cache.addAll(FILES.map(file=>new Request(url(file),{cache:'reload'})))).then(()=>self.skipWaiting())));
+// A phone that sleeps or loses its signal half-way must not start again from nothing, or it may never finish. So files
+// that did not change come from the copy it has, every download gets a few tries, and a try that still fails leaves
+// what it saved for the next one. Pages have no print, as one host changes a line in them: they are always downloaded.
+const WAITS=[1e3,2e3,4e3,8e3];
+async function printOf(response){
+ const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',await response.arrayBuffer()));
+ return [...sum.slice(0,6)].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+async function save(file,print,cache,older){
+ const at=url(file);if(await cache.match(at))return;
+ if(print)for(const copy of older){const saved=await copy.match(at);if(saved&&await printOf(saved.clone())===print)return cache.put(at,saved);}
+ for(let tries=0;;tries++)try{
+  const fresh=await fetch(new Request(at,{cache:'reload'}));if(!fresh.ok)throw new Error(`${fresh.status} ${file}`);
+  return await cache.put(at,fresh);
+ }catch(error){if(tries===WAITS.length)throw error;await new Promise(done=>setTimeout(done,WAITS[tries]));}
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE),names=(await caches.keys()).filter(key=>key.startsWith('pattern-')&&key!==CACHE);
+ const older=await Promise.all(names.map(name=>caches.open(name))),left=Object.entries(FILES);
+ await Promise.all(Array.from({length:6},async()=>{while(left.length)await save(...left.shift(),cache,older);}));
+ await self.skipWaiting();
+})()));
 
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('pattern-')&&key!==CACHE)await caches.delete(key);
